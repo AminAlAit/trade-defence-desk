@@ -4,6 +4,7 @@ The `tdd` command: one entry point for the team's tools.
     tdd labels check data/evaluation/practice/labels
     tdd labels draft
     tdd practice pick
+    tdd model read
 """
 
 from __future__ import annotations
@@ -30,7 +31,17 @@ def main(argv: list[str] | None = None) -> int:
     practice_commands = practice_group.add_subparsers(dest="command", required=True)
     practice_commands.add_parser("pick", help="draw the 40 practice acts (exam keeper only)")
 
+    model_group = groups.add_parser("model", help="the model's reading of acts")
+    model_commands = model_group.add_subparsers(dest="command", required=True)
+    model_read = model_commands.add_parser("read", help="ask the model, or its cache")
+    model_read.add_argument("celexes", nargs="*", help="acts to read; none means the practice set")
+
     args = parser.parse_args(argv)
+    if args.group == "model":
+        # loads the model library only when needed
+        from trade_defence_desk import acts, extract
+
+        return extract.run(args.celexes or sorted(acts.practice_list()))
     if args.group == "labels" and args.command == "check":
         return labels.check(args.paths)
     if args.group == "labels" and args.command == "draft":
