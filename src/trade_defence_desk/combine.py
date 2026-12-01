@@ -77,7 +77,7 @@ def run(celexes: list[str]) -> int:
             continue
         sections = normalise(raw, celex)
         try:
-            model = extract.to_extraction(extract.ask(celex, sections)[0])
+            model = extract.to_extraction(extract.ask(celex, sections, exam=False)[0])
         except extract.MissingKey as e:
             print(e)
             return 1

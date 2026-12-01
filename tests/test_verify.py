@@ -98,7 +98,8 @@ def test_a_planted_rate_is_caught():
     from decimal import Decimal
 
     statuses = rows(**{"88CB": {"rate_pct": Decimal("38.9"), "rate_text": "38,9"}})
-    assert statuses["duty_rows[0].rate_pct parser 39,8, model 38,9"] == "failed"
+    key = "duty_rows[0].rate_pct parser 39,8; the model's reading, not verified: 38,9"
+    assert statuses[key] == "failed"
 
 
 def test_a_row_only_one_side_reads_is_caught():

@@ -9,8 +9,9 @@ from pathlib import Path
 
 import pytest
 import yaml
+from pydantic_ai import ModelHTTPError
 
-from trade_defence_desk import evaluate
+from trade_defence_desk import evaluate, extract
 from trade_defence_desk.evaluate import (
     ActResult,
     LabelError,
@@ -165,17 +166,44 @@ def test_the_exam_refuses_changed_files(exam_room, monkeypatch, capsys):
 
 
 def test_the_exam_runs_once(exam_room, capsys):
-    assert evaluate.exam(exam_room / "acts.txt", exam_room / "labels") == 0
-    first = evaluate.RUN_ID.read_text(encoding="utf-8")
+    acts, labels = exam_room / "acts.txt", exam_room / "labels"
+    assert evaluate.exam(acts, labels) == 0
     assert "Sealed exam, run" in capsys.readouterr().out
+    lock = evaluate.RUN_ID.read_text(encoding="utf-8").splitlines()
+    assert lock[0].split()[1:] == evaluate.setup().split()  # the commit and prompt version
+    assert lock[1].endswith("completed, 0 technical failures")
 
-    assert evaluate.exam(exam_room / "acts.txt", exam_room / "labels") == 1
+    assert evaluate.exam(acts, labels) == 1
     assert "ran once already" in capsys.readouterr().out
+    assert evaluate.exam(acts, labels, "it looked wrong") == 1  # no second try at a good run
+    assert "There is no second run" in capsys.readouterr().out
 
-    reason = "Groq timed out on every act"
-    assert evaluate.exam(exam_room / "acts.txt", exam_room / "labels", reason) == 0
-    assert evaluate.RUN_ID.read_text(encoding="utf-8") == first  # never overwritten
-    assert reason in evaluate.RERUNS.read_text(encoding="utf-8")
+
+def test_a_second_run_only_after_a_technical_failure(exam_room, monkeypatch, capsys):
+    acts, labels = exam_room / "acts.txt", exam_room / "labels"
+    real = evaluate._model
+    monkeypatch.setattr(evaluate, "_model", lambda *a, exam: (None, True))  # Groq is down
+    assert evaluate.exam(acts, labels) == 0
+    assert "the provider failed (technical, may be rerun): 1" in capsys.readouterr().out
+    first = evaluate.RUN_ID.read_text(encoding="utf-8").splitlines()[0]
+
+    monkeypatch.setattr(evaluate, "_model", real)
+    monkeypatch.setattr(evaluate, "setup", lambda: "another-commit v9")
+    assert evaluate.exam(acts, labels, "Groq was down") == 1
+    assert "same commit and prompt version" in capsys.readouterr().out
+
+    monkeypatch.undo()
+    monkeypatch.setattr(evaluate, "tags_at_head", lambda: {"holdout-freeze"})
+    monkeypatch.setattr(evaluate, "tracked_changes", lambda: False)
+    monkeypatch.setattr(evaluate, "RUN_ID", exam_room.parent / "exam_run_id.txt")
+    monkeypatch.setattr(evaluate, "RERUNS", exam_room.parent / "exam_reruns.txt")
+    monkeypatch.setenv("GROQ_API_KEY", "only-cached-answers-are-used")
+    assert evaluate.exam(acts, labels, "Groq was down for 32026R2393") == 0
+    lock = evaluate.RUN_ID.read_text(encoding="utf-8").splitlines()
+    assert lock[0] == first  # never overwritten
+    assert lock[-1].endswith("completed, 0 technical failures")
+    log = evaluate.RERUNS.read_text(encoding="utf-8")
+    assert "Groq was down for <act>" in log and "32026R2393" not in log
 
 
 @pytest.mark.parametrize("broken", ["no acts file", "a bad label", "an unlabelled act", "no key"])
@@ -198,9 +226,9 @@ def test_the_exam_asks_the_model_in_exam_mode(exam_room, monkeypatch):
     modes = []
     real = evaluate._model
 
-    def spy(celex, raw, offline, cache, exam):
+    def spy(celex, raw, offline, cache, *, exam):
         modes.append((offline, exam))
-        return real(celex, raw, offline, cache, exam)
+        return real(celex, raw, offline, cache, exam=exam)
 
     monkeypatch.setattr(evaluate, "_model", spy)
     assert evaluate.exam(exam_room / "acts.txt", exam_room / "labels") == 0
@@ -214,7 +242,7 @@ def test_a_model_answer_that_does_not_fit_counts_as_none(tmp_path):
         broken["reading"]["duty_rows"][0]["category"] = "sampled"
         path.write_text(json.dumps(broken), encoding="utf-8")
     raw = load_sample("32026R2393")
-    assert evaluate._model("32026R2393", raw, True, cache, False) is None
+    assert evaluate._model("32026R2393", raw, True, cache, exam=False) == (None, False)
 
 
 def test_when_the_act_applies_read_both_ways():
@@ -254,3 +282,63 @@ def test_the_bootstrap_is_fixed_and_sane():
     assert bootstrap(acts) == (low, high)  # the same draws every time
     assert 0 <= low < 31 / 40 < high <= 1
     assert bootstrap([(1, 2)] * 10) == (0.5, 0.5)
+
+
+def test_exam_messages_never_name_an_act(exam_room, capsys):
+    (exam_room / "acts.txt").write_text("32026R2393\n32099R0777\n", encoding="utf-8")
+    bad = exam_room / "labels" / "32099R0777.lane_b.yaml"
+    bad.write_text("celex: [32099R0777", encoding="utf-8")
+    assert evaluate.exam(exam_room / "acts.txt", exam_room / "labels") == 1
+    out = capsys.readouterr().out
+    assert "1 label files fail the check" in out and "1 acts cannot be opened" in out
+    assert "32099R0777" not in out and "32026R2393" not in out
+
+
+@pytest.mark.parametrize("change", [{"labelled_by": "lane_a"}, {"labelled_from": "parser draft"}])
+def test_the_exam_takes_only_blind_labels_from_lanes_b_and_c(exam_room, capsys, change):
+    label = exam_room / "labels" / "32026R2393.lane_b.yaml"
+    label.unlink()
+    data = sample() | change
+    name = f"32026R2393.{data['labelled_by']}.yaml"
+    (exam_room / "labels" / name).write_text(yaml.safe_dump(data), encoding="utf-8")
+    assert evaluate.exam(exam_room / "acts.txt", exam_room / "labels") == 1
+    assert "labels are by lane A or from a parser draft" in capsys.readouterr().out
+    assert not evaluate.RUN_ID.exists()
+
+
+def test_the_exam_stays_outside_the_repository(exam_room, capsys):
+    inside = evaluate.REPO / "docs" / "examples"
+    assert evaluate.exam(exam_room / "acts.txt", inside) == 1
+    assert "outside the repository" in capsys.readouterr().out
+
+
+def test_the_dry_run_needs_no_tag_and_leaves_no_lock(exam_room, monkeypatch, capsys):
+    monkeypatch.setattr(evaluate, "tags_at_head", lambda: set())
+    monkeypatch.setattr(extract, "CACHE", exam_room / "model_cache")
+    data = sample() | {"labelled_by": "lane_a", "labelled_from": "parser draft"}
+    (exam_room / "labels" / "32026R2393.lane_a.yaml").write_text(
+        yaml.safe_dump(data), encoding="utf-8"
+    )
+    acts, labels = exam_room / "acts.txt", exam_room / "labels"
+    assert evaluate.exam(acts, labels, dry_run=True) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("Dry run of the exam command, on the practice set.")
+    assert "Two labels on 1 acts" in out
+    assert not evaluate.RUN_ID.exists()
+
+
+def test_two_labels_are_compared_per_field():
+    first = ActLabel(**sample())
+    second = ActLabel(**(sample() | {"labelled_by": "lane_c", "kind": "CVD"}))
+    n, counts = evaluate.agreement({"32026R2393": {"lane_b": first, "lane_c": second}})
+    assert n == 1
+    assert counts["kind"] == (0, 1) and counts["company rows"] == (1, 0)
+
+
+def test_a_rate_limit_is_a_technical_failure(monkeypatch):
+    def busy(*args, **kwargs):
+        raise ModelHTTPError(status_code=429, model_name="test")
+
+    monkeypatch.setattr(extract, "ask", busy)
+    raw = load_sample("32026R2393")
+    assert evaluate._model("32026R2393", raw, False, Path("x"), exam=True) == (None, True)

@@ -196,7 +196,8 @@ def ask(
     sections: list[ActSection],
     model: Model | None = None,
     cache: Path = CACHE,
-    exam: bool = False,
+    *,
+    exam: bool,
 ) -> tuple[dict, bool]:
     """
     The model's answer for one act, from the cache if it was asked before. True if cached.
@@ -246,6 +247,14 @@ def _model_rate(rate_text: str) -> dict:
     return fields
 
 
+def pace(answer: dict) -> None:
+    """
+    After a new answer, wait so that the free tier's minute is not overrun.
+    """
+    tokens = answer["tokens_in"] + answer["tokens_out"]
+    time.sleep(max(0, tokens / TOKENS_PER_MINUTE * 60 - answer["latency_ms"] / 1000))
+
+
 def to_extraction(answer: dict) -> ActExtraction:
     """
     A cached answer as an ActExtraction. Rates and cost are computed here, never by the model.
@@ -283,7 +292,7 @@ def read(celex: str, model: Model | None = None, cache: Path = CACHE) -> ActExtr
     Open a practice act, ask the model (or the cache), and give back its reading.
     """
     raw = open_act(celex)
-    answer, _ = ask(celex, normalise(raw, celex), model, cache)
+    answer, _ = ask(celex, normalise(raw, celex), model, cache, exam=False)
     return to_extraction(answer)
 
 
@@ -295,7 +304,7 @@ def run(celexes: list[str]) -> int:
     for i, celex in enumerate(celexes):
         try:
             sections = normalise(open_act(celex), celex)
-            answer, from_cache = ask(celex, sections)
+            answer, from_cache = ask(celex, sections, exam=False)
         except MissingKey as e:
             print(e)
             return 1
@@ -314,6 +323,5 @@ def run(celexes: list[str]) -> int:
             f"{answer['tokens_out']} tokens, {answer['requests']} calls, {how}"
         )
         if not from_cache and i < len(celexes) - 1:
-            tokens = answer["tokens_in"] + answer["tokens_out"]
-            time.sleep(max(0, tokens / TOKENS_PER_MINUTE * 60 - answer["latency_ms"] / 1000))
+            pace(answer)
     return 1 if problems else 0

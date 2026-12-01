@@ -160,7 +160,7 @@ def compare_rows(
             check(
                 f"duty_rows[{i}].rate_pct",
                 model_rate == _rate(row),
-                f"parser {row.rate_text}, model {twins[0].rate_text}",
+                f"parser {row.rate_text}; the model's reading, not verified: {twins[0].rate_text}",
             )
         if len(twins) == 1:
             names, model_names = row.names, twins[0].names

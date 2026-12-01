@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 import random
+import re
 import subprocess
 import uuid
 from dataclasses import dataclass
@@ -25,7 +26,7 @@ from math import comb, sqrt
 from pathlib import Path
 
 import yaml
-from pydantic_ai import AgentRunError
+from pydantic_ai import AgentRunError, ModelHTTPError
 
 from trade_defence_desk import extract
 from trade_defence_desk.acts import NotOnPracticeList, open_act
@@ -42,6 +43,7 @@ REPO = Path(__file__).resolve().parents[2]
 RUN_ID = REPO / "data" / "evaluation" / "exam_run_id.txt"
 RERUNS = REPO / "data" / "evaluation" / "exam_reruns.txt"
 FREEZE_TAG = "holdout-freeze"
+CELEX_LIKE = re.compile(r"\b\d{5}[A-Z]{1,2}\d{4,5}\S*")  # kept out of the rerun log
 # Whose label is the truth when an act has two: nobody grades their own homework.
 PREFERRED = ("lane_b", "lane_c", "lane_a")
 Z, ALPHA = 1.959964, 0.05
@@ -116,13 +118,16 @@ class ActResult:
     fallback: dict[str, bool]  # the "all other imports" rate right; empty if the label has none
     model: ActExtraction | None
     checks: list[FieldCheck]
+    technical: bool = False  # the provider failed on this act: counted apart, may be rerun
 
     @property
     def combined_right(self) -> bool:
         return self.accepted and self.parser_right
 
 
-def score_act(celex: str, raw: bytes, label: ActLabel, model: ActExtraction | None) -> ActResult:
+def score_act(
+    celex: str, raw: bytes, label: ActLabel, model: ActExtraction | None, technical: bool = False
+) -> ActResult:
     sections = normalise(raw, celex)
     truth = label_rows(label)
     try:
@@ -146,6 +151,7 @@ def score_act(celex: str, raw: bytes, label: ActLabel, model: ActExtraction | No
         else {},
         model=model,
         checks=outcome.checks,
+        technical=technical,
     )
 
 
@@ -222,7 +228,7 @@ def _applies_from(model: ActExtraction | None) -> str | None:
     return None
 
 
-def report(results: list[ActResult], title: str) -> str:
+def report(results: list[ActResult], title: str, extra: list[str] | None = None) -> str:
     tabled = [r for r in results if r.table]
     n = len(tabled)
     lines = [title, f"{len(results)} acts, n = {n} with a company table.", ""]
@@ -288,7 +294,9 @@ def report(results: list[ActResult], title: str) -> str:
         slow = slow_end([(m.latency_ms or 0) / 1000 for m in models])
         lines.append(f"- cost per act {cost:.5f} EUR; slowest 5 % of acts above {slow:.1f} s")
     lines.append(f"- acts with no model answer: {sum(r.model is None for r in results)}")
-    return "\n".join(lines)
+    technical = sum(r.technical for r in results)
+    lines.append(f"- of those, the provider failed (technical, may be rerun): {technical}")
+    return "\n".join(lines + (extra or []))
 
 
 def _codes(label: ActLabel) -> set[str]:
@@ -296,60 +304,138 @@ def _codes(label: ActLabel) -> set[str]:
     return {name_key(("ex " if c.ex else "") + c.code) for c in cn_codes}
 
 
-# ------------------------------------------------------------------ running it
+# ------------------------------------------------------------------ the labels
+
+
+def scan_labels(folder: Path) -> tuple[dict[str, dict[str, ActLabel]], int]:
+    """
+    Every label in a folder, by act and labeller, and how many files fail `tdd labels check`.
+    """
+    found: dict[str, dict[str, ActLabel]] = {}
+    bad = 0
+    for path in sorted(folder.glob("*.yaml")):
+        if check_file(path):
+            bad += 1
+            continue
+        label = ActLabel(**yaml.safe_load(path.read_text(encoding="utf-8")))
+        found.setdefault(label.celex, {})[label.labelled_by] = label
+    return found, bad
+
+
+def truth(by_labeller: dict[str, ActLabel]) -> ActLabel:
+    """
+    The label that is scored, when an act has more than one: nobody grades their own homework.
+    """
+    return next(by_labeller[who] for who in PREFERRED if who in by_labeller)
 
 
 def load_labels(folder: Path) -> dict[str, ActLabel]:
     """
-    One label per act, from a folder of label files. Two labels for one act: PREFERRED wins.
+    The scored label per act. Stops when any file fails `tdd labels check`.
     """
-    found: dict[str, dict[str, ActLabel]] = {}
-    for path in sorted(folder.glob("*.yaml")):
-        problems = check_file(path)
-        if problems:
-            raise LabelError(f"{path}: {problems[0]}. Run: tdd labels check {folder}")
-        label = ActLabel(**yaml.safe_load(path.read_text(encoding="utf-8")))
-        found.setdefault(label.celex, {})[label.labelled_by] = label
-    return {celex: next(by[w] for w in PREFERRED if w in by) for celex, by in found.items()}
+    found, bad = scan_labels(folder)
+    if bad:
+        raise LabelError(f"{bad} label files fail the check. Run: tdd labels check {folder}")
+    return {celex: truth(by) for celex, by in found.items()}
 
 
-def _model(celex: str, raw: bytes, offline: bool, cache: Path, exam: bool) -> ActExtraction | None:
+def _fields(label: ActLabel) -> dict[str, object]:
+    conditions = label.conditions.model_dump() if label.conditions else {}
+    return {
+        "act_type": label.act_type,
+        "kind": label.kind,
+        "date_document": label.date_document,
+        "date_publication": label.date_publication,
+        "applicable_from_rule": label.applicable_from_rule,
+        "product codes": _codes(label),
+        "origins": {name_key(o) for o in label.origins},
+        "duty_base": for_quote(label.duty_base or "").lower(),
+        "company rows": label_rows(label),
+        **{
+            f"conditions.{key}": for_quote(value).lower() if isinstance(value, str) else value
+            for key, value in conditions.items()
+        },
+    }
+
+
+def agreement(found: dict[str, dict[str, ActLabel]]) -> tuple[int, dict[str, tuple[int, int]]]:
+    """
+    Where two people labelled one act: per field, how often they wrote the same thing.
+    """
+    pairs = [
+        sorted(by.values(), key=lambda label: PREFERRED.index(label.labelled_by))[:2]
+        for by in found.values()
+        if len(by) > 1
+    ]
+    counts: dict[str, tuple[int, int]] = {}
+    for first, second in pairs:
+        a, b = _fields(first), _fields(second)
+        for field in a:
+            same, different = counts.get(field, (0, 0))
+            counts[field] = (same + 1, different) if a[field] == b[field] else (same, different + 1)
+    return len(pairs), counts
+
+
+def agreement_lines(found: dict[str, dict[str, ActLabel]]) -> list[str]:
+    n, counts = agreement(found)
+    if not n:
+        return []
+    lines = ["", f"Two labels on {n} acts. Per field:"]
+    return lines + [
+        f"- {field}: {same} same, {diff} different" for field, (same, diff) in counts.items()
+    ]
+
+
+# ------------------------------------------------------------------ running it
+
+
+def _model(
+    celex: str, raw: bytes, offline: bool, cache: Path, *, exam: bool
+) -> tuple[ActExtraction | None, bool]:
+    """
+    The model's reading, and True when the provider failed (a rate limit, an outage). That is
+    a technical failure, not a wrong answer: the act is counted apart, and may be rerun.
+    """
     sections = normalise(raw, celex)
     try:
         if offline:
             answer = extract.cached(celex, sections, cache)
         else:
-            answer, _ = extract.ask(celex, sections, cache=cache, exam=exam)
-        return extract.to_extraction(answer) if answer else None
+            answer, from_cache = extract.ask(celex, sections, cache=cache, exam=exam)
+            if not from_cache:
+                extract.pace(answer)
+        return (extract.to_extraction(answer) if answer else None), False
+    except ModelHTTPError as e:
+        return None, e.status_code == 429 or e.status_code >= 500
     except (AgentRunError, ValueError):  # no answer, or one that does not fit: wrong
-        return None
+        return None, False
 
 
 def practice(folder: Path = LABELS, offline: bool = False, cache: Path = extract.CACHE) -> int:
     """
     The dry run on the practice set. Every act must be on the practice list.
     """
-    try:
-        labels = load_labels(folder)
-    except LabelError as e:
-        print(e)
+    found, bad = scan_labels(folder)
+    if bad:
+        print(f"{bad} label files fail the check. Run: tdd labels check {folder}")
         return 1
-    if not labels:
+    if not found:
         print(f"no label files in {folder}")
         return 1
     results = []
-    for celex, label in sorted(labels.items()):
+    for celex, by in sorted(found.items()):
         try:
             raw = open_act(celex)
-            model = _model(celex, raw, offline, cache, False)
+            model, technical = _model(celex, raw, offline, cache, exam=False)
         except NotOnPracticeList as e:
             print(f"{celex}: {e}; its label is left out")
             continue
         except extract.MissingKey as e:
             print(f"{e} Or score cached answers only: tdd eval run --offline")
             return 1
-        results.append(score_act(celex, raw, label, model))
-    print(report(results, "Practice set, tuned on. Not a result: the sealed exam is."))
+        results.append(score_act(celex, raw, truth(by), model, technical))
+    title = "Practice set, tuned on. Not a result: the sealed exam is."
+    print(report(results, title, agreement_lines(found)))
     return 0
 
 
@@ -365,56 +451,124 @@ def tracked_changes() -> bool:
     return bool(_git("status", "--porcelain", "--untracked-files=no").strip())
 
 
-def exam(acts_file: Path, folder: Path, after_failure: str | None = None) -> int:
+def setup() -> str:
+    """
+    The commit and the prompt version: a second run must use the same as the first.
+    """
+    return f"{_git('rev-parse', 'HEAD').strip()} {extract.PROMPT_VERSION}"
+
+
+def _lock_refuses(after_failure: str | None) -> str | None:
+    """
+    Why the lock stops this run, or None. The first line of the lock is the first run and
+    its setup; every run adds a "completed" line when it finishes.
+    """
+    lock = RUN_ID.read_text(encoding="utf-8").splitlines() if RUN_ID.exists() else []
+    if not lock:
+        return None
+    if not after_failure:
+        return (
+            f"The exam ran once already (run {lock[0].split()[0]}). A second run is allowed only "
+            'after a technical failure: --after-failure "what failed".'
+        )
+    if lock[-1].endswith(" completed, 0 technical failures"):
+        return "The last exam run completed without a technical failure. There is no second run."
+    if lock[0].split()[1:] != setup().split():
+        return "A second run needs the same commit and prompt version as the first."
+    return None
+
+
+def _start(run_id: str, after_failure: str | None) -> None:
+    """
+    Write the run into the lock before the first model call. No line is ever overwritten.
+    """
+    RUN_ID.parent.mkdir(parents=True, exist_ok=True)
+    if not RUN_ID.exists():
+        with RUN_ID.open("x", encoding="utf-8") as f:
+            f.write(f"{run_id} {setup()}\n")
+        return
+    reason = CELEX_LIKE.sub("<act>", after_failure or "")[:200]
+    with RUN_ID.open("a", encoding="utf-8") as f:
+        f.write(f"{run_id} started again after: {reason}\n")
+    with RERUNS.open("a", encoding="utf-8") as f:
+        f.write(f"{run_id} {datetime.now(UTC).isoformat()} {reason}\n")
+
+
+def _cannot_start(celexes: list[str], found: dict, bad: int, missing: int, blind: bool) -> str:
+    """
+    Everything that would spoil the run, as counts. Empty when the run can start.
+    """
+    unlabelled = sum(celex not in found for celex in celexes)
+    seen = 0
+    if blind:
+        labels = [label for celex in celexes for label in found.get(celex, {}).values()]
+        seen = sum(x.labelled_by == "lane_a" or x.labelled_from == "parser draft" for x in labels)
+    problems = [
+        f"{bad} label files fail the check" if bad else "",
+        f"{unlabelled} acts have no label" if unlabelled else "",
+        f"{seen} labels are by lane A or from a parser draft" if seen else "",
+        f"{missing} acts cannot be opened" if missing else "",
+        "no GROQ_API_KEY" if not os.environ.get("GROQ_API_KEY") else "",
+    ]
+    return "; ".join(p for p in problems if p)
+
+
+def exam(
+    acts_file: Path, folder: Path, after_failure: str | None = None, dry_run: bool = False
+) -> int:
     """
     The sealed exam, run once. Refuses without the holdout-freeze tag, with changed files,
-    or when it has run before. A second run only after a technical failure, and logged.
-    Everything that can fail before the model is asked is checked first, so a broken
-    setup does not use up the one run. Messages give counts, never exam act ids.
+    or when it has run before. A second run only after a technical failure, with the same
+    setup, and logged. Everything that can fail before the model is asked is checked first,
+    so a broken setup does not use up the run. Messages give counts, never exam act ids.
+
+    --dry-run runs the same command on the practice set, before the tag: no lock, no exam.
     """
-    if FREEZE_TAG not in tags_at_head():
-        print(f"The exam runs only on the commit tagged {FREEZE_TAG}.")
-        return 1
-    if tracked_changes():
-        print("The exam runs only on the tagged files: commit or undo your changes first.")
-        return 1
-    if RUN_ID.exists() and not after_failure:
-        first = RUN_ID.read_text(encoding="utf-8").strip()
-        print(
-            f"The exam ran once already (run {first}). A second run is allowed only after "
-            f'a technical failure: --after-failure "what failed".'
-        )
-        return 1
+    cache = extract.CACHE if dry_run else folder.parent / "model_cache"
+    if not dry_run:
+        if FREEZE_TAG not in tags_at_head():
+            print(f"The exam runs only on the commit tagged {FREEZE_TAG}.")
+            return 1
+        if tracked_changes():
+            print("The exam runs only on the tagged files: commit or undo your changes first.")
+            return 1
+        if any(p.resolve().is_relative_to(REPO) for p in (acts_file, folder, cache)):
+            print("Keep the exam act list, its labels and its answers outside the repository.")
+            return 1
+        if refused := _lock_refuses(after_failure):
+            print(refused)
+            return 1
 
     try:
         lines = acts_file.read_text(encoding="utf-8").splitlines()
-        celexes = sorted({line.strip() for line in lines if line.strip()})
-        labels = load_labels(folder)
-        raws = {celex: open_act(celex, allowed=set(celexes)) for celex in celexes}
-    except (OSError, LabelError) as e:
-        print(f"The exam did not start: {e}")
+    except OSError:
+        print("The exam did not start: the act list cannot be read.")
         return 1
-    unlabelled = sum(celex not in labels for celex in celexes)
-    if unlabelled:
-        print(f"The exam did not start: {unlabelled} acts have no label.")
-        return 1
-    if not os.environ.get("GROQ_API_KEY"):
-        print(f"The exam did not start: {extract.MissingKey()}")
+    celexes = sorted({line.strip() for line in lines if line.strip()})
+    found, bad = scan_labels(folder)
+    raws, missing = {}, 0
+    for celex in celexes:
+        try:
+            raws[celex] = open_act(celex) if dry_run else open_act(celex, allowed=set(celexes))
+        except (OSError, NotOnPracticeList):
+            missing += 1
+    if problems := _cannot_start(celexes, found, bad, missing, blind=not dry_run):
+        print(f"The exam did not start: {problems}.")
         return 1
 
     run_id = uuid.uuid4().hex[:12]
-    if RUN_ID.exists():
-        with RERUNS.open("a", encoding="utf-8") as f:
-            f.write(f"{run_id} {datetime.now(UTC).isoformat()} {after_failure}\n")
+    if dry_run:
+        title = "Dry run of the exam command, on the practice set. Not a result."
     else:
-        RUN_ID.parent.mkdir(parents=True, exist_ok=True)
-        with RUN_ID.open("x", encoding="utf-8") as f:
-            f.write(run_id + "\n")
-
-    cache = folder.parent / "model_cache"  # outside the repository, like the labels
+        _start(run_id, after_failure)
+        title = f"Sealed exam, run {run_id}, at tag {FREEZE_TAG}."
     results = []
     for celex in celexes:
-        model = _model(celex, raws[celex], False, cache, True)
-        results.append(score_act(celex, raws[celex], labels[celex], model))
-    print(report(results, f"Sealed exam, run {run_id}, at tag {FREEZE_TAG}."))
+        model, technical = _model(celex, raws[celex], False, cache, exam=not dry_run)
+        results.append(score_act(celex, raws[celex], truth(found[celex]), model, technical))
+    print(report(results, title, agreement_lines({c: found[c] for c in celexes})))
+    if not dry_run:
+        failed = sum(r.technical for r in results)
+        with RUN_ID.open("a", encoding="utf-8") as f:
+            f.write(f"{run_id} completed, {failed} technical failures\n")
     return 0

@@ -73,17 +73,17 @@ def test_the_quote_tool():
 
 def test_ask_checks_quotes_then_answers_and_caches(tmp_path):
     calls: list[int] = []
-    answer, cached = ask("32026R2393", SECTIONS, scripted(calls), tmp_path)
+    answer, cached = ask("32026R2393", SECTIONS, scripted(calls), tmp_path, exam=False)
     assert (cached, len(calls), answer["requests"]) == (False, 2, 2)
     assert answer["reading"]["stage"]["value"] == "definitive"
 
-    again, cached = ask("32026R2393", SECTIONS, scripted(calls), tmp_path)
+    again, cached = ask("32026R2393", SECTIONS, scripted(calls), tmp_path, exam=False)
     assert cached and again == answer
     assert len(calls) == 2  # the cache answered, the model was not asked
 
 
 def test_numbers_and_cost_come_from_python(tmp_path):
-    answer, _ = ask("32026R2393", SECTIONS, scripted([]), tmp_path)
+    answer, _ = ask("32026R2393", SECTIONS, scripted([]), tmp_path, exam=False)
     answer.update(tokens_in=1_000_000, tokens_out=1_000_000)
     extraction = to_extraction(answer)
     first, fallback = extraction.duty_rows
@@ -114,7 +114,7 @@ def test_an_empty_quote_is_not_found():
 
 
 def test_a_rate_above_100_goes_to_a_person(tmp_path):
-    answer, _ = ask("32026R2393", SECTIONS, scripted([]), tmp_path)
+    answer, _ = ask("32026R2393", SECTIONS, scripted([]), tmp_path, exam=False)
     answer["reading"]["duty_rows"][0]["rate_text"] = "150"
     row = to_extraction(answer).duty_rows[0]
     assert (row.rate_pct, row.needs_review, row.formula_text) == (None, True, "150")
@@ -123,7 +123,7 @@ def test_a_rate_above_100_goes_to_a_person(tmp_path):
 def test_no_key_no_call(tmp_path, monkeypatch):
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     with pytest.raises(extract.MissingKey, match="GROQ_API_KEY"):
-        ask("32026R2393", SECTIONS, cache=tmp_path)
+        ask("32026R2393", SECTIONS, cache=tmp_path, exam=False)
 
 
 def test_the_exam_flag_reaches_the_trace(tmp_path, monkeypatch):
@@ -152,5 +152,5 @@ def test_a_full_minute_is_waited_out_once(tmp_path, monkeypatch):
         return answers(messages, info)
 
     model.function = busy_once
-    answer, cached = ask("32026R2393", SECTIONS, model, tmp_path)
+    answer, cached = ask("32026R2393", SECTIONS, model, tmp_path, exam=False)
     assert not cached and answer["reading"]["stage"]["value"] == "definitive"
