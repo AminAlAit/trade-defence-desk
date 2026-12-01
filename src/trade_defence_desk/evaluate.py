@@ -14,6 +14,7 @@ answer counts as wrong, never as missing. Intervals: Wilson, or the exact method
 
 from __future__ import annotations
 
+import os
 import random
 import subprocess
 import uuid
@@ -31,12 +32,15 @@ from trade_defence_desk.acts import NotOnPracticeList, open_act
 from trade_defence_desk.combine import combine
 from trade_defence_desk.contracts.lane_a import ActExtraction, DutyRow, FieldCheck
 from trade_defence_desk.labels import APPLIES_FROM, ActLabel, check_file
-from trade_defence_desk.normalise import for_quote, normalise, to_decimal
+from trade_defence_desk.normalise import for_quote, name_key, normalise, to_decimal
 from trade_defence_desk.parse_tables import parse_duty_rows
+from trade_defence_desk.traces import slow_end
 
 LABELS = Path("data/evaluation/practice/labels")
-RUN_ID = Path("data/evaluation/exam_run_id.txt")
-RERUNS = Path("data/evaluation/exam_reruns.txt")
+# The exam lock lives in the repository, wherever the command is run from.
+REPO = Path(__file__).resolve().parents[2]
+RUN_ID = REPO / "data" / "evaluation" / "exam_run_id.txt"
+RERUNS = REPO / "data" / "evaluation" / "exam_reruns.txt"
 FREEZE_TAG = "holdout-freeze"
 # Whose label is the truth when an act has two: nobody grades their own homework.
 PREFERRED = ("lane_b", "lane_c", "lane_a")
@@ -53,10 +57,6 @@ class LabelError(Exception):
 # ------------------------------------------------------------------ comparing
 
 
-def _name(name: str) -> str:
-    return for_quote(name).lower().removeprefix("the ").rstrip(". ")
-
-
 def label_rows(label: ActLabel, category: str | None = None) -> set[Row]:
     """
     The label's rows as (code, rate, names), or only those of one category.
@@ -66,7 +66,7 @@ def label_rows(label: ActLabel, category: str | None = None) -> set[Row]:
         (
             row.code or row.category,
             for_quote(row.rate) if row.formula else to_decimal(row.rate),
-            frozenset(map(_name, row.names)),
+            frozenset(map(name_key, row.names)),
         )
         for row in label.company_rows
         if category in (None, row.category)
@@ -78,7 +78,7 @@ def system_rows(rows: list[DutyRow]) -> set[Row]:
         (
             row.taric_additional_code or row.category,
             row.rate_pct if row.rate_pct is not None else for_quote(row.rate_text),
-            frozenset(map(_name, row.names)),
+            frozenset(map(name_key, row.names)),
         )
         for row in rows
     }
@@ -127,8 +127,8 @@ def score_act(celex: str, raw: bytes, label: ActLabel, model: ActExtraction | No
     truth = label_rows(label)
     try:
         parsed: set[Row] | None = system_rows(parse_duty_rows(raw))
-    except ValueError:
-        parsed = None  # a crash counts as wrong
+    except Exception:
+        parsed = None  # any crash counts as wrong, never as missing
     read = system_rows(model.duty_rows) if model else None
     outcome = combine(celex, raw, sections, model)
     fallback = label_rows(label, "residual")
@@ -206,14 +206,20 @@ def _share(k: int, n: int) -> str:
 def _model_values(model: ActExtraction | None, field: str) -> set[str]:
     if model is None:
         return set()
-    return {_name(q.value) for q in getattr(model, field)}
+    return {name_key(q.value) for q in getattr(model, field)}
 
 
 def _applies_from(model: ActExtraction | None) -> str | None:
     if model is None or model.applies_from_rule is None:
         return None
     value = for_quote(model.applies_from_rule.value).lower()
-    return next((rule for rule, words in APPLIES_FROM.items() if value in words), None)
+    if len(value.split()) < 3:  # "publication" alone says nothing
+        return None
+    for rule, words in APPLIES_FROM.items():
+        core = words.removeprefix("on ")
+        if value in core or core in value:
+            return rule
+    return None
 
 
 def report(results: list[ActResult], title: str) -> str:
@@ -267,7 +273,7 @@ def report(results: list[ActResult], title: str) -> str:
     coded = [r for r in results if r.label.product]
     codes = sum(_codes(r.label) == _model_values(r.model, "cn_codes") for r in coded)
     origins = sum(
-        {_name(o) for o in r.label.origins} == _model_values(r.model, "origins") for r in results
+        {name_key(o) for o in r.label.origins} == _model_values(r.model, "origins") for r in results
     )
     dated = [r for r in results if r.label.applicable_from_rule]
     dates = sum(_applies_from(r.model) == r.label.applicable_from_rule for r in dated)
@@ -279,7 +285,7 @@ def report(results: list[ActResult], title: str) -> str:
     models = [r.model for r in results if r.model]
     if models:
         cost = sum(float(m.cost_eur or 0) for m in models) / len(models)
-        slow = sorted(m.latency_ms or 0 for m in models)[int(0.95 * (len(models) - 1))] / 1000
+        slow = slow_end([(m.latency_ms or 0) / 1000 for m in models])
         lines.append(f"- cost per act {cost:.5f} EUR; slowest 5 % of acts above {slow:.1f} s")
     lines.append(f"- acts with no model answer: {sum(r.model is None for r in results)}")
     return "\n".join(lines)
@@ -287,7 +293,7 @@ def report(results: list[ActResult], title: str) -> str:
 
 def _codes(label: ActLabel) -> set[str]:
     cn_codes = label.product.cn_codes if label.product else []
-    return {_name(("ex " if c.ex else "") + c.code) for c in cn_codes}
+    return {name_key(("ex " if c.ex else "") + c.code) for c in cn_codes}
 
 
 # ------------------------------------------------------------------ running it
@@ -314,9 +320,9 @@ def _model(celex: str, raw: bytes, offline: bool, cache: Path, exam: bool) -> Ac
             answer = extract.cached(celex, sections, cache)
         else:
             answer, _ = extract.ask(celex, sections, cache=cache, exam=exam)
-    except AgentRunError:
+        return extract.to_extraction(answer) if answer else None
+    except (AgentRunError, ValueError):  # no answer, or one that does not fit: wrong
         return None
-    return extract.to_extraction(answer) if answer else None
 
 
 def practice(folder: Path = LABELS, offline: bool = False, cache: Path = extract.CACHE) -> int:
@@ -335,30 +341,36 @@ def practice(folder: Path = LABELS, offline: bool = False, cache: Path = extract
     for celex, label in sorted(labels.items()):
         try:
             raw = open_act(celex)
+            model = _model(celex, raw, offline, cache, False)
         except NotOnPracticeList as e:
             print(f"{celex}: {e}; its label is left out")
             continue
-        results.append(score_act(celex, raw, label, _model(celex, raw, offline, cache, False)))
+        except extract.MissingKey as e:
+            print(f"{e} Or score cached answers only: tdd eval run --offline")
+            return 1
+        results.append(score_act(celex, raw, label, model))
     print(report(results, "Practice set, tuned on. Not a result: the sealed exam is."))
     return 0
 
 
+def _git(*args: str) -> str:
+    return subprocess.run(["git", *args], capture_output=True, text=True, cwd=REPO).stdout
+
+
 def tags_at_head() -> set[str]:
-    out = subprocess.run(["git", "tag", "--points-at", "HEAD"], capture_output=True, text=True)
-    return set(out.stdout.split())
+    return set(_git("tag", "--points-at", "HEAD").split())
 
 
 def tracked_changes() -> bool:
-    out = subprocess.run(
-        ["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True
-    )
-    return bool(out.stdout.strip())
+    return bool(_git("status", "--porcelain", "--untracked-files=no").strip())
 
 
 def exam(acts_file: Path, folder: Path, after_failure: str | None = None) -> int:
     """
     The sealed exam, run once. Refuses without the holdout-freeze tag, with changed files,
     or when it has run before. A second run only after a technical failure, and logged.
+    Everything that can fail before the model is asked is checked first, so a broken
+    setup does not use up the one run. Messages give counts, never exam act ids.
     """
     if FREEZE_TAG not in tags_at_head():
         print(f"The exam runs only on the commit tagged {FREEZE_TAG}.")
@@ -366,15 +378,32 @@ def exam(acts_file: Path, folder: Path, after_failure: str | None = None) -> int
     if tracked_changes():
         print("The exam runs only on the tagged files: commit or undo your changes first.")
         return 1
+    if RUN_ID.exists() and not after_failure:
+        first = RUN_ID.read_text(encoding="utf-8").strip()
+        print(
+            f"The exam ran once already (run {first}). A second run is allowed only after "
+            f'a technical failure: --after-failure "what failed".'
+        )
+        return 1
+
+    try:
+        lines = acts_file.read_text(encoding="utf-8").splitlines()
+        celexes = sorted({line.strip() for line in lines if line.strip()})
+        labels = load_labels(folder)
+        raws = {celex: open_act(celex, allowed=set(celexes)) for celex in celexes}
+    except (OSError, LabelError) as e:
+        print(f"The exam did not start: {e}")
+        return 1
+    unlabelled = sum(celex not in labels for celex in celexes)
+    if unlabelled:
+        print(f"The exam did not start: {unlabelled} acts have no label.")
+        return 1
+    if not os.environ.get("GROQ_API_KEY"):
+        print(f"The exam did not start: {extract.MissingKey()}")
+        return 1
+
     run_id = uuid.uuid4().hex[:12]
     if RUN_ID.exists():
-        if not after_failure:
-            first = RUN_ID.read_text(encoding="utf-8").strip()
-            print(
-                f"The exam ran once already (run {first}). A second run is allowed only after "
-                f'a technical failure: --after-failure "what failed".'
-            )
-            return 1
         with RERUNS.open("a", encoding="utf-8") as f:
             f.write(f"{run_id} {datetime.now(UTC).isoformat()} {after_failure}\n")
     else:
@@ -382,14 +411,10 @@ def exam(acts_file: Path, folder: Path, after_failure: str | None = None) -> int
         with RUN_ID.open("x", encoding="utf-8") as f:
             f.write(run_id + "\n")
 
-    celexes = [line.strip() for line in acts_file.read_text(encoding="utf-8").splitlines()]
-    allowed = {c for c in celexes if c}
-    labels = load_labels(folder)
     cache = folder.parent / "model_cache"  # outside the repository, like the labels
     results = []
-    for celex in sorted(allowed):
-        raw = open_act(celex, allowed=allowed)
-        model = _model(celex, raw, False, cache, True)
-        results.append(score_act(celex, raw, labels[celex], model))
+    for celex in celexes:
+        model = _model(celex, raws[celex], False, cache, True)
+        results.append(score_act(celex, raws[celex], labels[celex], model))
     print(report(results, f"Sealed exam, run {run_id}, at tag {FREEZE_TAG}."))
     return 0

@@ -91,3 +91,21 @@ def test_the_command_refuses_acts_off_the_list(here, capsys):
 def test_the_command_without_a_practice_set(here, capsys):
     assert main(["labels", "draft"]) == 1
     assert "no practice set" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "origin, origins",
+    [
+        ("Bosnia and Herzegovina", ["Bosnia and Herzegovina"]),
+        (
+            "Trinidad and Tobago and the Republic of Korea",
+            ["Trinidad and Tobago", "Republic of Korea"],
+        ),
+        ("China, Vietnam and Egypt following an expiry review", ["China", "Vietnam", "Egypt"]),
+        ("India, Indonesia, and Thailand", ["India", "Indonesia", "Thailand"]),
+        ("China, as extended to imports consigned from Malaysia", ["China"]),
+    ],
+)
+def test_origins_from_the_title(origin, origins):
+    title = "Regulation imposing a duty on imports of steel wire originating in " + origin
+    assert drafts._origins(title) == origins

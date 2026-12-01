@@ -14,12 +14,20 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import time
 from decimal import Decimal
 from pathlib import Path
 
 from pydantic import Field
-from pydantic_ai import Agent, AgentRunError, PromptedOutput, RunContext, UsageLimits
+from pydantic_ai import (
+    Agent,
+    AgentRunError,
+    ModelHTTPError,
+    PromptedOutput,
+    RunContext,
+    UsageLimits,
+)
 from pydantic_ai.models import Model
 from pydantic_ai.models.groq import GroqModel, GroqModelSettings
 
@@ -44,6 +52,7 @@ BUDGET = UsageLimits(request_limit=6)  # quote checks, an answer, and one retry
 CACHE = Path("data/model_cache")
 PARTS = {"title", "article", "annex"}
 TOKENS_PER_MINUTE = 8000  # Groq's free tier for this model [MEASURED 2026-11-24]
+RATE_LIMIT_WAIT = 60  # seconds to wait once when Groq says the minute is full
 
 # Groq's price list in US dollars per million tokens [VERIFY, Dec 2026]; 0.86 EUR per USD [EST].
 PRICE_IN, PRICE_OUT, EUR_PER_USD = Decimal("0.15"), Decimal("0.60"), Decimal("0.86")
@@ -78,14 +87,14 @@ Fields:
   included, without "%". category is "individual" for a named company,
   "cooperating_not_sampled" for the companies of "other cooperating companies", "residual"
   for "all other imports", and "country_wide" when the act gives one rate for the whole
-  country and no table. section_id is the paragraph that holds the row.
+  country and no table. section_id is the paragraph that holds the row. Before you
+  answer, check that every company listed in an annex has a row of its own.
 - conditions: whether a commercial invoice is required for the company rates
   (invoice_declaration_required, with its quote in invoice_declaration), what happens to
   the provisional amounts, any retroactive collection, the clause for new exporting
   producers, and the act that made imports subject to registration. Each value is the few
   words of its quote that say it.
 """
-PROMPT_VERSION = "v2-" + hashlib.sha256(INSTRUCTIONS.encode()).hexdigest()[:8]
 
 
 class ModelRow(_Contract):
@@ -120,6 +129,16 @@ class QuoteToCheck(_Contract):
     quote: str
 
 
+class MissingKey(Exception):
+    def __init__(self) -> None:
+        super().__init__("no GROQ_API_KEY. Put it in .env and run: uv run --env-file .env tdd ...")
+
+
+# The instructions and the answer's shape together: a change to either is a new version.
+_SETUP = INSTRUCTIONS + json.dumps(Reading.model_json_schema(), sort_keys=True)
+PROMPT_VERSION = "v2-" + hashlib.sha256(_SETUP.encode()).hexdigest()[:8]
+
+
 def act_text(sections: list[ActSection]) -> str:
     """
     What the model sees: title, articles and annexes, each paragraph with its id.
@@ -134,6 +153,8 @@ def quote_check(sections: list[ActSection], section_id: str, quote: str) -> str:
     section = next((s for s in sections if s.section_id == section_id), None)
     if section is None or section.kind not in PARTS:
         return f"there is no paragraph {section_id} in what you were given"
+    if not for_quote(quote):
+        return "the quote is empty"
     if for_quote(quote) in for_quote(section.text):
         return "found"
     return f"not word for word in {section_id}"
@@ -186,10 +207,18 @@ def ask(
     text = act_text(sections)
     path = cache / f"{celex}.{cache_key(text)}.json"
 
+    if model is None and not os.environ.get("GROQ_API_KEY"):
+        raise MissingKey
     start = time.perf_counter()
     with act_trace(celex, exam):
         agent = _agent(model or GroqModel(MODEL))
-        result = agent.run_sync(text, deps=sections, usage_limits=BUDGET)
+        try:
+            result = agent.run_sync(text, deps=sections, usage_limits=BUDGET)
+        except ModelHTTPError as e:
+            if e.status_code != 429:
+                raise
+            time.sleep(RATE_LIMIT_WAIT)  # the free tier's minute is full: wait once, then retry
+            result = agent.run_sync(text, deps=sections, usage_limits=BUDGET)
     usage = result.usage
     answer = {
         "celex": celex,
@@ -207,6 +236,16 @@ def ask(
     return answer, False
 
 
+def _model_rate(rate_text: str) -> dict:
+    """
+    The rate fields for a rate the model read. Above 100 % it is not a rate: a person looks.
+    """
+    fields = rate_fields(rate_text)
+    if fields.get("rate_pct", 0) > 100:
+        return {"rate_text": rate_text, "formula_text": rate_text, "needs_review": True}
+    return fields
+
+
 def to_extraction(answer: dict) -> ActExtraction:
     """
     A cached answer as an ActExtraction. Rates and cost are computed here, never by the model.
@@ -218,7 +257,7 @@ def to_extraction(answer: dict) -> ActExtraction:
             category=row.category,
             names=row.names,
             section_id=row.section_id,
-            **rate_fields(row.rate_text),
+            **_model_rate(row.rate_text),
         )
         for row in reading.duty_rows
     ]
@@ -256,7 +295,10 @@ def run(celexes: list[str]) -> int:
     for i, celex in enumerate(celexes):
         try:
             sections = normalise(open_act(celex), celex)
-            answer, cached = ask(celex, sections)
+            answer, from_cache = ask(celex, sections)
+        except MissingKey as e:
+            print(e)
+            return 1
         except NotOnPracticeList as e:
             print(f"{celex}: {e}")
             problems += 1
@@ -266,12 +308,12 @@ def run(celexes: list[str]) -> int:
             problems += 1
             continue
         extraction = to_extraction(answer)
-        how = "cached" if cached else f"{answer['latency_ms'] / 1000:.1f} s"
+        how = "cached" if from_cache else f"{answer['latency_ms'] / 1000:.1f} s"
         print(
             f"{celex}: {len(extraction.duty_rows)} rows, {answer['tokens_in']} + "
             f"{answer['tokens_out']} tokens, {answer['requests']} calls, {how}"
         )
-        if not cached and i < len(celexes) - 1:
+        if not from_cache and i < len(celexes) - 1:
             tokens = answer["tokens_in"] + answer["tokens_out"]
             time.sleep(max(0, tokens / TOKENS_PER_MINUTE * 60 - answer["latency_ms"] / 1000))
     return 1 if problems else 0

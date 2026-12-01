@@ -12,7 +12,10 @@ import yaml
 
 from trade_defence_desk import evaluate
 from trade_defence_desk.evaluate import (
+    ActResult,
     LabelError,
+    bootstrap,
+    has_table,
     interval,
     label_rows,
     load_labels,
@@ -143,6 +146,9 @@ def exam_room(tmp_path, monkeypatch):
     (outside / "acts.txt").write_text("32026R2393\n", encoding="utf-8")
     monkeypatch.setattr(evaluate, "tags_at_head", lambda: {"holdout-freeze"})
     monkeypatch.setattr(evaluate, "tracked_changes", lambda: False)
+    monkeypatch.setattr(evaluate, "RUN_ID", tmp_path / "exam_run_id.txt")
+    monkeypatch.setattr(evaluate, "RERUNS", tmp_path / "exam_reruns.txt")
+    monkeypatch.setenv("GROQ_API_KEY", "only-cached-answers-are-used")
     return outside
 
 
@@ -170,3 +176,81 @@ def test_the_exam_runs_once(exam_room, capsys):
     assert evaluate.exam(exam_room / "acts.txt", exam_room / "labels", reason) == 0
     assert evaluate.RUN_ID.read_text(encoding="utf-8") == first  # never overwritten
     assert reason in evaluate.RERUNS.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("broken", ["no acts file", "a bad label", "an unlabelled act", "no key"])
+def test_a_broken_setup_does_not_use_up_the_exam(exam_room, monkeypatch, capsys, broken):
+    acts = exam_room / "acts.txt"
+    if broken == "no acts file":
+        acts = exam_room / "missing.txt"
+    elif broken == "a bad label":
+        (exam_room / "labels" / "32026R2393.lane_b.yaml").write_text("celex: [", encoding="utf-8")
+    elif broken == "an unlabelled act":
+        acts.write_text("32026R2393\n32026R2311\n", encoding="utf-8")
+    else:
+        monkeypatch.delenv("GROQ_API_KEY")
+    assert evaluate.exam(acts, exam_room / "labels") == 1
+    assert "The exam did not start" in capsys.readouterr().out
+    assert not evaluate.RUN_ID.exists()
+
+
+def test_the_exam_asks_the_model_in_exam_mode(exam_room, monkeypatch):
+    modes = []
+    real = evaluate._model
+
+    def spy(celex, raw, offline, cache, exam):
+        modes.append((offline, exam))
+        return real(celex, raw, offline, cache, exam)
+
+    monkeypatch.setattr(evaluate, "_model", spy)
+    assert evaluate.exam(exam_room / "acts.txt", exam_room / "labels") == 0
+    assert modes == [(False, True)]  # a real answer, with traces off
+
+
+def test_a_model_answer_that_does_not_fit_counts_as_none(tmp_path):
+    cache = cache_with_recordings(tmp_path)
+    for path in cache.glob("32026R2393.*.json"):
+        broken = json.loads(path.read_text(encoding="utf-8"))
+        broken["reading"]["duty_rows"][0]["category"] = "sampled"
+        path.write_text(json.dumps(broken), encoding="utf-8")
+    raw = load_sample("32026R2393")
+    assert evaluate._model("32026R2393", raw, True, cache, False) is None
+
+
+def test_when_the_act_applies_read_both_ways():
+    model = to_extraction(recorded("32026R2393"))
+    rule = model.applies_from_rule
+    assert rule is not None
+    longer = "the day following that of its publication in the Official Journal"
+    for value, expected in (
+        (longer, "day_after_publication"),
+        ("its publication", None),
+        ("publication", None),
+    ):
+        model.applies_from_rule = rule.model_copy(update={"value": value})
+        assert evaluate._applies_from(model) == expected, value
+
+
+def test_combined_needs_the_parser_right_and_the_table_accepted():
+    label = ActLabel(**sample())
+    result = score_act("32026R2393", load_sample("32026R2393"), label, None)
+    accepted_but_wrong = ActResult(**(vars(result) | {"accepted": True, "parser_right": False}))
+    assert not accepted_but_wrong.combined_right
+    assert ActResult(**(vars(result) | {"accepted": True})).combined_right
+
+
+def test_only_acts_with_a_coded_row_count():
+    assert has_table(ActLabel(**sample()))
+    country_wide = sample() | {
+        "company_rows": [{"category": "country_wide", "rate": "15,8"}],
+        "act_type": "definitive_expiry_review",
+    }
+    assert not has_table(ActLabel(**country_wide))
+
+
+def test_the_bootstrap_is_fixed_and_sane():
+    acts = [(8, 8), (7, 8), (8, 8), (0, 8), (8, 8)]
+    low, high = bootstrap(acts)
+    assert bootstrap(acts) == (low, high)  # the same draws every time
+    assert 0 <= low < 31 / 40 < high <= 1
+    assert bootstrap([(1, 2)] * 10) == (0.5, 0.5)

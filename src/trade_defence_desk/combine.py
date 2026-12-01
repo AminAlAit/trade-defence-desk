@@ -39,8 +39,9 @@ def combine(
     """
     try:
         rows, reasons = parse_duty_rows(raw), []
-    except ValueError as e:
-        rows, reasons = [], [f"the parser could not read the table: {e}"]
+    except Exception as e:  # any crash: a person reads the table
+        why = str(e) if isinstance(e, ValueError) else repr(e)  # the parser's own words
+        rows, reasons = [], [f"the parser could not read the table: {why}"]
     if model is None:
         return Outcome(celex, None, [], False, [*reasons, "no model reading"])
 
@@ -77,7 +78,10 @@ def run(celexes: list[str]) -> int:
         sections = normalise(raw, celex)
         try:
             model = extract.to_extraction(extract.ask(celex, sections)[0])
-        except AgentRunError:
+        except extract.MissingKey as e:
+            print(e)
+            return 1
+        except (AgentRunError, ValueError):  # no answer, or one that does not fit
             model = None
         outcome = combine(celex, raw, sections, model)
         outcomes.append(outcome)

@@ -9,6 +9,7 @@ import langfuse
 import pytest
 from pydantic_ai import Agent
 
+from trade_defence_desk.extract import PROMPT_VERSION
 from trade_defence_desk.traces import act_trace, cost_and_speed, tracing_on
 
 
@@ -68,7 +69,7 @@ def test_cost_and_speed_from_the_cache(tmp_path):
             "celex": celex,
             "provider": "groq",
             "model": "openai/gpt-oss-120b",
-            "prompt_version": "v1-test",
+            "prompt_version": PROMPT_VERSION,
             "reading": {},
             "tokens_in": tokens_in,
             "tokens_out": 2000,
@@ -85,3 +86,28 @@ def test_cost_and_speed_from_the_cache(tmp_path):
 
 def test_no_cache_no_numbers(tmp_path):
     assert cost_and_speed(tmp_path) == {"acts": 0}
+
+
+def test_a_failed_call_is_still_sent(keys, client):
+    with pytest.raises(RuntimeError), act_trace("32026R2393"):
+        raise RuntimeError("Groq timed out")
+    assert client.flushed == 1
+
+
+def test_cost_counts_only_the_current_prompt(tmp_path):
+
+    for version, ms in ((PROMPT_VERSION, 1_000), ("v1-old", 94_000)):
+        answer = {
+            "celex": "32026R2393",
+            "provider": "groq",
+            "model": "openai/gpt-oss-120b",
+            "prompt_version": version,
+            "reading": {},
+            "tokens_in": 1,
+            "tokens_out": 1,
+            "requests": 1,
+            "latency_ms": ms,
+        }
+        (tmp_path / f"32026R2393.{version}.json").write_text(json.dumps(answer), encoding="utf-8")
+    numbers = cost_and_speed(tmp_path)
+    assert (numbers["acts"], numbers["seconds_max"]) == (1, 1.0)

@@ -23,8 +23,10 @@ its own equals the hand-written table.
   straight quote marks, a full stop at the end and "the" at the start.
 - The act counts only if its label has at least one row with a TARIC additional code.
   This count is **n**, and every number says its n.
-- An act the parser cannot read counts as **wrong**, not as missing. An act the model gives
-  no answer for counts as wrong for the model, and goes to a person in the combined system.
+- An act the parser cannot read, or that makes it crash in any way, counts as **wrong**,
+  not as missing. An act the model gives no answer for, or an answer that does not fit the
+  answer's shape, counts as wrong for the model and goes to a person in the combined system.
+- A rate the model reads above 100 % is not used as a number; that row goes to a person.
 
 **The bar:** at least 90 % for the combined system, among the acts it accepted.
 
@@ -83,7 +85,11 @@ uv run tdd eval exam --acts <file with the 25 act ids> --labels <exam label fold
 
 - It refuses to run unless the commit is tagged `holdout-freeze` and no tracked file is
   changed.
-- It writes its run id to `data/evaluation/exam_run_id.txt` and never overwrites it. A
+- Before it counts as the one run, it checks the act list, the labels (every act has one,
+  and every file passes `tdd labels check`), the act files and the model key. A broken
+  setup stops it without using up the run. Its messages give counts, never exam act ids.
+- Then it writes its run id to `data/evaluation/exam_run_id.txt` in the repository, from
+  whichever folder it is started, and never overwrites it. A
   second run is allowed only after a technical failure, with
   `--after-failure "what failed"`, and that line goes to `data/evaluation/exam_reruns.txt`.
 - The act list, the labels and the model's exam answers stay outside the repository.

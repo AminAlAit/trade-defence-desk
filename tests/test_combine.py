@@ -66,3 +66,13 @@ def test_coverage_counts_accepted_tables():
         combine("32026R2393", RAW, SECTIONS, model(fix_grouped_cell=True)),
     ]
     assert coverage(outcomes) == (1, 2)
+
+
+def test_any_parser_crash_goes_to_a_person(monkeypatch):
+    def crash(raw):
+        raise IndexError("list index out of range")
+
+    monkeypatch.setattr(combined, "parse_duty_rows", crash)
+    outcome = combine("32026R2393", RAW, SECTIONS, model(fix_grouped_cell=True))
+    assert not outcome.accepted
+    assert outcome.reasons[0].startswith("the parser could not read the table: IndexError")
