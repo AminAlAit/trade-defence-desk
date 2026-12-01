@@ -7,6 +7,7 @@ The `tdd` command: one entry point for the team's tools.
     tdd model read
     tdd model combine
     tdd model cost
+    tdd eval run
 """
 
 from __future__ import annotations
@@ -41,7 +42,23 @@ def main(argv: list[str] | None = None) -> int:
     model_combine.add_argument("celexes", nargs="*", help="acts; none means the practice set")
     model_commands.add_parser("cost", help="cost per act and the slow end of the timing")
 
+    eval_group = groups.add_parser("eval", help="score the desk against the labels")
+    eval_commands = eval_group.add_subparsers(dest="command", required=True)
+    eval_run = eval_commands.add_parser("run", help="the practice set (a dry run)")
+    eval_run.add_argument("--labels", type=Path, help="label folder; default: the practice set's")
+    eval_run.add_argument("--offline", action="store_true", help="cached model answers only")
+    eval_exam = eval_commands.add_parser("exam", help="the sealed exam, once, at holdout-freeze")
+    eval_exam.add_argument("--acts", type=Path, required=True, help="file with the exam act ids")
+    eval_exam.add_argument("--labels", type=Path, required=True, help="the exam label folder")
+    eval_exam.add_argument("--after-failure", help="a second run only after a technical failure")
+
     args = parser.parse_args(argv)
+    if args.group == "eval":
+        from trade_defence_desk import evaluate
+
+        if args.command == "exam":
+            return evaluate.exam(args.acts, args.labels, args.after_failure)
+        return evaluate.practice(args.labels or evaluate.LABELS, args.offline)
     if args.group == "model":
         # loads the model library only when needed
         from trade_defence_desk import acts, combine, extract, traces
