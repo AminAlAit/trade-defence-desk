@@ -35,6 +35,7 @@ from trade_defence_desk.contracts.lane_a import (
 from trade_defence_desk.contracts.lane_b import RateCategory, _Contract
 from trade_defence_desk.normalise import for_quote, normalise
 from trade_defence_desk.parse_tables import rate_fields
+from trade_defence_desk.traces import act_trace
 
 PROVIDER = "groq"
 MODEL = "openai/gpt-oss-120b"
@@ -162,10 +163,15 @@ def cache_key(text: str) -> str:
 
 
 def ask(
-    celex: str, sections: list[ActSection], model: Model | None = None, cache: Path = CACHE
+    celex: str,
+    sections: list[ActSection],
+    model: Model | None = None,
+    cache: Path = CACHE,
+    exam: bool = False,
 ) -> tuple[dict, bool]:
     """
     The model's answer for one act, from the cache if it was asked before. True if cached.
+    One Langfuse trace per new answer, if traces are on, and never for the exam.
     """
     text = act_text(sections)
     path = cache / f"{celex}.{cache_key(text)}.json"
@@ -173,7 +179,9 @@ def ask(
         return json.loads(path.read_text(encoding="utf-8")), True
 
     start = time.perf_counter()
-    result = _agent(model or GroqModel(MODEL)).run_sync(text, deps=sections, usage_limits=BUDGET)
+    with act_trace(celex, exam):
+        agent = _agent(model or GroqModel(MODEL))
+        result = agent.run_sync(text, deps=sections, usage_limits=BUDGET)
     usage = result.usage
     answer = {
         "celex": celex,
