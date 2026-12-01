@@ -19,7 +19,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from pydantic import Field
-from pydantic_ai import Agent, AgentRunError, RunContext, UsageLimits
+from pydantic_ai import Agent, AgentRunError, PromptedOutput, RunContext, UsageLimits
 from pydantic_ai.models import Model
 from pydantic_ai.models.groq import GroqModel, GroqModelSettings
 
@@ -85,7 +85,7 @@ Fields:
   producers, and the act that made imports subject to registration. Each value is the few
   words of its quote that say it.
 """
-PROMPT_VERSION = "v1-" + hashlib.sha256(INSTRUCTIONS.encode()).hexdigest()[:8]
+PROMPT_VERSION = "v2-" + hashlib.sha256(INSTRUCTIONS.encode()).hexdigest()[:8]
 
 
 class ModelRow(_Contract):
@@ -142,7 +142,7 @@ def quote_check(sections: list[ActSection], section_id: str, quote: str) -> str:
 def _agent(model: Model) -> Agent[list[ActSection], Reading]:
     agent = Agent(
         model,
-        output_type=Reading,
+        output_type=PromptedOutput(Reading),
         instructions=INSTRUCTIONS,
         deps_type=list[ActSection],
         model_settings=SETTINGS,
@@ -162,6 +162,14 @@ def cache_key(text: str) -> str:
     return hashlib.sha256(json.dumps(setup, sort_keys=True).encode()).hexdigest()[:16]
 
 
+def cached(celex: str, sections: list[ActSection], cache: Path = CACHE) -> dict | None:
+    """
+    The cached answer for this act, model and prompt, or None. Never asks the model.
+    """
+    path = cache / f"{celex}.{cache_key(act_text(sections))}.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
 def ask(
     celex: str,
     sections: list[ActSection],
@@ -173,10 +181,10 @@ def ask(
     The model's answer for one act, from the cache if it was asked before. True if cached.
     One Langfuse trace per new answer, if traces are on, and never for the exam.
     """
+    if (answer := cached(celex, sections, cache)) is not None:
+        return answer, True
     text = act_text(sections)
     path = cache / f"{celex}.{cache_key(text)}.json"
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8")), True
 
     start = time.perf_counter()
     with act_trace(celex, exam):
