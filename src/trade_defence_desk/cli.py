@@ -1,0 +1,27 @@
+"""
+The `tdd` command: one entry point for the team's tools.
+
+    tdd labels check data/evaluation/practice/labels
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+from trade_defence_desk import labels
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="tdd")
+    groups = parser.add_subparsers(dest="group", required=True)
+
+    label_group = groups.add_parser("labels", help="label files")
+    label_commands = label_group.add_subparsers(dest="command", required=True)
+    check = label_commands.add_parser("check", help="check the shape of label files")
+    check.add_argument("paths", nargs="+", type=Path, help="label files or folders")
+
+    args = parser.parse_args(argv)
+    if args.group == "labels" and args.command == "check":
+        return labels.check(args.paths)
+    return 2
