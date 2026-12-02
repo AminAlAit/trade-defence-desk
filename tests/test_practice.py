@@ -32,7 +32,7 @@ def fake_acts(tmp_path, exam=EXAM):
         ("32026R1063", "provisional", "PET Spunbond", "China"),
         ("32026R2311", "definitive_expiry_review", "certain heavyweight thermal paper", "Korea"),
         ("32025R0101", "provisional", "widget 1", "China"),  # the exam case's other act
-        ("32025R0201", "correction", "widget 3", "China"),  # a type we do not label
+        ("32025R0201", "correction", "widget 3", "China"),  # sent to a person, not fully read
         ("52025XC00001", "initiation", "widget 4", "China"),  # a notice
     ]
     rows += [(f"32025R{n:04d}", "definitive", f"widget {n}", "India") for n in range(1, 61)]
@@ -44,8 +44,15 @@ def fake_acts(tmp_path, exam=EXAM):
         w.writerows((c, TITLE.format(n=c, p=p, o=o)) for c, _, p, o in rows)
     with (acts / "triage.csv").open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["celex", "act_type"])
-        w.writerows((c, t) for c, t, _, _ in rows)
+        w.writerow(["celex", "kind", "act_type", "route"])
+        for c, t, _, _ in rows:
+            kind = "notice" if c.startswith("5") else "regulation"
+            route = (
+                "person"
+                if t == "correction"
+                else ("list_only" if kind == "notice" else "full_extraction")
+            )
+            w.writerow([c, kind, t, route])
     prints = tmp_path / "fingerprints.txt"
     prints.write_text("# fake exam\n" + "\n".join(fingerprint(c) for c in exam) + "\n")
     return acts, prints
@@ -74,7 +81,7 @@ def test_pick_leaves_out_every_act_of_an_exam_case(tmp_path):
     assert not {"32025R0001", "32025R0101", "32025R0002"} & set(ids)
 
 
-def test_pick_takes_only_the_types_we_label(tmp_path):
+def test_pick_takes_only_what_the_exam_draw_takes(tmp_path):
     ids = chosen_ids(tmp_path)
     assert "32025R0201" not in ids
     assert "52025XC00001" not in ids
@@ -128,3 +135,18 @@ def test_run_without_the_fingerprint_file(tmp_path, capsys):
     acts, _ = fake_acts(tmp_path)
     assert run(acts, tmp_path / "missing.txt", tmp_path / "out.csv") == 1
     assert "exam keeper" in capsys.readouterr().out
+
+
+def test_keyed_fingerprints(tmp_path, monkeypatch):
+    acts, _ = fake_acts(tmp_path)
+    keyed = {fingerprint(c, "secret") for c in EXAM}
+    assert keyed.isdisjoint({fingerprint(c) for c in EXAM})
+    ids = [a.celex for a in pick(load_acts(acts), keyed, "secret")]
+    assert not set(EXAM) & set(ids)
+    with pytest.raises(PickError, match="do not match"):
+        pick(load_acts(acts), keyed)  # the key is missing
+
+    prints = tmp_path / "keyed.txt"
+    prints.write_text("\n".join(keyed) + "\n", encoding="utf-8")
+    monkeypatch.setenv("TDD_EXAM_KEY", "secret")
+    assert run(acts, prints, tmp_path / "out.csv") == 0
