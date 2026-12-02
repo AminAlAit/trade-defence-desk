@@ -26,9 +26,19 @@ What it does
 Not every such act has a company table (2026/2311 has none). The rule asks for at least 12
 acts with a company table, so we aim for 15 and the keeper checks each act by eye.
 
-The fingerprints are SHA-256 of the CELEX number. They keep the list out of plain sight.
-They do not stop a determined person: anyone can hash all 356 CELEX numbers and compare.
-`docs/10_EVALUATION.md` names that honest limit: with three people, "blind" is relative.
+The fingerprints are HMAC-SHA256 of the CELEX number, with a secret key. Only lanes B and C
+hold the key, outside the repository. Without the key nobody can test which acts are in
+the exam, not even by hashing all 356 CELEX numbers.
+
+The key is read from the environment variable TDD_EXAM_KEY, or else from the file
+~/.tdd/exam_key. It is 64 hex characters. Lane A never needs it: lane A works on the
+practice set only.
+
+An honest limit: the first fingerprint file (commit c0234a6, 30 Nov) used plain SHA-256.
+It stays readable in git history, so for those acts "blind" rests on trust. See
+`docs/10_EVALUATION.md`. The `rekey` command turned that file into keyed fingerprints:
+
+    uv run python -m trade_defence_desk.exam rekey --list ../sealed_exam/sealed_exam.csv
 """
 
 from __future__ import annotations
@@ -36,6 +46,8 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import hmac
+import os
 import random
 import re
 from collections import Counter
@@ -53,6 +65,8 @@ TABLE_TYPES = frozenset({"provisional", "definitive", "definitive_expiry_review"
 PRACTICE_ACTS = frozenset({"32026R2393", "32026R2311"})
 
 FINGERPRINTS = Path("data/sealed_exam_fingerprints.txt")
+KEY_ENV = "TDD_EXAM_KEY"
+KEY_FILE = Path.home() / ".tdd" / "exam_key"
 
 _PRODUCT = re.compile(r"imports of (.+?),?\s+(?:originating in|from|consigned from)\s")
 _LEADING = re.compile(r"^(?:certain|the)\s+")
@@ -95,7 +109,37 @@ def case_key(title: str) -> str | None:
     return " ".join(product.split()) or None
 
 
-def fingerprint(celex: str) -> str:
+class MissingKeyError(RuntimeError):
+    """The exam key is not set. Only lanes B and C hold it."""
+
+
+def exam_key() -> bytes:
+    """The secret key, from TDD_EXAM_KEY or else from ~/.tdd/exam_key."""
+    value = os.environ.get(KEY_ENV, "").strip()
+    if not value and KEY_FILE.exists():
+        value = KEY_FILE.read_text(encoding="utf-8").strip()
+    if not value:
+        raise MissingKeyError(
+            f"no exam key: set {KEY_ENV} or write it to {KEY_FILE}. "
+            "Only lanes B and C hold it; lane A works on the practice set only."
+        )
+    try:
+        key = bytes.fromhex(value)
+    except ValueError:
+        raise MissingKeyError("the exam key must be hex characters") from None
+    if len(key) < 32:
+        raise MissingKeyError("the exam key must be at least 64 hex characters")
+    return key
+
+
+def fingerprint(celex: str, key: bytes | None = None) -> str:
+    """HMAC-SHA256 of the CELEX number. Cannot be guessed without the key."""
+    secret = exam_key() if key is None else key
+    return hmac.new(secret, celex.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def _plain_sha256(celex: str) -> str:
+    """The old, guessable fingerprint. Used only by `rekey` to check the old file."""
     return hashlib.sha256(celex.encode("utf-8")).hexdigest()
 
 
@@ -177,8 +221,9 @@ def load_fingerprints(path: Path = FINGERPRINTS) -> frozenset[str]:
 
 
 def is_sealed(celex: str, path: Path = FINGERPRINTS) -> bool:
-    """True if the act is in the sealed exam. The pipeline skips these until the run."""
-    return fingerprint(celex) in load_fingerprints(path)
+    """True if the act is in the sealed exam. Needs the exam key if an exam is sealed."""
+    sealed = load_fingerprints(path)
+    return bool(sealed) and fingerprint(celex) in sealed
 
 
 def file_sha256(path: Path) -> str:
@@ -195,6 +240,7 @@ def seal(store: Path, out: Path, fingerprints: Path, today: date) -> Draw:
         if existing.exists():
             raise FileExistsError(f"{existing} exists. The exam is drawn once.")
 
+    key = exam_key()  # fail before drawing, not after writing the list
     acts = read_acts(store)
     result = draw(acts)
     triage_sha = file_sha256(store / "triage.csv")
@@ -207,15 +253,49 @@ def seal(store: Path, out: Path, fingerprints: Path, today: date) -> Draw:
             writer.writerow([act.celex, result.case_of[act.celex], act.act_type, act.title])
 
     header = [
-        "# Sealed exam (X-09): SHA-256 of the CELEX number of each exam act.",
+        HEADER_KEYED,
         f"# Drawn {today.isoformat()} by the exam keeper (lane B).",
         f"# Seed {SEED}; triage rules {RULES_VERSION}; triage.csv sha256 {triage_sha}.",
         f"# {len(result.exam)} acts. The list itself lives outside the repository.",
     ]
-    lines = sorted(fingerprint(a.celex) for a in result.exam)
+    lines = sorted(fingerprint(a.celex, key) for a in result.exam)
     fingerprints.parent.mkdir(parents=True, exist_ok=True)
     fingerprints.write_text("\n".join(header + lines) + "\n", encoding="utf-8", newline="\n")
     return result
+
+
+HEADER_KEYED = (
+    "# Sealed exam (X-09): HMAC-SHA256 of the CELEX number of each exam act, "
+    "with a key held by lanes B and C."
+)
+
+
+def rekey(exam_list: Path, fingerprints: Path, today: date) -> int:
+    """Turn plain SHA-256 fingerprints into keyed ones. Same exam, same acts.
+
+    Checks first that the list outside the repository gives exactly the old fingerprints,
+    so a wrong list can never replace the exam. Returns the number of acts.
+    """
+    key = exam_key()
+    with exam_list.open(encoding="utf-8", newline="") as fh:
+        celexes = [row["celex"] for row in csv.DictReader(fh)]
+    old_lines = fingerprints.read_text(encoding="utf-8").splitlines()
+    header = [line for line in old_lines if line.startswith("#")]
+    old = {line for line in old_lines if line and not line.startswith("#")}
+
+    if old == {fingerprint(c, key) for c in celexes}:
+        raise FileExistsError(f"{fingerprints} is keyed already with this key")
+    if len(celexes) != len(old) or old != {_plain_sha256(c) for c in celexes}:
+        raise ValueError("the exam list does not match the fingerprint file; nothing changed")
+
+    header = [HEADER_KEYED if i == 0 else line for i, line in enumerate(header)]
+    header.append(
+        f"# Rekeyed {today.isoformat()}: the plain SHA-256 file of the first commit stays in "
+        "git history (docs/10_EVALUATION.md)."
+    )
+    lines = sorted(fingerprint(c, key) for c in celexes)
+    fingerprints.write_text("\n".join(header + lines) + "\n", encoding="utf-8", newline="\n")
+    return len(lines)
 
 
 def summary(result: Draw) -> str:
@@ -239,7 +319,14 @@ def main(argv: list[str] | None = None) -> None:
     cmd.add_argument("--store", type=Path, default=Path("data/acts"))
     cmd.add_argument("--out", type=Path, required=True, help="a folder outside the repo")
     cmd.add_argument("--fingerprints", type=Path, default=FINGERPRINTS)
+    rk = sub.add_parser("rekey", help="turn plain SHA-256 fingerprints into keyed ones")
+    rk.add_argument("--list", type=Path, required=True, help="sealed_exam.csv, outside the repo")
+    rk.add_argument("--fingerprints", type=Path, default=FINGERPRINTS)
     args = parser.parse_args(argv)
+    if args.command == "rekey":
+        n = rekey(args.list, args.fingerprints, date.today())
+        print(f"Rekeyed {n} fingerprints in {args.fingerprints}.")
+        return
     result = seal(args.store, args.out, args.fingerprints, date.today())
     print(summary(result))
 

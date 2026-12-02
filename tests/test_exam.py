@@ -6,6 +6,14 @@ from trade_defence_desk import exam
 from trade_defence_desk.exam import Act, case_key, draw, fingerprint, is_sealed, seal
 
 REG = "Commission Implementing Regulation (EU)"
+TEST_KEY = "ab" * 32  # a test key only, never the real one
+
+
+@pytest.fixture(autouse=True)
+def exam_key(monkeypatch, tmp_path):
+    """Every test gets the test key, and never reads a real key file."""
+    monkeypatch.setenv(exam.KEY_ENV, TEST_KEY)
+    monkeypatch.setattr(exam, "KEY_FILE", tmp_path / "no_key_file")
 
 
 def title(product: str, country: str = "the People’s Republic of China") -> str:
@@ -144,6 +152,74 @@ def test_seal_refuses_a_folder_inside_the_repo(tmp_path, monkeypatch):
         seal(tmp_path / "store", tmp_path / "exam", tmp_path / "fp.txt", date(2026, 11, 30))
 
 
-def test_fingerprint_is_sha256_of_celex():
+def test_fingerprint_is_keyed_and_cannot_be_guessed_by_plain_hashing():
     assert fingerprint("32026R2393") == fingerprint("32026R2393")
     assert len(fingerprint("32026R2393")) == 64
+    assert fingerprint("32026R2393") != exam._plain_sha256("32026R2393")
+    assert fingerprint("32026R2393") != fingerprint("32026R2393", bytes.fromhex("cd" * 32))
+
+
+def test_fingerprint_without_a_key_refuses(monkeypatch):
+    monkeypatch.delenv(exam.KEY_ENV)
+    with pytest.raises(exam.MissingKeyError, match="no exam key"):
+        fingerprint("32026R2393")
+
+
+def test_key_can_come_from_the_key_file(monkeypatch, tmp_path):
+    monkeypatch.delenv(exam.KEY_ENV)
+    key_file = tmp_path / "exam_key"
+    key_file.write_text(TEST_KEY + "\n", encoding="utf-8")
+    monkeypatch.setattr(exam, "KEY_FILE", key_file)
+    assert fingerprint("32026R2393") == fingerprint("32026R2393", bytes.fromhex(TEST_KEY))
+
+
+def test_a_short_key_is_refused(monkeypatch):
+    monkeypatch.setenv(exam.KEY_ENV, "abcd")
+    with pytest.raises(exam.MissingKeyError, match="64 hex"):
+        fingerprint("32026R2393")
+
+
+def test_is_sealed_without_an_exam_needs_no_key(monkeypatch, tmp_path):
+    monkeypatch.delenv(exam.KEY_ENV)
+    assert not is_sealed("32026R2393", tmp_path / "no_fingerprints.txt")
+
+
+def write_plain_exam(tmp_path, celexes):
+    """An exam list outside, and a fingerprint file in the old plain SHA-256 form."""
+    exam_list = tmp_path / "sealed_exam.csv"
+    exam_list.write_text("celex,case\n" + "".join(f"{c},x\n" for c in celexes), encoding="utf-8")
+    prints = tmp_path / "fp.txt"
+    header = ["# Sealed exam (X-09): SHA-256 of the CELEX number of each exam act.", "# Seed 1"]
+    lines = sorted(exam._plain_sha256(c) for c in celexes)
+    prints.write_text("\n".join(header + lines) + "\n", encoding="utf-8")
+    return exam_list, prints
+
+
+def test_rekey_keeps_the_same_acts_and_drops_the_plain_hashes(tmp_path):
+    celexes = ["32025R0001", "32025R0002", "32025R0003"]
+    exam_list, prints = write_plain_exam(tmp_path, celexes)
+
+    assert exam.rekey(exam_list, prints, date(2026, 12, 2)) == 3
+
+    text = prints.read_text(encoding="utf-8")
+    assert "HMAC-SHA256" in text and "# Seed 1" in text and "Rekeyed 2026-12-02" in text
+    for c in celexes:
+        assert is_sealed(c, prints)
+        assert exam._plain_sha256(c) not in text
+    assert not is_sealed("32026R2393", prints)
+
+
+def test_rekey_refuses_a_list_that_does_not_match(tmp_path):
+    exam_list, prints = write_plain_exam(tmp_path, ["32025R0001", "32025R0002"])
+    exam_list.write_text("celex,case\n32025R0001,x\n32025R0009,x\n", encoding="utf-8")
+    before = prints.read_text(encoding="utf-8")
+    with pytest.raises(ValueError, match="does not match"):
+        exam.rekey(exam_list, prints, date(2026, 12, 2))
+    assert prints.read_text(encoding="utf-8") == before
+
+
+def test_rekey_twice_refuses(tmp_path):
+    exam_list, prints = write_plain_exam(tmp_path, ["32025R0001"])
+    exam.rekey(exam_list, prints, date(2026, 12, 2))
+    with pytest.raises(FileExistsError, match="keyed already"):
+        exam.rekey(exam_list, prints, date(2026, 12, 2))
