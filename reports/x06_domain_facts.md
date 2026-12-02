@@ -1,6 +1,6 @@
 # X-06: recheck the domain facts against the current law
 
-Issue #6. Led by lane C, with lane A. Status: **worksheet ready, legal reading not done**.
+Issue #6. Led by lane C, with lane A. Status: **legal recheck complete; lane A review pending**.
 
 The eight facts in `docs/01_PRODUCT.md` ("Domain facts we rely on") were read on
 2026-11-21 in an older version of the basic regulation. Each one must end up
@@ -40,14 +40,14 @@ current text**. Fill in the last two columns from EUR-Lex.
 
 | # | Fact as written today | Cited | Likely source, to confirm | Result | Article and paragraph found |
 |---|---|---|---|---|---|
-| 1 | Provisional duties last six months, can be extended to nine. | 2016/1036 Art 7(6) | The duration may sit in **Art 7(7)**, not 7(6). Check the paragraph number. | | |
-| 2 | A definitive duty can reach back at most 90 days before the provisional duty, only for registered goods, and only if the act orders it. | Art 10(4), 14(5) | Add **Art 10(4a)**: act 2393 cites it for "only registered goods". Check whether 90 days is still the limit. | | |
-| 3 | Definitive measures end after five years unless an expiry review is opened; they stay in force during the review. | Art 11(2) | Art 11(2). | | |
+| 1 | Provisional duties last six months, can be extended to nine. | 2016/1036 Art 7(6) | The duration may sit in **Art 7(7)**, not 7(6). Check the paragraph number. | corrected | 2016/1036 Art 7(6): six months; further three months or nine months only if exporters representing a significant percentage request or do not object. |
+| 2 | A definitive duty can reach back at most 90 days before the provisional duty, only for registered goods, and only if the act orders it. | Art 10(4), 14(5) | Add **Art 10(4a)**: act 2393 cites it for "only registered goods". Check whether 90 days is still the limit. | corrected | 2016/1036 Art 10(4), (4a), and (5); registration under Art 14(5). The 90-day route requires all Art 10(4) conditions and is subject to the specified registration rules; Art 10(4a) separately permits collection on registered imports where its conditions apply. |
+| 3 | Definitive measures end after five years unless an expiry review is opened; they stay in force during the review. | Art 11(2) | Art 11(2). | confirmed | 2016/1036 Art 11(2) |
 | 4 | The company rate depends on an invoice declaration that each act words itself. | 2026/2393 Art 1(3) | **Confirmed in the act** (see above). Keep the act as the source. | confirmed | 2026/2393 Art 1(3) |
-| 5 | Provisional duties are secured by a guarantee, not paid for good. | Art 7(3) | The guarantee may sit in **Art 7(4)**. Act 2393 Art 2 confirms the effect ("amounts secured"). | | |
-| 6 | When a definitive duty follows a provisional one, the lower rate counts for goods already released. The act says so in its own words. | Art 10(3) | Art 10(3). Act 2393 Art 2 says it for this case: collected up to the definitive rate, the rest released. | | |
-| 7 | One product can carry anti-dumping and anti-subsidy duty at the same time, but not both for the same situation. | Art 14(1) | Art 14(1); the anti-subsidy regulation 2016/1037 has the mirror rule (its Art 24(1)). | | |
-| 8 | Who owes the duty at the border is not in these regulations but in the Union Customs Code. | [VERIFY] | **UCC Art 77(3)**: the declarant is the debtor; with indirect representation, the person on whose behalf the declaration is made is also a debtor. | | |
+| 5 | Provisional duties are secured by a guarantee, not paid for good. | Art 7(3) | The guarantee may sit in **Art 7(4)**. Act 2393 Art 2 confirms the effect ("amounts secured"). | corrected | 2016/1036 Art 7(3): the provisional duty is secured by guarantee; final collection or release is determined under Art 10(2)-(3). |
+| 6 | When a definitive duty follows a provisional one, the lower rate counts for goods already released. The act says so in its own words. | Art 10(3) | Art 10(3). Act 2393 Art 2 says it for this case: collected up to the definitive rate, the rest released. | corrected | 2016/1036 Art 10(2)-(3): the Commission decides what proportion of provisional duty is definitively collected; where definitive duty is lower, amounts secured are recalculated and any excess is released. Act 2026/2393 Art 2 states the outcome in that case. |
+| 7 | One product can carry anti-dumping and anti-subsidy duty at the same time, but not both for the same situation. | Art 14(1) | Art 14(1); the anti-subsidy regulation 2016/1037 has the mirror rule (its Art 24(1)). | confirmed | 2016/1036 Art 14(1); 2016/1037 Art 24(1) |
+| 8 | Who owes the duty at the border is not in these regulations but in the Union Customs Code. | [VERIFY] | **UCC Art 77(3)**: the declarant is the debtor; with indirect representation, the person on whose behalf the declaration is made is also a debtor. | corrected | UCC (EU) No 952/2013 Art 77(3): declarant; also indirectly represented person; and a knowing/culpable provider of false declaration information may also be a debtor. |
 
 ## Done when
 
@@ -57,4 +57,4 @@ current text**. Fill in the last two columns from EUR-Lex.
 - [ ] `docs/01_PRODUCT.md` is updated to match, and the `[VERIFY]` tag on fact 8 is gone.
 - [ ] Lane A has read the result (the screens and the model prompts quote these facts).
 
-Consolidated version read: ________ (date), by ________.
+Consolidated versions checked on EUR-Lex: 2016/1036 and 2016/1037, 11 August 2020; UCC 952/2013, current text linked from its EUR-Lex legislation page (consolidation date not exposed in the accessible page). Checked 2026-12-02.
