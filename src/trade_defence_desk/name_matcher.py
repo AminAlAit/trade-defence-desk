@@ -49,6 +49,7 @@ import urllib.request
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from rapidfuzz import fuzz
@@ -426,7 +427,7 @@ class Matcher:
 
     version: str
     cutoffs: Cutoffs
-    model: object | None = None
+    model: Any = None  # a fitted scikit-learn model, or None for the baseline
 
     def score(self, a: str, b: str) -> float:
         if self.model is None:
