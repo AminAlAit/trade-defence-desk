@@ -76,6 +76,8 @@ class DutyRow(_Contract):
 
     # None only for a country-wide rate with no code, as in 2026/2311.
     taric_additional_code: str | None = Field(default=None, examples=["88CB"])
+    # Added: an act with several origins repeats a code, like 8999, once per country.
+    origin_country: CountryCode | None = Field(default=None, examples=["CN"])
     category: RateCategory
     rate_pct: Decimal | None = Field(default=None, ge=0, le=100)
     rate_text: str  # as written, "39,8"
@@ -146,9 +148,13 @@ class ActExtraction(_Contract):
         # Parser only. A model's odd answer is kept and flagged by the verifier, not refused.
         if self.system != "parser":
             return self
-        codes = [r.taric_additional_code for r in self.duty_rows if r.taric_additional_code]
+        codes = [
+            (r.origin_country, r.taric_additional_code)
+            for r in self.duty_rows
+            if r.taric_additional_code
+        ]
         if len(codes) != len(set(codes)):
-            raise ValueError("a TARIC additional code appears in two duty rows")
+            raise ValueError("a TARIC additional code appears twice for one country")
         return self
 
 

@@ -109,3 +109,23 @@ def test_negative_time_is_an_error():
 def test_event_time_needs_a_zone():
     with pytest.raises(ValidationError, match="timezone"):
         RunEvent(run_id="R1", ts=datetime(2026, 11, 27, 8), step="normalise", status="ok", ms=1)
+
+
+def test_codes_from_pandas_numbers_and_empty_cells():
+    with CSV.open(encoding="utf-8", newline="") as f:
+        row = next(csv.DictReader(f))
+    line = PurchaseLine(**{**row, "cn_code": 56031480, "taric_code": float("nan")})
+    assert (line.cn_code, line.taric_code) == ("56031480", None)
+
+
+def test_a_quote_points_at_a_real_section_id():
+    with pytest.raises(ValidationError):
+        ScopeJudgement(
+            match_id="M03",
+            verdict="excluded",
+            quote="q",
+            section_id="Article 1",
+            reason="r",
+            model="m",
+            created_at=NOW,
+        )
