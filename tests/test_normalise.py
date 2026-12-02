@@ -94,3 +94,19 @@ def test_clean_and_decimal():
     assert clean("39,8 % ") == "39,8 %"
     assert to_decimal("39,8 ") == Decimal("39.8")
     assert to_decimal("15,8") == Decimal("15.8")
+    assert to_decimal("15,8 %") == Decimal("15.8")
+
+
+def test_comments_and_subtitles_are_not_article_text():
+    raw = (
+        b'<html xmlns="http://www.w3.org/1999/xhtml"><body>'
+        b'<div id="tit_1"><p>REGULATION</p></div>'
+        b'<div id="enc_1"><div id="art_1">'
+        b'<p class="oj-ti-art">Article 1</p>'
+        b'<div class="eli-title"><p class="oj-sti-art">Imposition of a duty</p></div>'
+        b"<!-- a comment -->"
+        b"<p>A duty is imposed.</p>"
+        b"</div></div></body></html>"
+    )
+    articles = [s for s in normalise(raw, "32099R0001") if s.kind == "article"]
+    assert [(s.section_id, s.text) for s in articles] == [("art_1.1", "A duty is imposed.")]

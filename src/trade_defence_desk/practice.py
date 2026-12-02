@@ -5,12 +5,17 @@ Lane A wrote this, but never runs it on the real fingerprint file. The exam keep
 `tdd practice pick` once and commits the list. It prints only the chosen acts: nothing about
 the exam, the pool, or the cases it left out. Fixed seed and no options, so a rerun gives
 the same list and cannot be used to probe the pool.
+
+The fingerprints are keyed (HMAC-SHA256): the exam keeper sets the key in TDD_EXAM_KEY.
+Without a key it reads plain SHA-256 fingerprints, the format before the key.
 """
 
 from __future__ import annotations
 
 import csv
 import hashlib
+import hmac
+import os
 import random
 import re
 from dataclasses import dataclass
@@ -27,15 +32,7 @@ SIZE = 40
 TWICE = 10  # acts labelled by two people, to see how often labellers agree
 # The two example acts always belong to the practice set (docs/09_ROADMAP.md, week 1).
 FIXED = ("32026R2393", "32026R2311")
-# Acts with something to label. The same types as the exam draw: the exam keeper confirms.
-TYPES = {
-    "provisional",
-    "definitive",
-    "definitive_expiry_review",
-    "registration",
-    "amendment",
-    "extension",
-}
+KEY = "TDD_EXAM_KEY"  # the exam keeper's secret, never in the repository
 
 _PRODUCT = re.compile(r"imports of (?P<product>.+?)(?: originating in |$)", re.IGNORECASE)
 
@@ -49,6 +46,13 @@ class Act:
     celex: str
     act_type: str
     case: str
+    kind: str = "regulation"
+    route: str = "full_extraction"
+
+    @property
+    def eligible(self) -> bool:
+        """The exam draw's rule, so both sets come from one pool: not a notice, fully read."""
+        return self.kind != "notice" and self.route == "full_extraction"
 
 
 def case_key(title: str) -> str | None:
@@ -65,7 +69,9 @@ def case_key(title: str) -> str | None:
     return " ".join(words) or None
 
 
-def fingerprint(celex: str) -> str:
+def fingerprint(celex: str, key: str | None = None) -> str:
+    if key:
+        return hmac.new(key.encode("utf-8"), celex.encode("utf-8"), hashlib.sha256).hexdigest()
     return hashlib.sha256(celex.encode("utf-8")).hexdigest()
 
 
@@ -75,7 +81,13 @@ def load_acts(acts_dir: Path) -> list[Act]:
     with (acts_dir / "triage.csv").open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     return [
-        Act(r["celex"], r["act_type"], case_key(titles.get(r["celex"], "")) or r["celex"])
+        Act(
+            r["celex"],
+            r["act_type"],
+            case_key(titles.get(r["celex"], "")) or r["celex"],
+            r["kind"],
+            r["route"],
+        )
         for r in rows
     ]
 
@@ -85,18 +97,19 @@ def read_fingerprints(path: Path) -> set[str]:
     return {line.strip().lower() for line in lines if line.strip() and not line.startswith("#")}
 
 
-def pick(acts: list[Act], sealed: set[str]) -> list[Act]:
-    """The fixed acts, then a seeded draw from the allowed types in cases with no exam act."""
+def pick(acts: list[Act], sealed: set[str], key: str | None = None) -> list[Act]:
+    """The fixed acts, then a seeded draw from the eligible acts in cases with no exam act."""
     by_celex = {a.celex: a for a in acts}
-    if not sealed or not sealed <= {fingerprint(c) for c in by_celex}:
+    prints = {a.celex: fingerprint(a.celex, key) for a in acts}
+    if not sealed or not sealed <= set(prints.values()):
         raise PickError("the fingerprints do not match the act list; check their format")
-    closed = {a.case for a in acts if fingerprint(a.celex) in sealed}
+    closed = {a.case for a in acts if prints[a.celex] in sealed}
 
     fixed = [by_celex[c] for c in FIXED]
     if any(a.case in closed for a in fixed):
         raise PickError("a fixed practice act shares a case with the exam; check the case split")
 
-    pool = [a for a in acts if a.act_type in TYPES and a.case not in closed and a not in fixed]
+    pool = [a for a in acts if a.eligible and a.case not in closed and a not in fixed]
     pool.sort(key=lambda a: a.celex)
     if len(pool) < SIZE - len(fixed):
         raise PickError("not enough acts outside the exam")
@@ -130,7 +143,7 @@ def run(acts_dir: Path, fingerprints: Path, out: Path) -> int:
         print(f"no fingerprint file at {fingerprints}. The exam keeper runs this.")
         return 1
     try:
-        chosen = pick(load_acts(acts_dir), read_fingerprints(fingerprints))
+        chosen = pick(load_acts(acts_dir), read_fingerprints(fingerprints), os.environ.get(KEY))
     except PickError as e:
         print(f"no practice set: {e}")
         return 1
