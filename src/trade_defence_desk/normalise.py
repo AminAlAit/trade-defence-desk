@@ -20,7 +20,11 @@ from lxml import etree  # ty: ignore[missing-module-member]
 from trade_defence_desk.contracts.lane_a import ActSection, SectionKind
 
 X = "{http://www.w3.org/1999/xhtml}"
+# Repository data, not package data: the code runs from this checkout (uv sync installs it
+# in editable mode), so the sample acts are found from here.
 SAMPLE_ACTS = Path(__file__).resolve().parents[2] / "data" / "sample_acts"
+# Lines inside an article that are not its text: the title, and subtitles.
+NOT_TEXT = ("oj-ti-art", "oj-sti-art", "eli-title")
 
 # block elements get a space around their text, inline ones do not ("g/m" + "2")
 BLOCK = {"p", "div", "td", "th", "tr", "table", "tbody", "br", "li"}
@@ -44,9 +48,9 @@ def clean(text: str) -> str:
 
 def to_decimal(text: str) -> Decimal:
     """
-    '39,8 ' becomes Decimal('39.8'). The text itself stays as written.
+    '39,8 ' and '39,8 %' become Decimal('39.8'). The text itself stays as written.
     """
-    return Decimal(clean(text).replace(",", "."))
+    return Decimal(clean(text.replace("%", "")).replace(",", "."))
 
 
 def _is_note_marker(el: etree._Element) -> bool:
@@ -58,6 +62,8 @@ def text_of(el: etree._Element) -> str:
     """
     The readable text of one element, footnote markers left out.
     """
+    if not isinstance(el.tag, str):  # a comment or a processing instruction
+        return ""
     parts: list[str] = []
 
     def walk(node: etree._Element) -> None:
@@ -109,8 +115,13 @@ def _recitals(preamble: etree._Element) -> list[tuple[int, str]]:
 
 def _article_paragraphs(article: etree._Element) -> list[tuple[int, str]]:
     # numbered paragraphs sit in divs with ids like 001.002
-    numbered = [d for d in article if re.fullmatch(r"\d{3}\.\d{3}", d.get("id") or "")]
-    rest = [c for c in article if c not in numbered and "oj-ti-art" not in (c.get("class") or "")]
+    children = [c for c in article if isinstance(c.tag, str)]  # no comments
+    numbered = [d for d in children if re.fullmatch(r"\d{3}\.\d{3}", d.get("id") or "")]
+    rest = [
+        c
+        for c in children
+        if c not in numbered and not any(k in (c.get("class") or "") for k in NOT_TEXT)
+    ]
     if numbered:
         if any(text_of(c) for c in rest):
             raise ValueError(f"{article.get('id')}: text outside its numbered paragraphs")
