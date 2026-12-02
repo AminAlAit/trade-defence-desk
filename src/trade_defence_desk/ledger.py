@@ -34,7 +34,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 from trade_defence_desk.contracts.lane_b import (
     Act,
@@ -106,7 +106,7 @@ def _value(quoted: Any) -> str | None:
     return None
 
 
-def _kind(title: str) -> str:
+def _kind(title: str) -> Literal["AD", "CVD"]:
     """AD (anti-dumping) or CVD (anti-subsidy), from the act's title."""
     lowered = title.lower()
     if "countervailing" in lowered or "anti-subsidy" in lowered:
