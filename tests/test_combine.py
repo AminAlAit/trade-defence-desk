@@ -76,3 +76,24 @@ def test_any_parser_crash_goes_to_a_person(monkeypatch):
     outcome = combine("32026R2393", RAW, SECTIONS, model(fix_grouped_cell=True))
     assert not outcome.accepted
     assert outcome.reasons[0].startswith("the parser could not read the table: IndexError")
+
+
+def test_origin_codes_come_from_checked_origins():
+    outcome = combine("32026R2393", RAW, SECTIONS, model())
+    assert outcome.extraction is not None
+    assert outcome.extraction.origin_countries == ["CN"]
+    [check] = [c for c in outcome.checks if c.field_path == "origin_countries"]
+    assert check.status == "checked_by_program"
+
+
+def test_an_origin_without_a_code_or_a_quote_goes_to_a_person():
+    reading = model()
+    origin = reading.origins[0]
+    unknown = origin.model_copy(update={"value": "Atlantis", "quote": "originating in Atlantis"})
+    reading = reading.model_copy(update={"origins": [origin, unknown]})
+    outcome = combine("32026R2393", RAW, SECTIONS, reading)
+    assert outcome.extraction is not None
+    assert outcome.extraction.origin_countries == ["CN"]  # only the checked one
+    [check] = [c for c in outcome.checks if c.field_path == "origin_countries"]
+    assert check.status == "not_verified" and "'Atlantis' has no checked quote" in check.detail
+    assert outcome.accepted is False  # the grouped cell; the origin alone would not stop it

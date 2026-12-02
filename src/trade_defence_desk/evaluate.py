@@ -286,7 +286,7 @@ def report(results: list[ActResult], title: str, extra: list[str] | None = None)
     lines.append(f"- model, product codes as an exact set: {_share(codes, len(coded))}")
     lines.append(f"- model, origins: {_share(origins, len(results))}")
     lines.append(f"- model, when the act applies: {_share(dates, len(dated))}")
-    gate = [c for r in results for c in r.checks if "duty_rows" not in c.field_path]
+    gate = [c for r in results for c in r.checks if c.quote is not None]  # quoted fields only
     lines.append(f"- quote gate: {_share(sum(c.status == 'quote_found' for c in gate), len(gate))}")
     models = [r.model for r in results if r.model]
     if models:
