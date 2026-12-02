@@ -14,6 +14,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import AwareDatetime, Field, StringConstraints, field_validator, model_validator
 
+from trade_defence_desk.contracts.lane_a import SECTION_ID
 from trade_defence_desk.contracts.lane_b import CountryCode, _Contract, _digits_only
 
 # text that is more than spaces
@@ -59,10 +60,11 @@ class PurchaseLine(_Contract):
 
     @field_validator("cn_code", "taric_code", mode="before")
     @classmethod
-    def _strip_spaces(cls, value: str | None) -> str | None:
-        if value is None or not value.strip():
+    def _strip_spaces(cls, value: object) -> str | None:
+        if value is None or value != value:  # empty, or NaN from a pandas cell
             return None
-        return _digits_only(value)
+        text = str(value).strip()  # pandas may hand over a number
+        return _digits_only(text) if text else None
 
 
 # ------------------------------------------------------------------ scope judge
@@ -78,7 +80,8 @@ class ScopeJudgement(_Contract):
     match_id: str
     verdict: Verdict
     quote: Text | None = None  # word for word from the act
-    section_id: str | None = None  # Added: where the quote is, for highlighting
+    # Added: where the quote is, for highlighting
+    section_id: str | None = Field(default=None, pattern=SECTION_ID)
     reason: Text
     model: str
     created_at: AwareDatetime
