@@ -53,7 +53,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from lxml import etree
+from lxml import etree  # ty: ignore[missing-module-member]
 
 from trade_defence_desk.exam import is_sealed
 from trade_defence_desk.name_pairs import (
