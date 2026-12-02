@@ -125,7 +125,11 @@ def _rate(row: DutyRow) -> Decimal | str:
 
 
 def _key(row: DutyRow) -> str:
-    return row.taric_additional_code or row.category
+    """
+    Which row is which: the code, and the country when an act names several (8999 repeats).
+    """
+    code = row.taric_additional_code or row.category
+    return f"{code} ({row.origin_country})" if row.origin_country else code
 
 
 def compare_rows(

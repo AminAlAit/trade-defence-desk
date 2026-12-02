@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from trade_defence_desk.extract import to_extraction
-from trade_defence_desk.normalise import load_sample, normalise
+from trade_defence_desk.normalise import load_sample, normalise, to_decimal
 from trade_defence_desk.parse_tables import parse_duty_rows
 from trade_defence_desk.verify import compare_rows, quote_gate, same_names, to_person
 
@@ -135,3 +135,15 @@ def test_an_empty_value_is_not_verified():
     assert gate({"stage": stage})["stage"] == ("not_verified", "the value or its quote is empty")
     stage = {"value": " ", "quote": " ", "section_id": "art_1.1"}
     assert gate({"stage": stage})["stage"][0] == "not_verified"
+
+
+def test_the_same_code_for_two_countries_is_two_rows():
+    def fallback(country, rate):
+        update = {"origin_country": country, "rate_text": rate, "rate_pct": to_decimal(rate)}
+        return PARSER_ROWS[-1].model_copy(update=update)
+
+    parser = [fallback("CN", "48,1"), fallback("VN", "30,0")]
+    model = [fallback("VN", "30,0"), fallback("CN", "48,1")]
+    assert {c.status for c in compare_rows("x", parser, model)} == {"checked_by_program"}
+    model = [fallback("VN", "48,1"), fallback("CN", "30,0")]  # the rates swapped
+    assert "failed" in {c.status for c in compare_rows("x", parser, model)}
