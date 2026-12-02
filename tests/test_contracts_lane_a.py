@@ -159,3 +159,25 @@ def test_check_id_splits_one_way():
 def test_every_status_is_green_or_amber():
     assert GREEN | AMBER == set(get_args(FieldStatus))
     assert not GREEN & AMBER
+
+
+def test_the_same_code_for_two_countries_is_fine():
+    def fallback(country):
+        return DutyRow(
+            taric_additional_code="8999",
+            origin_country=country,
+            category="residual",
+            rate_pct=Decimal("30.0"),
+            rate_text="30,0",
+            section_id="art_1.2",
+        )
+
+    rows = [fallback("CN"), fallback("VN")]
+    ActExtraction(extraction_id="e1", celex="32026R2393", system="parser", duty_rows=rows)
+    with pytest.raises(ValidationError, match="twice for one country"):
+        ActExtraction(
+            extraction_id="e1",
+            celex="32026R2393",
+            system="parser",
+            duty_rows=[fallback("CN"), fallback("CN")],
+        )
