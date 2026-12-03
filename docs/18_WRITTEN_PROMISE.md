@@ -118,8 +118,9 @@ never reported as a result.
 
 To add here before the tag:
 
-- provider, model, settings and prompt version (today: Groq, `openai/gpt-oss-120b`,
-  temperature 0, reasoning effort low, prompt version from `extract.PROMPT_VERSION`);
+- provider, model, settings and prompt version (today: the team's AI Router, `glm-5.3`,
+  temperature 0, prompt version from `extract.PROMPT_VERSION`). An answer from any other
+  model counts as a technical failure, so the run uses one model;
 - one dry run of the exact exam command on the practice set, with `--dry-run`, which
   needs no tag and writes no lock;
 - then the commit is tagged `holdout-freeze`.

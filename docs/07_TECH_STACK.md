@@ -12,7 +12,7 @@ Fewer tools, each one used for real. Most come from the bootcamp.
 | Getting the acts | `httpx`, SPARQL | asks the EU's catalogue which acts exist, then downloads them | B |
 | Reading the acts | `lxml` | cuts the text into sections and reads the duty table | A |
 | Language model | PydanticAI | calls the model and forces typed, checkable answers | A |
-| Language model | `openai/gpt-oss-120b` on Groq | reads the acts and judges the scope; see "The models, piece by piece" | A, C |
+| Language model | `glm-5.3` through the team's AI Router (lane A); `openai/gpt-oss-120b` on Groq (lane C) | reads the acts and judges the scope; see "The models, piece by piece" | A, C |
 | Model cache | a table in Postgres | the same question is never paid for twice | A |
 | Traces and cost | Langfuse Cloud | shows every model call with tokens, cost and time | A |
 | Name matching | `rapidfuzz`, scikit-learn, Optuna | spelling scores, then a small trained model tuned with Optuna | B |
@@ -45,7 +45,7 @@ A left-out tool may come back only if it replaces something. Never on top.
 
 | Piece | Lane | Model | Compared with |
 |---|---|---|---|
-| Extraction agent (A-03) | A | `openai/gpt-oss-120b` on Groq, reasoning effort "low", temperature 0, through PydanticAI | the parser alone, and the model alone (the three systems in [10_EVALUATION.md](10_EVALUATION.md)) |
+| Extraction agent (A-03) | A | `glm-5.3` through the team's AI Router, temperature 0, through PydanticAI; an answer from any other model counts as a technical failure | the parser alone, and the model alone (the three systems in [10_EVALUATION.md](10_EVALUATION.md)) |
 | Name matcher (B-10) | B | logistic regression, then a random forest; both scikit-learn, tuned with Optuna, logged in MLflow; the better one on the validation split is kept | a `rapidfuzz` spelling score with a threshold |
 | Scope judge (C-07) | C | the same `openai/gpt-oss-120b` on Groq | always "inside the scope" |
 | Act-type study (B-15, Should) | B | TF-IDF plus logistic regression (scikit-learn), and `openai/gpt-oss-120b` without examples | the title rules |
@@ -75,6 +75,12 @@ answer on reasoning. Setting the reasoning effort to "low" fixed that.
 Three acts are a smoke test, not a result. All three belong to the practice set (the two
 fixed example acts, and 2026/1063 because it is the same case as 2026/2393).
 
+**Why the extraction agent moved to the AI Router.** On Thu 3 Dec the desk's own prompt,
+answer shape and quote tool ran on the four sample acts. `glm-5.3` through the AI Router
+read 4 of 4 duty tables exactly like the parser, with every quote found; `openai/gpt-oss-120b`
+on Groq read 3 of 4, adding the "See Annex" line of 2026/2393 as an extra row
+`[MEASURED 2026-12-03]`. Four acts are a smoke test, not a result: the practice set decides.
+
 ## Setup, once the code exists
 
 1. `uv sync`, then `docker compose up -d postgres`.
@@ -102,10 +108,10 @@ Run heavy jobs on a small sample first, one at a time. A heavy job can freeze a 
 - **The whole act does not fit.** A whole act is above Groq's free limit of 8,000 tokens a
   minute. The experiment in A-13 (whole act against the operative part) therefore needs
   a small paid budget, or must use the 40,000-token minute on Mistral for the shorter acts.
-- **Each person uses their own free key** during development. The exam runs once on one
-  team key (D-25). Its 25 acts do not fit in one free key's day. The team decides by
-  Thu 10 Dec between a paid key (a few cents for the whole exam `[EST]`) and a run over two
-  days, where the second run reuses the first run's cached answers.
+- **The extraction agent runs through the AI Router,** so these Groq limits no longer
+  apply to lane A, in development or for the exam. One act takes 2 or 3 calls, about one to
+  three minutes `[MEASURED 2026-12-03, the four sample acts]`, and costs nothing per call.
+  The cache still means no act is asked twice.
 
 ## What you may honestly put on a CV at the end
 

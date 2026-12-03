@@ -1,53 +1,52 @@
 {
   "celex": "32026R1063",
-  "provider": "groq",
-  "model": "openai/gpt-oss-120b",
+  "provider": "ai-router",
+  "model": "glm-5.3",
+  "served": [
+    "glm-5.3"
+  ],
   "prompt_version": "v2-0d425a75",
   "reading": {
     "stage": {
       "value": "provisional",
-      "quote": "A provisional anti-dumping duty is imposed",
-      "section_id": "art_1.1"
+      "quote": "imposing a provisional anti-dumping duty on imports of PET Spunbond",
+      "section_id": "tit"
     },
     "origins": [
       {
         "value": "People’s Republic of China",
-        "quote": "originating in the People’s Republic of China",
+        "quote": "originating in the People’s Republic of China.",
         "section_id": "art_1.1"
       }
     ],
     "product_text": {
-      "value": "non-woven",
-      "quote": "non-woven needle-punched sheets",
+      "value": "certain non-woven needle-punched sheets of polyester filaments",
+      "quote": "certain non-woven needle-punched sheets of polyester filaments",
       "section_id": "art_1.1"
     },
     "cn_codes": [
       {
         "value": "ex 5603 13 90",
-        "quote": "ex 5603 13 90",
+        "quote": "currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
         "section_id": "art_1.1"
       },
       {
         "value": "5603 14 20",
-        "quote": "5603 14 20",
+        "quote": "currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
         "section_id": "art_1.1"
       },
       {
         "value": "ex 5603 14 80",
-        "quote": "ex 5603 14 80",
+        "quote": "currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
         "section_id": "art_1.1"
       }
     ],
     "applies_from_rule": {
-      "value": "the day following that of its publication",
-      "quote": "the day following that of its publication",
+      "value": "the day following that of its publication in the Official Journal of the European Union",
+      "quote": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
       "section_id": "art_4.1"
     },
-    "previous_act": {
-      "value": "2025/2409",
-      "quote": "Implementing Regulation (EU) 2025/2409",
-      "section_id": "art_3.1"
-    },
+    "previous_act": null,
     "duty_rows": [
       {
         "taric_additional_code": "88CB",
@@ -66,6 +65,13 @@
           "Changde Tiandingfeng Nonwovens Co Ltd",
           "Tiandingfeng Nonwovens Co Ltd"
         ],
+        "section_id": "art_1.2"
+      },
+      {
+        "taric_additional_code": "8999",
+        "category": "residual",
+        "rate_text": "50,0",
+        "names": [],
         "section_id": "art_1.2"
       },
       {
@@ -112,25 +118,18 @@
           "Jiangyin Huasicheng Nonwoven Co., Ltd."
         ],
         "section_id": "anx_1.2"
-      },
-      {
-        "taric_additional_code": "8999",
-        "category": "residual",
-        "rate_text": "50,0",
-        "names": [],
-        "section_id": "art_1.2"
       }
     ],
     "conditions": {
       "invoice_declaration_required": true,
       "invoice_declaration": {
-        "value": "a valid commercial invoice",
-        "quote": "a valid commercial invoice",
+        "value": "conditional upon presentation to the Member States’ customs authorities of a valid commercial invoice",
+        "quote": "shall be conditional upon presentation to the Member States’ customs authorities of a valid commercial invoice",
         "section_id": "art_1.3"
       },
       "provisional_collection": {
-        "value": "security deposit equivalent to the amount of the provisional duty",
-        "quote": "security deposit equivalent to the amount of the provisional duty",
+        "value": "subject to the provision of a security deposit equivalent to the amount of the provisional duty",
+        "quote": "The release for free circulation in the Union of the product referred to in paragraph 1 shall be subject to the provision of a security deposit equivalent to the amount of the provisional duty.",
         "section_id": "art_1.4"
       },
       "retroactive_collection": null,
@@ -142,8 +141,8 @@
       }
     }
   },
-  "tokens_in": 3581,
-  "tokens_out": 2691,
-  "requests": 1,
-  "latency_ms": 6150
+  "tokens_in": 19126,
+  "tokens_out": 14595,
+  "requests": 2,
+  "latency_ms": 139902
 }

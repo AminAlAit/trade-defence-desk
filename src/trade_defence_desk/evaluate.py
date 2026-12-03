@@ -290,9 +290,10 @@ def report(results: list[ActResult], title: str, extra: list[str] | None = None)
     lines.append(f"- quote gate: {_share(sum(c.status == 'quote_found' for c in gate), len(gate))}")
     models = [r.model for r in results if r.model]
     if models:
-        cost = sum(float(m.cost_eur or 0) for m in models) / len(models)
+        costs = [float(m.cost_eur) for m in models if m.cost_eur is not None]
+        cost = f"{sum(costs) / len(costs):.5f} EUR" if costs else "no cost per call"
         slow = slow_end([(m.latency_ms or 0) / 1000 for m in models])
-        lines.append(f"- cost per act {cost:.5f} EUR; slowest 5 % of acts above {slow:.1f} s")
+        lines.append(f"- cost per act: {cost}; slowest 5 % of acts above {slow:.1f} s")
     lines.append(f"- acts with no model answer: {sum(r.model is None for r in results)}")
     technical = sum(r.technical for r in results)
     lines.append(f"- of those, the provider failed (technical, may be rerun): {technical}")
@@ -401,10 +402,10 @@ def _model(
         if offline:
             answer = extract.cached(celex, sections, cache)
         else:
-            answer, from_cache = extract.ask(celex, sections, cache=cache, exam=exam)
-            if not from_cache:
-                extract.pace(answer)
+            answer, _ = extract.ask(celex, sections, cache=cache, exam=exam)
         return (extract.to_extraction(answer) if answer else None), False
+    except extract.WrongModel:  # another model answered: ask again later
+        return None, True
     except ModelHTTPError as e:
         return None, e.status_code == 429 or e.status_code >= 500
     except (AgentRunError, ValueError):  # no answer, or one that does not fit: wrong
@@ -498,6 +499,7 @@ def _cannot_start(celexes: list[str], found: dict, bad: int, missing: int, blind
     """
     Everything that would spoil the run, as counts. Empty when the run can start.
     """
+    router = os.environ.get("ROUTER_URL") and os.environ.get("ROUTER_TOKEN")
     unlabelled = sum(celex not in found for celex in celexes)
     seen = 0
     if blind:
@@ -508,7 +510,7 @@ def _cannot_start(celexes: list[str], found: dict, bad: int, missing: int, blind
         f"{unlabelled} acts have no label" if unlabelled else "",
         f"{seen} labels are by lane A or from a parser draft" if seen else "",
         f"{missing} acts cannot be opened" if missing else "",
-        "no GROQ_API_KEY" if not os.environ.get("GROQ_API_KEY") else "",
+        "no AI Router address or token" if not router else "",
     ]
     return "; ".join(p for p in problems if p)
 

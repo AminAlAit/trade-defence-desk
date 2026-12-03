@@ -46,7 +46,7 @@ def slow_end(seconds: list[float]) -> float:
     """
     The time above which the slowest 5 % of acts lie.
     """
-    return quantiles(seconds, n=20)[-1] if len(seconds) > 1 else seconds[0]
+    return quantiles(seconds, n=20, method="inclusive")[-1] if len(seconds) > 1 else seconds[0]
 
 
 def cost_and_speed(cache: Path) -> dict:
@@ -68,13 +68,14 @@ def cost_and_speed(cache: Path) -> dict:
     answers = [answer for _, answer in newest.values()]
     if not answers:
         return {"acts": 0}
-    costs = [float(to_extraction(a).cost_eur or 0) for a in answers]
+    known = [to_extraction(a).cost_eur for a in answers]
+    costs = [float(c) for c in known if c is not None]
     seconds = [a["latency_ms"] / 1000 for a in answers]
     slow = slow_end(seconds)
     return {
         "acts": len(answers),
-        "cost_per_act_eur": mean(costs),
-        "cost_total_eur": sum(costs),
+        "cost_per_act_eur": mean(costs) if costs else None,
+        "cost_total_eur": sum(costs) if costs else None,
         "seconds_p95": slow,
         "seconds_max": max(seconds),
     }
@@ -85,9 +86,15 @@ def report(cache: Path) -> int:
     if not numbers["acts"]:
         print(f"no cached model answers in {cache}")
         return 1
+    if numbers["cost_per_act_eur"] is None:
+        cost = "No cost per call (flat subscription)."
+    else:
+        cost = (
+            f"Cost per act {numbers['cost_per_act_eur']:.5f} EUR "
+            f"(total {numbers['cost_total_eur']:.4f} EUR)."
+        )
     print(
-        f"{numbers['acts']} acts. Cost per act {numbers['cost_per_act_eur']:.5f} EUR "
-        f"(total {numbers['cost_total_eur']:.4f} EUR). Slowest 5 % of acts above "
+        f"{numbers['acts']} acts. {cost} Slowest 5 % of acts above "
         f"{numbers['seconds_p95']:.1f} s, slowest {numbers['seconds_max']:.1f} s."
     )
     return 0
