@@ -1,0 +1,17 @@
+# The demo page (tdd demo). Colours of the M2 slides.
+[theme]
+base = "light"
+primaryColor = "#9C4F0E"
+backgroundColor = "#F6F4EE"
+secondaryBackgroundColor = "#EFEBE1"
+textColor = "#172033"
+
+[server]
+address = "localhost"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "type"  # never a traceback on screen

@@ -8,14 +8,31 @@ The `tdd` command: one entry point for the team's tools.
     tdd model combine
     tdd model cost
     tdd eval run
+    tdd demo
 """
 
 from __future__ import annotations
 
 import argparse
+import subprocess
+import sys
 from pathlib import Path
 
 from trade_defence_desk import drafts, labels, practice
+
+
+def _demo(port: int) -> int:
+    """
+    The demo page, on this laptop only (localhost): the AI Router is reached over Tailscale.
+    """
+    from trade_defence_desk import demo
+
+    demo.load_env()
+    page = Path(demo.__file__).with_name("demo_app.py")  # a page script: run it, never import it
+    command = [sys.executable, "-m", "streamlit", "run", str(page)]
+    command += ["--server.address", "localhost", "--server.port", str(port)]
+    command += ["--browser.gatherUsageStats", "false", "--server.headless", "false"]
+    return subprocess.call(command, cwd=demo.REPO)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -63,7 +80,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     eval_planted.add_argument("--check", action="store_true", help="check the plant files only")
 
+    demo_group = groups.add_parser("demo", help="the M2 demo page, on this laptop")
+    demo_group.add_argument("--port", type=int, default=8501, help="the page's port")
+
     args = parser.parse_args(argv)
+    if args.group == "demo":
+        return _demo(args.port)
     if args.group == "eval":
         from trade_defence_desk import evaluate, planted
 
