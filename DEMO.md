@@ -1,8 +1,62 @@
 # The M2 demo: how to run and present it
 
-One page, four tabs, about five minutes. Anyone in the team can present it.
+Five minutes in all:
 
-## Before the talk (5 minutes)
+1. **The video, 2 minutes.** `Trade_Defence_Desk_M2_demo.mp4`, 1:48, no sound. Captions explain
+   every step and a ring marks every click, so it plays on its own. The file is not in the
+   repository (too big): ask Amin for it.
+2. **Up to 3 minutes, optional.** Suma and Shiar show their own technical work.
+3. **Questions.** Give the audience the link to the hosted page, so they can click through it
+   themselves.
+
+## The hosted page
+
+https://trade-defence-desk.streamlit.app (the name is picked when the page is deployed).
+
+Anyone with the link can use it. The AI Router is private, so on the hosted page the sidebar
+says **AI Router offline** and the live button is off. Everything else works: the page shows
+the answer the model gave earlier, and every check runs on it.
+
+A page nobody opened for a while goes to sleep. Then it shows a button to wake it up, and it
+needs about a minute. Open it once before the talk.
+
+### Put it online (Streamlit Community Cloud)
+
+Only the owner of the GitHub repository can do this.
+
+1. Go to share.streamlit.io and sign in with GitHub.
+2. **Create app**, then deploy a public app from GitHub.
+3. Repository `AminAlAit/trade-defence-desk`, branch `a/demo-app` (later: `main`), main file
+   `streamlit_app.py`.
+4. App URL: `trade-defence-desk`.
+5. **Advanced settings:** Python **3.13** (the project needs it; the default is older). Leave
+   the secrets empty: the router token never goes to the cloud.
+6. **Deploy.** The first build takes a few minutes.
+7. Check it once: the sidebar says **AI Router offline**, the first tab says **8 of 8** and
+   **Accepted**, and the fourth tab shows **215,720 to 250,120 euros**.
+
+## The four steps (what the video says)
+
+1. **Read the act.** A real EU act: Regulation (EU) 2026/2393. Python reads its duty table. An
+   AI model reads the act again, through the AI Router, and must quote it. **8 of 8** duty rows
+   agree, **11 of 11** quotes are found word for word, so the table is accepted. Click a row and
+   the act's own words light up: the company, its duty rate and its TARIC code.
+2. **Plant a slip.** On purpose, the model's 39,8 becomes 38,9, the way a tired reader swaps two
+   digits. **Caught**: Python read 39,8 in the act itself, so the table goes to a person, with
+   the reason.
+3. **The importer.** Bergmann Outdoor GmbH is made up, with 9 purchase lines. Which ones can
+   this act hit at all? Product code and country first, then the producer named on the invoice.
+   Whenever the desk is unsure, a person decides. The sidebar, **Who made each step**, shows a
+   green tick for the team's own code and a grey mark for a simple stand-in.
+4. **What is at stake.** Would cost, at last year's volumes: **215,720 to 250,120 euros**.
+   Python's sums, not a forecast. It is a range because a person still has to confirm that the
+   producer is the same legal entity as the company in the act, and that the invoice
+   declaration is there. **For a person to decide** puts the questions that move the most money
+   first.
+
+## Run it on the laptop
+
+Needed only for the live read; the hosted page does everything else.
 
 1. Use the laptop that has the `.env` file with `ROUTER_URL` and `ROUTER_TOKEN`. Never open
    that file on screen.
@@ -15,60 +69,22 @@ One page, four tabs, about five minutes. Anyone in the team can present it.
    ```
 
    The page opens at http://localhost:8501. If that port is busy: `uv run tdd demo --port 8502`.
-4. Look at the sidebar. **AI Router reachable** in green means the live read can run.
-   **AI Router offline** means the page shows the recorded answer only. The demo still works.
-5. Zoom the browser so the duty table fits the screen (Ctrl and minus).
-
-## The talk
-
-**Start the live read first.** It takes about 100 seconds. Talk over it.
-
-### 1. Read the act (about 90 s)
-
-- Click **Read it live with the AI Router**. A progress bar appears. The recorded answer
-  stays on screen meanwhile.
-- Say: "This is a real EU act, Regulation 2026/2393. Python reads the duty table. The model
-  reads the act again and must quote it. A row counts only when both agree."
-- Point at the numbers: **8 of 8** rows agree, **11 of 11** quotes found word for word.
-- Click the row **88CB**. Below the table, the act's own words light up: the company, its
-  rate and its code.
-- When the bar is done: "The live answer is the same as the recorded one." If it differs,
-  the page says how. That is fine to show: it is why the checks exist.
-
-### 2. Plant a slip (about 30 s)
-
-- Open **2. Plant a slip**. The rate 39,8 already says 38,9: a tired reader's swap.
-- Click **Plant the slip**. The page says **Caught**: the parser read 39,8, the model's
-  reading says 38,9, so the table goes to a person.
-- Click **Undo the slip**.
-
-### 3. The importer (about 45 s)
-
-- Open **3. The importer**. "Bergmann Outdoor GmbH is made up. Its purchase lines are
-  checked: can this act hit the line at all? Product code and country first, then the name
-  of the producer on the invoice."
-- Point at the sidebar, **Who made each step**: a green tick is a teammate's code, a grey
-  mark is a stand-in that only asks a person when unsure.
-
-### 4. What is at stake (about 45 s)
-
-- Open **4. What is at stake**. With the stand-ins: **215,720 to 250,120 euros**.
-- Say: "Would cost, at last year's volumes. Not a forecast. It is a range because a person
-  still has to answer two questions: is the producer the same legal entity as the company in
-  the act, and is the invoice declaration there?"
-- Point at **For a person to decide**: the questions that move the most money come first.
+4. **AI Router reachable** in green means **Read it live with the AI Router** works. A live read
+   takes about 100 seconds; the recorded answer stays on screen meanwhile. When it is done, the
+   page says whether the live answer agrees with the recorded one.
 
 ## If something goes wrong
 
 | What you see | What to do |
 |---|---|
-| AI Router offline | Skip the live button. Say the answer was recorded earlier by the same model. |
+| The video does not play | Open the hosted page and click through the four steps above. |
+| The hosted page sleeps | Click the button to wake it up and wait about a minute. |
+| AI Router offline on the laptop | Skip the live button. The answer was recorded earlier by the same model. |
 | "The live read did not work" | The recorded answer stays. Say so and go on. |
 | "The live answer differs" | Show it: the checks decide, not the model. |
 | The page is blank or stuck | Refresh the browser (F5). Nothing is lost. |
-| Port busy | `uv run tdd demo --port 8502` |
 
-## Words to use on stage
+## Words to use
 
 - "would cost, at last year's volumes", never "will cost".
 - "the duty rate for (company)", never "the duty is X %".
