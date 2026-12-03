@@ -13,7 +13,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from trade_defence_desk.contracts.lane_b import CountryCode, RateCategory, _Contract
+from trade_defence_desk.contracts.lane_b import Contract, CountryCode, RateCategory
 
 # ------------------------------------------------------------------ sections
 
@@ -30,7 +30,7 @@ SECTION_ID = r"^(tit|(cit|rct|fin)_\d+|(art|anx)_\d+\.\d+)$"
 EXTRACTION_ID = r"^[^:]+$"
 
 
-class ActSection(_Contract):
+class ActSection(Contract):
     """
     One paragraph of an act. Table `act_section`. A quote always points at one.
     """
@@ -59,7 +59,7 @@ class ActSection(_Contract):
 # ------------------------------------------------------------------ extraction
 
 
-class Quoted(_Contract):
+class Quoted(Contract):
     """
     One extracted value and the words in the act it comes from.
     """
@@ -69,7 +69,7 @@ class Quoted(_Contract):
     section_id: str = Field(pattern=SECTION_ID)
 
 
-class DutyRow(_Contract):
+class DutyRow(Contract):
     """
     One row of the operative duty table, one TARIC additional code.
     """
@@ -94,7 +94,7 @@ class DutyRow(_Contract):
         return self
 
 
-class ActConditions(_Contract):
+class ActConditions(Contract):
     """
     The fine print of one act, each answer with its quote. Table `act_conditions`.
     """
@@ -110,7 +110,7 @@ class ActConditions(_Contract):
 System = Literal["parser", "llm", "combined"]
 
 
-class ActExtraction(_Contract):
+class ActExtraction(Contract):
     """
     One reading of one act by one system. Table `extraction`, the facts in `payload`.
     """
@@ -167,7 +167,7 @@ GREEN: frozenset[FieldStatus] = frozenset({"checked_by_program", "quote_found"})
 AMBER: frozenset[FieldStatus] = frozenset({"not_verified", "failed"})
 
 
-class FieldCheck(_Contract):
+class FieldCheck(Contract):
     """
     The verifier's verdict on one field. Table `field_check`.
     """
