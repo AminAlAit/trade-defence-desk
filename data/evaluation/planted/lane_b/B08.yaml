@@ -1,0 +1,8 @@
+id: B08
+by: lane_b
+celex: 32025R2409
+field: conditions.registration_celex.value
+was: "2025/2409"
+now: "2025/2490"
+expect_caught: true
+why: "two digits swapped in the act number, and 2025/2490 is a real act in our corpus"
