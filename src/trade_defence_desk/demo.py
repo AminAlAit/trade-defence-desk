@@ -183,7 +183,11 @@ def differences(first: dict, second: dict) -> list[str]:
 
     def rows(reading: dict) -> set:
         return {
-            (r.get("taric_additional_code"), r["rate_text"], tuple(sorted(r.get("names") or [])))
+            (
+                r.get("taric_additional_code"),
+                r.get("rate_text"),
+                tuple(sorted(r.get("names") or [])),
+            )
             for r in reading.get("duty_rows") or []
         }
 

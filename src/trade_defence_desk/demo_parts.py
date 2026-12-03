@@ -208,7 +208,10 @@ def scope_check(
     """
     Can the act hit this line at all? Product code and country only, before any name.
     """
-    codes = products(sections)
+    try:
+        codes = products(sections)
+    except Exception:  # an odd Article 1(1): every line goes to a person
+        codes = []
     stand_in = _stand_in_scope(origins, codes)
     try:
         from trade_defence_desk.contracts.lane_b import MeasureProduct

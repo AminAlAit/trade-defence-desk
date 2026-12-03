@@ -30,7 +30,7 @@ def page(monkeypatch) -> AppTest:
     The page with no .env and no router: nothing leaves this laptop.
     """
     monkeypatch.setattr(demo, "load_env", lambda *_: None)
-    monkeypatch.setattr(demo, "router_up", lambda *_: False)
+    monkeypatch.setattr(demo, "router_up", lambda *_: True)  # read_live is always faked
     st.cache_data.clear()
     st.cache_resource.clear()  # the live reads are shared by every session: start clean
     at = AppTest.from_file(str(PAGE), default_timeout=60)
@@ -83,7 +83,21 @@ def test_the_page_opens_with_the_recorded_answer(page):
     assert metrics["Quotes found word for word"] == "11 of 11"
     assert metrics["The table"] == "Accepted"
     assert any("Recorded answer" in t for t in texts(page))
-    assert any("AI Router offline" in t for t in texts(page))
+    assert any("AI Router reachable" in t for t in texts(page))
+    assert button(page, LIVE).disabled is False
+
+
+def test_away_from_the_laptop_the_live_read_is_off(monkeypatch):
+    monkeypatch.setattr(demo, "load_env", lambda *_: None)
+    monkeypatch.setattr(demo, "router_up", lambda *_: False)
+    st.cache_data.clear()
+    st.cache_resource.clear()
+    at = AppTest.from_file(str(PAGE), default_timeout=60).run()
+    assert not at.exception
+    assert any("AI Router offline" in t for t in texts(at))
+    assert button(at, LIVE).disabled is True
+    assert any(t.startswith("The AI Router is private") for t in texts(at))
+    assert {m.label: m.value for m in at.metric}["The table"] == "Accepted"
 
 
 def test_the_page_never_shows_a_dash(page):

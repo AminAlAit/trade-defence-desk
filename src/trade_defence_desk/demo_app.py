@@ -147,6 +147,7 @@ def _start_live(act: Act) -> None:
         future: Future = _executor().submit(demo.read_live, act)
         shared["job"] = (act.celex, future, time.time())
         shared["failed"].pop(act.celex, None)
+        shared["live"].pop(act.celex, None)  # until the new read is in, the recorded one
 
 
 def _collect() -> None:
@@ -307,11 +308,16 @@ with read_tab:
             "Read it live with the AI Router",
             icon=":material/play_arrow:",
             type="primary",
-            disabled=job is not None,
+            disabled=job is not None or not up,
             on_click=_start_live,
             args=(act,),
             width="stretch",
         )
+        if not up:
+            st.caption(
+                "The AI Router is private: live reads run only on the team's laptop. Here, "
+                "the page shows the answer recorded earlier."
+            )
         if job is not None and not running:
             st.caption(f"A live read of Regulation (EU) {_act(job[0]).number} is running.")
 
