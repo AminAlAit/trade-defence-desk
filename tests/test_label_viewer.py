@@ -4,10 +4,14 @@ never writes a sealed exam act inside the repository.
 """
 
 import hashlib
+import hmac
 
 import pytest
 
 from trade_defence_desk import label_viewer as lv
+
+KEY = bytes.fromhex("11" * 32)  # a test key, not the exam key
+EXAM = {hmac.new(KEY, b"32026R2393", hashlib.sha256).hexdigest()}
 
 
 def test_page_has_the_act_text_and_the_blank_label(tmp_path):
@@ -40,14 +44,12 @@ def test_text_cannot_break_out_of_the_page():
 
 
 def test_exam_act_is_refused_inside_the_repository():
-    exam = {hashlib.sha256(b"32026R2393").hexdigest()}
     with pytest.raises(lv.ViewerError, match="sealed exam"):
-        lv.build("32026R2393", lv.ROOT / "labelling", fingerprints=exam)
+        lv.build("32026R2393", lv.ROOT / "labelling", fingerprints=EXAM, key=KEY)
 
 
 def test_exam_act_is_written_outside_with_a_banner(tmp_path):
-    exam = {hashlib.sha256(b"32026R2393").hexdigest()}
-    page = lv.build("32026R2393", tmp_path, fingerprints=exam).read_text(encoding="utf-8")
+    page = lv.build("32026R2393", tmp_path, fingerprints=EXAM, key=KEY).read_text(encoding="utf-8")
     assert "Sealed exam act" in page
 
 
@@ -95,3 +97,21 @@ def test_all_stored_acts_render(tmp_path):
     for path in sorted(folder.glob("*.xhtml.gz"))[:40]:
         raw = lv.gzip.decompress(path.read_bytes())
         assert lv.plain_sections(raw), path.name
+
+
+def test_plain_sha256_no_longer_counts():
+    plain = {hashlib.sha256(b"32026R2393").hexdigest()}
+    assert not lv.is_exam_act("32026R2393", plain, KEY)
+
+
+def test_key_is_hex_bytes_like_lane_b(monkeypatch):
+    monkeypatch.setenv("TDD_EXAM_KEY", "11" * 32)
+    assert lv.exam_key() == KEY
+    assert lv.is_exam_act("32026R2393", EXAM, lv.exam_key())
+
+
+def test_without_a_key_nothing_is_marked_exam(monkeypatch, tmp_path):
+    monkeypatch.delenv("TDD_EXAM_KEY", raising=False)
+    monkeypatch.setattr(lv, "KEY_FILE", tmp_path / "none")
+    assert lv.exam_key() is None
+    assert not lv.is_exam_act("32026R2393", EXAM, None)

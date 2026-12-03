@@ -19,8 +19,10 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import hmac
 import html
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -58,8 +60,34 @@ def exam_fingerprints(path: Path = FINGERPRINTS) -> set[str]:
     return {line.strip() for line in lines if line.strip() and not line.startswith("#")}
 
 
-def is_exam_act(celex: str, fingerprints: set[str]) -> bool:
-    return hashlib.sha256(celex.encode()).hexdigest() in fingerprints
+KEY_ENV = "TDD_EXAM_KEY"
+KEY_FILE = Path.home() / ".tdd" / "exam_key"
+
+
+def exam_key() -> bytes | None:
+    """
+    The exam key, read the same way as lane B's exam.py: TDD_EXAM_KEY, else ~/.tdd/exam_key,
+    64 hex characters decoded to bytes. None when this laptop has no key (lane A).
+    """
+    value = os.environ.get(KEY_ENV, "").strip()
+    if not value and KEY_FILE.exists():
+        value = KEY_FILE.read_text(encoding="utf-8").strip()
+    if not value:
+        return None
+    try:
+        return bytes.fromhex(value)
+    except ValueError:
+        raise ViewerError("the exam key must be hex characters") from None
+
+
+def is_exam_act(celex: str, fingerprints: set[str], key: bytes | None) -> bool:
+    """
+    HMAC-SHA256 of the CELEX number with the exam key, as in data/sealed_exam_fingerprints.txt.
+    Without a key the exam cannot be recognised, so this returns False.
+    """
+    if key is None:
+        return False
+    return hmac.new(key, celex.encode("utf-8"), hashlib.sha256).hexdigest() in fingerprints
 
 
 def _clean(text: str) -> str:
@@ -129,12 +157,21 @@ def _inside(path: Path, folder: Path) -> bool:
         return False
 
 
-def build(celex: str, out_dir: Path, fingerprints: set[str] | None = None) -> Path:
+_READ_KEY: bytes = b"<read the key>"
+
+
+def build(
+    celex: str,
+    out_dir: Path,
+    fingerprints: set[str] | None = None,
+    key: bytes | None = _READ_KEY,
+) -> Path:
     """
     Write `<out_dir>/<celex>.html` and return its path.
     """
     fingerprints = exam_fingerprints() if fingerprints is None else fingerprints
-    exam = is_exam_act(celex, fingerprints)
+    key = exam_key() if key is _READ_KEY else key
+    exam = is_exam_act(celex, fingerprints, key)
     if exam and _inside(out_dir, ROOT):
         raise ViewerError(
             f"{celex} is a sealed exam act: write it outside the repository "
