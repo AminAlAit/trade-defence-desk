@@ -30,6 +30,13 @@ LABELLERS: tuple[Labeller, ...] = ("lane_a", "lane_b", "lane_c")
 # These acts set duties, so they need a product and at least one company row.
 DUTY_ACTS = {"provisional", "definitive", "definitive_expiry_review"}
 
+# When an act applies: the value for applicable_from_rule, and the act's own words for it.
+APPLIES_FROM = {
+    "day_after_publication": "on the day following that of its publication",
+    "twentieth_day_after_publication": "on the twentieth day following that of its publication",
+    "day_of_publication": "on the day of its publication",
+}
+
 
 class CnCode(Contract):
     code: str = Field(pattern=CN_CODE)
