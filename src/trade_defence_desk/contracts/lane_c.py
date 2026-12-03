@@ -15,7 +15,7 @@ from typing import Annotated, Any, Literal
 from pydantic import AwareDatetime, Field, StringConstraints, field_validator, model_validator
 
 from trade_defence_desk.contracts.lane_a import SECTION_ID
-from trade_defence_desk.contracts.lane_b import CountryCode, _Contract, _digits_only
+from trade_defence_desk.contracts.lane_b import Contract, CountryCode, digits_only
 
 # text that is more than spaces
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -23,7 +23,7 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 # ------------------------------------------------------------------ importer
 
 
-class Supplier(_Contract):
+class Supplier(Contract):
     """
     One supplier of the importer. Table `supplier`. The importer step builds it from the CSV.
     """
@@ -35,7 +35,7 @@ class Supplier(_Contract):
     country: CountryCode  # two letters, as in the CSV
 
 
-class PurchaseLine(_Contract):
+class PurchaseLine(Contract):
     """
     One row of the importer's CSV, column for column. Table `purchase_line`.
     """
@@ -64,7 +64,7 @@ class PurchaseLine(_Contract):
         if value is None or value != value:  # empty, or NaN from a pandas cell
             return None
         text = str(value).strip()  # pandas may hand over a number
-        return _digits_only(text) if text else None
+        return digits_only(text) if text else None
 
 
 # ------------------------------------------------------------------ scope judge
@@ -72,7 +72,7 @@ class PurchaseLine(_Contract):
 Verdict = Literal["excluded", "not_excluded", "abstain"]
 
 
-class ScopeJudgement(_Contract):
+class ScopeJudgement(Contract):
     """
     The scope judge's proposal for one match. A person confirms it.
     """
@@ -101,7 +101,7 @@ class ScopeJudgement(_Contract):
 Answer = Literal["yes", "no", "not_sure", "continue_unverified"]
 
 
-class Decision(_Contract):
+class Decision(Contract):
     """
     What a person settled. Table `decision`. Never edited, a new answer is a new row.
     """
@@ -115,7 +115,7 @@ class Decision(_Contract):
     decided_at: AwareDatetime
 
 
-class AuditEvent(_Contract):
+class AuditEvent(Contract):
     """
     One line of the log. Table `audit_event`. Nothing is ever deleted.
     """

@@ -8,12 +8,12 @@ from typing import Literal
 
 from pydantic import AwareDatetime, Field, model_validator
 
-from trade_defence_desk.contracts.lane_b import _Contract
+from trade_defence_desk.contracts.lane_b import Contract
 
 RunKind = Literal["backfill", "daily", "replay", "live"]
 
 
-class Run(_Contract):
+class Run(Contract):
     """
     One run of the pipeline. Table `run`.
     """
@@ -30,7 +30,7 @@ class Run(_Contract):
         return self
 
 
-class RunEvent(_Contract):
+class RunEvent(Contract):
     """
     One step of one run. Table `run_event`.
     """
