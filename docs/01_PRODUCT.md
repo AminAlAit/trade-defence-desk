@@ -91,20 +91,20 @@ added three bets. Each needs a real customs person to confirm it (issue X-07):
 
 ## Domain facts we rely on
 
-Read from the legal texts on 2026-11-21. The basic regulation has been amended since the
-version we read, so issue X-06 rechecks all of them against the current text before any of
-them appears in the UI.
+Checked against the EUR-Lex consolidated texts on 2026-12-02 (2016/1036 and 2016/1037,
+consolidated 2020-08-11; Union Customs Code 952/2013). These statements are scoped to the
+provisions listed below.
 
 | # | Fact | Source |
 |---|---|---|
-| 1 | Provisional anti-dumping duties last six months, and can be extended to nine. | `[LAW 2016/1036, Art 7(6)]` |
-| 2 | A definitive duty can reach back at most 90 days before the provisional duty, only for registered goods, and only if the act orders it. | `[LAW 2016/1036, Art 10(4), 14(5)]` |
+| 1 | Provisional anti-dumping duties may last six months. They may be extended by three months or imposed for nine months only if exporters representing a significant percentage of the trade request it or do not object when notified. | `[LAW 2016/1036, Art 7(6)]` |
+| 2 | Retroactive anti-dumping duties are limited to the routes and conditions in Article 10(4) and (4a), including a 90-day limit and the applicable registration requirements under Article 14(5). | `[LAW 2016/1036, Art 10(4), (4a), (5); Art 14(5)]` |
 | 3 | Definitive measures end after five years unless an expiry review is opened. They stay in force while the review runs. | `[LAW 2016/1036, Art 11(2)]` |
 | 4 | The company rate depends on an invoice declaration that each act words itself. | `[LAW 2026/2393, Art 1(3)]` |
-| 5 | Provisional duties are secured by a guarantee, not paid for good. | `[LAW 2016/1036, Art 7(3)]` |
-| 6 | When a definitive duty follows a provisional one, the lower of the two rates counts for the goods already released. The act says so in its own words. | `[LAW 2016/1036, Art 10(3)]` |
+| 5 | Provisional anti-dumping duties are secured by a guarantee. The amount ultimately collected or released is determined under the retroactivity rules. | `[LAW 2016/1036, Art 7(3); Art 10(2)-(3)]` |
+| 6 | If the definitive duty is lower than the provisional duty, the amount secured is recalculated and any excess is released. | `[LAW 2016/1036, Art 10(2)-(3); LAW 2026/2393, Art 2]` |
 | 7 | One product can carry an anti-dumping and an anti-subsidy duty at the same time, but not both for the same situation. | `[LAW 2016/1036, Art 14(1)]` |
-| 8 | Who owes the duty at the border (the importer, its customs agent, or the supplier) is not in these regulations. It is in the Union Customs Code, which we have not read yet. | `[VERIFY]` |
+| 8 | Under the Union Customs Code, the customs declarant is a debtor. With indirect representation, the represented person is also a debtor; a person who knowingly or negligently provides false declaration information may also be a debtor. | `[LAW UCC 952/2013, Art 77(3)]` |
 
 The three basic regulations: (EU) 2016/1036 on dumped imports, (EU) 2016/1037 on
 subsidised imports, and (EU) 2015/478 on common rules for imports, which holds the

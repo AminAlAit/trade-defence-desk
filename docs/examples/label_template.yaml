@@ -1,0 +1,44 @@
+# Empty answer file ("label") for one act. The labelling viewer (X-18) fills in the celex.
+# Same fields as sample_label_32026R2393.yaml. The final format is fixed in X-05; when it
+# changes, change this file, and the viewer follows.
+# Rule for labellers: copy numbers exactly as the act writes them, comma included ("39,8").
+# Leave a field empty when the act does not say it. Never guess.
+
+celex: CELEX_HERE
+act_type:              # registration, provisional, definitive, extension, amendment, ...
+kind:                  # AD or CVD
+date_document:         # YYYY-MM-DD
+date_publication:      # YYYY-MM-DD
+applicable_from_rule:  # for example day_after_publication
+
+product:
+  text_starts_with: ""
+  cn_codes:
+    # one line per code; ex: true when the act writes "ex" before the code
+    - {code: "", ex: false, taric: null}
+  exclusions: []
+
+origins:
+  - ""
+
+duty_base: ""
+
+company_rows:
+  # one entry per row of the duty table; a grouped cell is one entry with several names
+  - code: ""
+    category:          # individual, cooperating_not_sampled, residual, country_wide
+    rate: ""
+    names: []
+
+conditions:
+  invoice_declaration_required:
+  invoice_declaration_article: ""
+  provisional_amounts: ""
+  provisional_act: ""
+  retroactive_collection:
+  registration_act: ""
+  new_exporter_clause:
+
+labelled_by: ""
+labelled_from: act text only
+minutes_spent:
