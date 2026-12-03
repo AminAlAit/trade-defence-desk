@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 
 from trade_defence_desk.extract import to_extraction
-from trade_defence_desk.normalise import load_sample, normalise
+from trade_defence_desk.normalise import load_sample, normalise, to_decimal
 from trade_defence_desk.parse_tables import parse_duty_rows
-from trade_defence_desk.verify import compare_rows, quote_gate, same_name, to_person
+from trade_defence_desk.verify import compare_rows, quote_gate, same_names, to_person
 
 RECORDED = Path(__file__).parent / "fixtures" / "model_answers" / "32026R2393.json"
 SECTIONS = normalise(load_sample("32026R2393"), "32026R2393")
@@ -98,7 +98,8 @@ def test_a_planted_rate_is_caught():
     from decimal import Decimal
 
     statuses = rows(**{"88CB": {"rate_pct": Decimal("38.9"), "rate_text": "38,9"}})
-    assert statuses["duty_rows[0].rate_pct parser 39,8, model 38,9"] == "failed"
+    key = "duty_rows[0].rate_pct parser 39,8; the model's reading, not verified: 38,9"
+    assert statuses[key] == "failed"
 
 
 def test_a_row_only_one_side_reads_is_caught():
@@ -110,12 +111,39 @@ def test_a_row_only_one_side_reads_is_caught():
 
 
 def test_names_compared_as_written_give_or_take_a_dot():
-    assert same_name("Hubei Bushi Nonwovens Co., Ltd.", "hubei bushi nonwovens co., ltd")
-    assert not same_name("Hubei Bushi Nonwovens", "Hubei Bushi Nonwoven")
+    assert same_names(["Hubei Bushi Nonwovens Co., Ltd."], ["hubei bushi nonwovens co., ltd"])
+    assert same_names(["The Foo Co", "Bar Co"], ["Bar Co", "Foo Co"])
+    assert not same_names(["Hubei Bushi Nonwovens"], ["Hubei Bushi Nonwoven"])
+    assert not same_names(["Foo Co", "Bar Co"], ["Foo Co", "Foo Co"])
 
 
-def test_only_amber_and_red_go_to_a_person():
-    checks = quote_gate(to_extraction(answer()), SECTIONS)
-    checks += compare_rows("x", PARSER_ROWS, to_extraction(answer()).duty_rows)
-    assert {c.status for c in to_person(checks)} <= {"not_verified", "failed"}
-    assert len(to_person(checks)) < len(checks)
+def test_a_swapped_name_with_the_right_count_goes_to_a_person():
+    swapped = rows(**{"88CB": {"names": ["Hubei Unibon Paper Co Ltd"]}})
+    failed = [k for k, v in swapped.items() if v == "failed" and k.startswith("duty_rows[0]")]
+    assert failed == [
+        "duty_rows[0].names parser ['Hubei Unibon nonwovens Co Ltd'], "
+        + "model ['Hubei Unibon Paper Co Ltd']"
+    ]
+    model = to_extraction(answer()).duty_rows
+    model[0] = model[0].model_copy(update={"names": ["Hubei Unibon Paper Co Ltd"]})
+    checks = compare_rows("x", PARSER_ROWS, model)
+    assert "x:duty_rows[0].names" in [c.check_id for c in to_person(checks)]
+
+
+def test_an_empty_value_is_not_verified():
+    stage = {"value": "", "quote": "definitive", "section_id": "art_1.1"}
+    assert gate({"stage": stage})["stage"] == ("not_verified", "the value or its quote is empty")
+    stage = {"value": " ", "quote": " ", "section_id": "art_1.1"}
+    assert gate({"stage": stage})["stage"][0] == "not_verified"
+
+
+def test_the_same_code_for_two_countries_is_two_rows():
+    def fallback(country, rate):
+        update = {"origin_country": country, "rate_text": rate, "rate_pct": to_decimal(rate)}
+        return PARSER_ROWS[-1].model_copy(update=update)
+
+    parser = [fallback("CN", "48,1"), fallback("VN", "30,0")]
+    model = [fallback("VN", "30,0"), fallback("CN", "48,1")]
+    assert {c.status for c in compare_rows("x", parser, model)} == {"checked_by_program"}
+    model = [fallback("VN", "48,1"), fallback("CN", "30,0")]  # the rates swapped
+    assert "failed" in {c.status for c in compare_rows("x", parser, model)}

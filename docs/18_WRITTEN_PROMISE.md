@@ -19,12 +19,19 @@ its own equals the hand-written table.
   without a code (a rate for the whole country) is matched by its kind.
 - Rates are compared as numbers: "39,8" and "39.8" are the same. A rate that is not a plain
   percentage is compared as text.
-- Names are compared as written, except for upper and lower case, spaces, curly or
-  straight quote marks, a full stop at the end and "the" at the start.
+- Names are compared as written, after the same cleaning as the quote gate: upper and
+  lower case, spaces (also a space before a comma or a full stop), curly or straight quote
+  marks, a decimal comma, full stops at the end and "the" at the start.
 - The act counts only if its label has at least one row with a TARIC additional code.
   This count is **n**, and every number says its n.
-- An act the parser cannot read counts as **wrong**, not as missing. An act the model gives
-  no answer for counts as wrong for the model, and goes to a person in the combined system.
+- An act the parser cannot read, or that makes it crash in any way, counts as **wrong**,
+  not as missing. An act the model gives no answer for, or an answer that does not fit the
+  answer's shape, counts as wrong for the model and goes to a person in the combined system.
+- A rate the model reads above 100 % is not used as a number; that row goes to a person.
+- When the provider fails on an act (a rate limit, an outage), that is a **technical
+  failure**, counted apart from wrong answers. It is the only reason for a second run.
+- An act with no duty rows on either side (a registration, say) is accepted: there is no
+  table to check. Such an act never counts for n, because its label has no coded row.
 
 **The bar:** at least 90 % for the combined system, among the acts it accepted.
 
@@ -54,9 +61,11 @@ The model setup (provider, model, settings, prompt version) is added in step 2.
 
 ### Whose label is the truth
 
-The sealed exam is labelled by lanes B and C. Where an act has two labels, lane B's label
-is scored and the two labels are compared per field. If lane B has no label for it, lane
-C's is used. Lane A's labels are never the truth for the exam.
+The sealed exam is labelled by lanes B and C, from the act text only. Where an act has two
+labels, lane B's label is scored and the two labels are compared per field (same or
+different, counted per field). If lane B has no label for it, lane C's is used. The exam
+command refuses to start if any exam label is by lane A or says `labelled_from: parser
+draft`.
 
 ### For information only
 
@@ -69,7 +78,8 @@ These are reported, but none of them is the result:
 - the quote gate: the share of the model's quoted fields whose quote is found and holds
   the value;
 - cost per act in euros, and the time above which the slowest 5 % of acts lie;
-- acts with no model answer.
+- acts with no model answer, and how many of those were technical failures;
+- where two people labelled one act, how often they agree, per field.
 
 Counted elsewhere and reported next to these: the planted errors (A-07, how many of 20 the
 verifier catches), model-written numbers outside quotes (the number guard, C-17, must be 0),
@@ -83,9 +93,21 @@ uv run tdd eval exam --acts <file with the 25 act ids> --labels <exam label fold
 
 - It refuses to run unless the commit is tagged `holdout-freeze` and no tracked file is
   changed.
-- It writes its run id to `data/evaluation/exam_run_id.txt` and never overwrites it. A
-  second run is allowed only after a technical failure, with
-  `--after-failure "what failed"`, and that line goes to `data/evaluation/exam_reruns.txt`.
+- It refuses if the act list, the labels or the model's answers would sit inside the
+  repository.
+- Before it counts as the one run, it checks the act list, the labels (every act has one,
+  every file passes `tdd labels check`, none is by lane A or from a parser draft), the act
+  files and the model key. A broken setup stops it without using up the run. Its messages
+  give counts, never exam act ids.
+- Then it writes its run id, the commit and the prompt version to
+  `data/evaluation/exam_run_id.txt` in the repository, from whichever folder it is started.
+  When the run ends it adds a line with the number of technical failures. No line is ever
+  overwritten.
+- A second run is allowed only when the last run did not finish or had a technical
+  failure, only on the same commit with the same prompt version, and only with
+  `--after-failure "what failed"`. That reason goes to `data/evaluation/exam_reruns.txt`,
+  with anything that looks like an act id removed. The cached answers of the first run are
+  reused, so a second run asks the model only for the acts that failed.
 - The act list, the labels and the model's exam answers stay outside the repository.
 - Langfuse traces are off for the exam run.
 
@@ -98,7 +120,8 @@ To add here before the tag:
 
 - provider, model, settings and prompt version (today: Groq, `openai/gpt-oss-120b`,
   temperature 0, reasoning effort low, prompt version from `extract.PROMPT_VERSION`);
-- one dry run of the exact exam command on the practice set;
+- one dry run of the exact exam command on the practice set, with `--dry-run`, which
+  needs no tag and writes no lock;
 - then the commit is tagged `holdout-freeze`.
 
 ## Step 3, Fri 11 Dec

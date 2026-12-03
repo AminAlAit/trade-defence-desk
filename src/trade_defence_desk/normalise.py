@@ -58,6 +58,14 @@ def for_quote(text: str) -> str:
     return DECIMAL_COMMA.sub(".", SPACE_BEFORE.sub(r"\1", text))
 
 
+def name_key(name: str) -> str:
+    """
+    A company or country name as written, give or take case, spaces, quote marks, a final
+    full stop and "the" at the start. Used by the verifier and by the scoring alike.
+    """
+    return for_quote(name).lower().removeprefix("the ").rstrip(". ")
+
+
 def to_decimal(text: str) -> Decimal:
     """
     '39,8 ' and '39,8 %' become Decimal('39.8'). The text itself stays as written.

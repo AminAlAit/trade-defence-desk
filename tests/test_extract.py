@@ -3,13 +3,16 @@ The model's reading, without a model: a scripted stand-in, and one recorded real
 """
 
 import json
+from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from pydantic_ai import ModelHTTPError
 from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+from trade_defence_desk import extract
 from trade_defence_desk.acts import NotOnPracticeList
 from trade_defence_desk.extract import act_text, ask, quote_check, read, to_extraction
 from trade_defence_desk.normalise import load_sample, normalise
@@ -70,17 +73,17 @@ def test_the_quote_tool():
 
 def test_ask_checks_quotes_then_answers_and_caches(tmp_path):
     calls: list[int] = []
-    answer, cached = ask("32026R2393", SECTIONS, scripted(calls), tmp_path)
+    answer, cached = ask("32026R2393", SECTIONS, scripted(calls), tmp_path, exam=False)
     assert (cached, len(calls), answer["requests"]) == (False, 2, 2)
     assert answer["reading"]["stage"]["value"] == "definitive"
 
-    again, cached = ask("32026R2393", SECTIONS, scripted(calls), tmp_path)
+    again, cached = ask("32026R2393", SECTIONS, scripted(calls), tmp_path, exam=False)
     assert cached and again == answer
     assert len(calls) == 2  # the cache answered, the model was not asked
 
 
 def test_numbers_and_cost_come_from_python(tmp_path):
-    answer, _ = ask("32026R2393", SECTIONS, scripted([]), tmp_path)
+    answer, _ = ask("32026R2393", SECTIONS, scripted([]), tmp_path, exam=False)
     answer.update(tokens_in=1_000_000, tokens_out=1_000_000)
     extraction = to_extraction(answer)
     first, fallback = extraction.duty_rows
@@ -104,3 +107,50 @@ def test_the_recorded_answer_for_2393():
     assert len(extraction.duty_rows) == 8
     assert [r.taric_additional_code for r in extraction.duty_rows][-1] == "8999"
     assert extraction.stage is not None and extraction.stage.value == "definitive"
+
+
+def test_an_empty_quote_is_not_found():
+    assert quote_check(SECTIONS, "art_1.1", " ") == "the quote is empty"
+
+
+def test_a_rate_above_100_goes_to_a_person(tmp_path):
+    answer, _ = ask("32026R2393", SECTIONS, scripted([]), tmp_path, exam=False)
+    answer["reading"]["duty_rows"][0]["rate_text"] = "150"
+    row = to_extraction(answer).duty_rows[0]
+    assert (row.rate_pct, row.needs_review, row.formula_text) == (None, True, "150")
+
+
+def test_no_key_no_call(tmp_path, monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    with pytest.raises(extract.MissingKey, match="GROQ_API_KEY"):
+        ask("32026R2393", SECTIONS, cache=tmp_path, exam=False)
+
+
+def test_the_exam_flag_reaches_the_trace(tmp_path, monkeypatch):
+    seen = []
+
+    @contextmanager
+    def trace(celex, exam=False):
+        seen.append(exam)
+        yield
+
+    monkeypatch.setattr(extract, "act_trace", trace)
+    ask("32026R2393", SECTIONS, scripted([]), tmp_path, exam=True)
+    assert seen == [True]
+
+
+def test_a_full_minute_is_waited_out_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(extract, "RATE_LIMIT_WAIT", 0)
+    calls: list[int] = []
+    model = scripted(calls)
+    answers = model.function
+
+    def busy_once(messages, info):
+        if not calls:
+            calls.append(0)
+            raise ModelHTTPError(status_code=429, model_name="test")
+        return answers(messages, info)
+
+    model.function = busy_once
+    answer, cached = ask("32026R2393", SECTIONS, model, tmp_path, exam=False)
+    assert not cached and answer["reading"]["stage"]["value"] == "definitive"

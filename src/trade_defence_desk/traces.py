@@ -35,23 +35,42 @@ def act_trace(celex: str, exam: bool = False) -> Generator[None]:
 
     client = get_client()
     Agent.instrument_all()
-    with client.start_as_current_observation(name=f"act {celex}", metadata={"celex": celex}):
-        yield
-    client.flush()
+    try:
+        with client.start_as_current_observation(name=f"act {celex}", metadata={"celex": celex}):
+            yield
+    finally:
+        client.flush()  # also when the model call failed: that trace matters most
+
+
+def slow_end(seconds: list[float]) -> float:
+    """
+    The time above which the slowest 5 % of acts lie.
+    """
+    return quantiles(seconds, n=20)[-1] if len(seconds) > 1 else seconds[0]
 
 
 def cost_and_speed(cache: Path) -> dict:
     """
-    Cost per act in euros and the slow end of the time per act, from every cached answer.
+    Cost per act in euros and the slow end of the time per act, from the cached answers of
+    the current prompt version, the newest one per act.
     """
-    from trade_defence_desk.extract import to_extraction  # extract imports this module
+    from trade_defence_desk.extract import PROMPT_VERSION, to_extraction  # extract imports us
 
-    answers = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(cache.glob("*.json"))]
+    newest: dict[str, tuple[float, dict]] = {}
+    for path in cache.glob("*.json"):
+        answer = json.loads(path.read_text(encoding="utf-8"))
+        when = path.stat().st_mtime
+        if (
+            answer["prompt_version"] == PROMPT_VERSION
+            and when >= newest.get(answer["celex"], (0, {}))[0]
+        ):
+            newest[answer["celex"]] = (when, answer)
+    answers = [answer for _, answer in newest.values()]
     if not answers:
         return {"acts": 0}
     costs = [float(to_extraction(a).cost_eur or 0) for a in answers]
     seconds = [a["latency_ms"] / 1000 for a in answers]
-    slow = quantiles(seconds, n=20)[-1] if len(seconds) > 1 else seconds[0]
+    slow = slow_end(seconds)
     return {
         "acts": len(answers),
         "cost_per_act_eur": mean(costs),

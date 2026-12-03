@@ -1,0 +1,162 @@
+{
+  "celex": "32026R2393",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "v2-0d425a75",
+  "reading": {
+    "stage": {
+      "value": "definitive",
+      "quote": "COMMISSION IMPLEMENTING REGULATION (EU) 2026/2393 of 29 October 2026 imposing a definitive anti-dumping duty and definitively collecting the provisional duty imposed on imports of PET Spunbond originating in People’s Republic of China",
+      "section_id": "tit"
+    },
+    "origins": [
+      {
+        "value": "People’s Republic of China",
+        "quote": "A definitive anti-dumping duty is imposed on imports of certain non-woven needle-punched sheets of polyester filaments, whether or not reinforced by glass fibres, weighing more than 70 g/m2, of a thickness exceeding 0,5 mm but not exceeding 1,8 mm, impregnated with one or more binders, containing less than 30 % of glass fibres by weight, not coated or covered, currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80 (TARIC codes 5603 13 90 70 and 5603 14 80 70) and originating in the People’s Republic of China..",
+        "section_id": "art_1.1"
+      }
+    ],
+    "product_text": {
+      "value": "PET Spunbond",
+      "quote": "COMMISSION IMPLEMENTING REGULATION (EU) 2026/2393 of 29 October 2026 imposing a definitive anti-dumping duty and definitively collecting the provisional duty imposed on imports of PET Spunbond originating in People’s Republic of China",
+      "section_id": "tit"
+    },
+    "cn_codes": [
+      {
+        "value": "ex 5603 13 90",
+        "quote": "A definitive anti-dumping duty is imposed on imports of certain non-woven needle-punched sheets of polyester filaments, whether or not reinforced by glass fibres, weighing more than 70 g/m2, of a thickness exceeding 0,5 mm but not exceeding 1,8 mm, impregnated with one or more binders, containing less than 30 % of glass fibres by weight, not coated or covered, currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80 (TARIC codes 5603 13 90 70 and 5603 14 80 70) and originating in the People’s Republic of China..",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "ex 5603 14 20",
+        "quote": "A definitive anti-dumping duty is imposed on imports of certain non-woven needle-punched sheets of polyester filaments, whether or not reinforced by glass fibres, weighing more than 70 g/m2, of a thickness exceeding 0,5 mm but not exceeding 1,8 mm, impregnated with one or more binders, containing less than 30 % of glass fibres by weight, not coated or covered, currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80 (TARIC codes 5603 13 90 70 and 5603 14 80 70) and originating in the People’s Republic of China..",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "ex 5603 14 80",
+        "quote": "A definitive anti-dumping duty is imposed on imports of certain non-woven needle-punched sheets of polyester filaments, whether or not reinforced by glass fibres, weighing more than 70 g/m2, of a thickness exceeding 0,5 mm but not exceeding 1,8 mm, impregnated with one or more binders, containing less than 30 % of glass fibres by weight, not coated or covered, currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80 (TARIC codes 5603 13 90 70 and 5603 14 80 70) and originating in the People’s Republic of China..",
+        "section_id": "art_1.1"
+      }
+    ],
+    "applies_from_rule": {
+      "value": "the day following that of its publication",
+      "quote": "on the day following that of its publication",
+      "section_id": "art_4.1"
+    },
+    "previous_act": {
+      "value": "2026/1063",
+      "quote": "Commission Implementing Regulation (EU) 2026/1063",
+      "section_id": "art_2.1"
+    },
+    "duty_rows": [
+      {
+        "taric_additional_code": "88CB",
+        "category": "individual",
+        "rate_text": "39,8",
+        "names": [
+          "Hubei Unibon nonwovens Co Ltd"
+        ],
+        "section_id": "art_1.2"
+      },
+      {
+        "taric_additional_code": "88CC",
+        "category": "individual",
+        "rate_text": "48,1",
+        "names": [
+          "Changde Tiandingfeng Nonwovens Co Ltd",
+          "Tiandingfeng Nonwovens Co Ltd"
+        ],
+        "section_id": "art_1.2"
+      },
+      {
+        "taric_additional_code": null,
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Hebei Jinliu Chemical Fiber Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CD",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Hebei Jinliu Chemical Fiber Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CE",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Hebei Saikefu Nonwovens Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CF",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Hubei Bushi Nonwovens Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CG",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Shouguang Fada Cloth Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CH",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Jiangyin Huasicheng Nonwoven Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "8999",
+        "category": "residual",
+        "rate_text": "48,1",
+        "names": [],
+        "section_id": "art_1.2"
+      }
+    ],
+    "conditions": {
+      "invoice_declaration_required": true,
+      "invoice_declaration": {
+        "value": "‘I, the undersigned, certify that the (volume in tonnes) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in the People’s Republic of China. I declare that the information provided in this invoice is complete and correct.’",
+        "quote": "‘I, the undersigned, certify that the (volume in tonnes) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in the People’s Republic of China. I declare that the information provided in this invoice is complete and correct.’",
+        "section_id": "art_1.3"
+      },
+      "provisional_collection": {
+        "value": "definitively collected",
+        "quote": "Commission Implementing Regulation (EU) 2026/1063",
+        "section_id": "art_2.1"
+      },
+      "retroactive_collection": {
+        "value": "definitively collected",
+        "quote": "Commission Implementing Regulation (EU) 2026/1063",
+        "section_id": "art_2.1"
+      },
+      "new_exporter_clause": {
+        "value": "Article 1(2) may be amended to add new exporting producers",
+        "quote": "Article 1(2) may be amended to add new exporting producers",
+        "section_id": "art_3.1"
+      },
+      "registration_celex": null
+    }
+  },
+  "tokens_in": 7342,
+  "tokens_out": 4002,
+  "requests": 2,
+  "latency_ms": 15006
+}

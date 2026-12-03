@@ -26,7 +26,7 @@ from trade_defence_desk.contracts.lane_a import (
     FieldStatus,
 )
 from trade_defence_desk.extract import PARTS
-from trade_defence_desk.normalise import for_quote
+from trade_defence_desk.normalise import for_quote, name_key
 
 CN_CODE = re.compile(r"^(ex )?\d{4}( \d{2}){0,3}$")
 ACT_NUMBER = re.compile(r"^\d{4}/\d{1,4}$")
@@ -90,7 +90,9 @@ def quote_gate(extraction: ActExtraction, sections: list[ActSection]) -> list[Fi
         value, quote, section_id = item["value"], item["quote"], item["section_id"]
         section = by_id.get(section_id)
         shape = SHAPES.get(path.split("[")[0])
-        if section is None:
+        if not for_quote(value) or not for_quote(quote):
+            detail = "the value or its quote is empty"
+        elif section is None:
             detail = f"the quote points at {section_id}, which the model was not given"
         elif for_quote(quote) not in for_quote(section.text):
             detail = f"the quote is not word for word in {section_id}"
@@ -111,11 +113,11 @@ def quote_gate(extraction: ActExtraction, sections: list[ActSection]) -> list[Fi
     return checks
 
 
-def same_name(a: str, b: str) -> bool:
+def same_names(a: list[str], b: list[str]) -> bool:
     """
-    Two spellings of one name as written: case, spaces, quote marks and a final dot aside.
+    The same names, as written: case, spaces, quote marks, a final dot and "the" aside.
     """
-    return for_quote(a).lower().rstrip(". ") == for_quote(b).lower().rstrip(". ")
+    return sorted(map(name_key, a)) == sorted(map(name_key, b))
 
 
 def _rate(row: DutyRow) -> Decimal | str:
@@ -123,7 +125,11 @@ def _rate(row: DutyRow) -> Decimal | str:
 
 
 def _key(row: DutyRow) -> str:
-    return row.taric_additional_code or row.category
+    """
+    Which row is which: the code, and the country when an act names several (8999 repeats).
+    """
+    code = row.taric_additional_code or row.category
+    return f"{code} ({row.origin_country})" if row.origin_country else code
 
 
 def compare_rows(
@@ -158,13 +164,11 @@ def compare_rows(
             check(
                 f"duty_rows[{i}].rate_pct",
                 model_rate == _rate(row),
-                f"parser {row.rate_text}, model {twins[0].rate_text}",
+                f"parser {row.rate_text}; the model's reading, not verified: {twins[0].rate_text}",
             )
         if len(twins) == 1:
             names, model_names = row.names, twins[0].names
-            agree = len(names) == len(model_names) and all(
-                any(same_name(a, b) for b in model_names) for a in names
-            )
+            agree = same_names(names, model_names)
             check(f"duty_rows[{i}].names", agree, f"parser {names}, model {model_names}")
 
     for key in model_by_key:
