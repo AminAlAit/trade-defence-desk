@@ -50,6 +50,10 @@ def payload(product: str) -> dict:
     return {"origin_countries": ["CN"], "product_text": {"value": product}}
 
 
+# Both fields green, as the verifier would mark them (the ledger uses only checked facts).
+CHECKED = {"origin_countries": "checked_by_program", "product_text": "quote_found"}
+
+
 SOLAR = make_act(
     "32020R1080",
     "definitive_expiry_review",
@@ -92,10 +96,10 @@ REVIEW_QUOTE = (
 def ledger() -> Ledger:
     return Ledger.build(
         [
-            (SOLAR, payload("solar glass")),
-            (MELAMINE, payload("melamine")),
-            (MOBILE, payload("mobile access equipment")),
-            (BEV, payload("new battery electric vehicles")),
+            (SOLAR, payload("solar glass"), CHECKED),
+            (MELAMINE, payload("melamine"), CHECKED),
+            (MOBILE, payload("mobile access equipment"), CHECKED),
+            (BEV, payload("new battery electric vehicles"), CHECKED),
         ]
     )
 
@@ -251,6 +255,6 @@ def test_registration_and_stages_keep_their_states():
     reg = make_act(
         "32025R2409", "registration", date(2025, 12, 3), "registration of imports of PET Spunbond"
     )
-    ledger = Ledger.build([(reg, payload("PET Spunbond"))])
+    ledger = Ledger.build([(reg, payload("PET Spunbond"), CHECKED)])
     assert ledger.status_on("m-32025R2409", date(2025, 12, 2)) is None
     assert ledger.status_on("m-32025R2409", date(2026, 1, 1)) == "registered_only"

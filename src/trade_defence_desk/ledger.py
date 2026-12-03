@@ -5,9 +5,24 @@ and docs/examples/01_ONE_CASE_FOUR_DOCUMENTS.md.
 
 What goes in
 ------------
-For each act: the `Act` (lane B, from download and triage) and the payload of one
-extraction (lane A's `ActExtraction`, as the JSON stored in `extraction.payload`). The
-ledger reads the payload as a plain dict, so it does not depend on lane A's Python class.
+For each act: the `Act` (lane B, from download and triage), the payload of one
+extraction (lane A's `ActExtraction`, as the JSON stored in `extraction.payload`), and the
+verifier's checks on it (`FieldCheck`, as {field_path: status}). The ledger reads both as
+plain dicts, so it does not depend on lane A's Python classes.
+
+Only checked facts
+------------------
+A field is used only when its check is green: `quote_found` or `checked_by_program`.
+The field paths are the verifier's (src/trade_defence_desk/verify.py and combine.py):
+
+| field not green | what the ledger does |
+|---|---|
+| `origin_countries` | refuses the card: the act goes to a person |
+| `duty_rows[i].rate_pct` or `.names` | keeps the row, shown not applied (`needs_review`) |
+| `cn_codes[i]` | leaves the code out; the measure goes to a person |
+| `previous_act` | does not link the chain; the measure goes to a person |
+| `product_text` | uses the act's own title instead |
+| `stage` | is not compared with triage |
 
 What comes out
 --------------
@@ -114,6 +129,22 @@ def target_of(title: str) -> str | None:
     return celex_of(match.group(1)) if match else None
 
 
+# The verifier's green statuses (lane A, contracts/lane_a.py GREEN).
+GREEN = frozenset({"quote_found", "checked_by_program"})
+
+# {field_path: status}, for example {"duty_rows[0].rate_pct": "checked_by_program"}.
+Checks = dict[str, str]
+
+
+def checks_by_path(field_checks: list[dict[str, Any]]) -> Checks:
+    """The verifier's FieldCheck rows (as dicts) turned into {field_path: status}."""
+    return {c["field_path"]: c["status"] for c in field_checks}
+
+
+def _green(checks: Checks, path: str) -> bool:
+    return checks.get(path) in GREEN
+
+
 class LedgerError(ValueError):
     """The ledger cannot build a card from this act."""
 
@@ -179,21 +210,26 @@ def _product(measure_id: str, written: str) -> MeasureProduct:
 # ------------------------------------------------------------------ one act, one card
 
 
-def build_card(act: Act, payload: dict[str, Any], measure_id: str) -> Card:
-    """Build the card of one act. The act type comes from triage, never from the model."""
+def build_card(act: Act, payload: dict[str, Any], measure_id: str, checks: Checks) -> Card:
+    """Build the card of one act from its checked facts only.
+
+    The act type comes from triage, never from the model.
+    """
     stage = STAGE_OF_TYPE.get(act.act_type)
     if stage is None:
         raise LedgerError(f"{act.celex} is a {act.act_type} act; it sets no duty stage")
 
     needs_review = False
     # The model's reading of the stage must agree with triage. If not, a person looks.
-    model_stage = _value(payload.get("stage"))
+    model_stage = _value(payload.get("stage")) if _green(checks, "stage") else None
     if model_stage is not None and model_stage != stage:
         needs_review = True
 
     origins = list(payload.get("origin_countries") or [])
     if not origins:
         raise LedgerError(f"{act.celex}: the extraction names no origin country")
+    if not _green(checks, "origin_countries"):
+        raise LedgerError(f"{act.celex}: the origin countries are not checked; a person decides")
 
     valid_from = act.applicable_from
     if valid_from is None:
@@ -203,7 +239,8 @@ def build_card(act: Act, payload: dict[str, Any], measure_id: str) -> Card:
         measure_id=measure_id,
         kind=_kind(act.title),
         stage=stage,
-        product_text=_value(payload.get("product_text")) or act.title,
+        product_text=(_green(checks, "product_text") and _value(payload.get("product_text")))
+        or act.title,
         origin_countries=origins,
         legal_act_celex=act.celex,
         valid_from=valid_from,
@@ -214,15 +251,25 @@ def build_card(act: Act, payload: dict[str, Any], measure_id: str) -> Card:
     )
     card = Card(measure=measure)
 
-    for written in payload.get("cn_codes") or []:
-        card.products.append(_product(measure_id, _value(written) or ""))
+    unchecked_code = False
+    for i, written in enumerate(payload.get("cn_codes") or []):
+        if _green(checks, f"cn_codes[{i}]"):
+            card.products.append(_product(measure_id, _value(written) or ""))
+        else:
+            unchecked_code = True  # left out; a person looks at the codes
+    if unchecked_code:
+        card.measure = card.measure.model_copy(update={"needs_review": True})
 
     # Rule 2: a registration has no rates. Rows in the payload would be a misreading.
     rows = [] if stage == "registration" else payload.get("duty_rows") or []
-    for n, row in enumerate(rows, start=1):
-        rate_id = f"{measure_id}-r{n}"
+    for i, row in enumerate(rows):
+        rate_id = f"{measure_id}-r{i + 1}"
         country = row.get("origin_country")
-        row_review = bool(row.get("needs_review"))
+        checked = _green(checks, f"duty_rows[{i}].rate_pct") and _green(
+            checks, f"duty_rows[{i}].names"
+        )
+        # An unchecked rate or name list is shown, not applied (rule 5).
+        row_review = bool(row.get("needs_review")) or not checked
         if country is None:
             if len(origins) == 1:
                 country = origins[0]
@@ -261,16 +308,21 @@ class Ledger:
         self._by_celex: dict[str, str] = {}  # legal act celex -> measure_id
         self._previous: dict[str, str] = {}  # measure_id -> the measure it replaced
 
-    def add(self, act: Act, payload: dict[str, Any]) -> Card:
+    def add(self, act: Act, payload: dict[str, Any], checks: Checks) -> Card:
         """Add one act. Add acts in the order they apply; `build` does that for you."""
         if act.celex in self._by_celex:
             raise LedgerError(f"{act.celex} is in the ledger already")
         measure_id = f"m-{act.celex}"
-        card = build_card(act, payload, measure_id)
+        card = build_card(act, payload, measure_id, checks)
         self.cards[measure_id] = card
         self._by_celex[act.celex] = measure_id
 
-        previous_celex = celex_of(_value(payload.get("previous_act")) or "")
+        previous = _value(payload.get("previous_act"))
+        if previous and not _green(checks, "previous_act"):
+            # The act names an older act, but the name is not checked: no link, a person looks.
+            card.measure = card.measure.model_copy(update={"needs_review": True})
+            return card
+        previous_celex = celex_of(previous or "")
         previous_id = self._by_celex.get(previous_celex) if previous_celex else None
         if previous_id is not None:
             old = self.cards[previous_id].measure
@@ -285,13 +337,13 @@ class Ledger:
         return card
 
     @classmethod
-    def build(cls, acts: list[tuple[Act, dict[str, Any]]]) -> Ledger:
-        """A ledger from many acts, added in the order they apply."""
+    def build(cls, acts: list[tuple[Act, dict[str, Any], Checks]]) -> Ledger:
+        """A ledger from many acts (act, payload, checks), added in the order they apply."""
         ledger = cls()
-        for act, payload in sorted(
+        for act, payload, checks in sorted(
             acts, key=lambda a: (a[0].applicable_from or date.max, a[0].celex)
         ):
-            ledger.add(act, payload)
+            ledger.add(act, payload, checks)
         return ledger
 
     # -------------------------------------------------------------- asking about dates

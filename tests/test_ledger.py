@@ -11,7 +11,14 @@ from decimal import Decimal
 import pytest
 
 from trade_defence_desk.contracts.lane_b import Act
-from trade_defence_desk.ledger import DEFAULT_BASIS, Ledger, LedgerError, build_card, celex_of
+from trade_defence_desk.ledger import (
+    DEFAULT_BASIS,
+    Ledger,
+    LedgerError,
+    build_card,
+    celex_of,
+    checks_by_path,
+)
 
 PRODUCT = "PET Spunbond originating in the People's Republic of China"
 
@@ -46,6 +53,25 @@ def row(code, category, pct, names=()):
         "names": list(names),
         "section_id": "art_1.2",
     }
+
+
+def green(payload: dict) -> dict[str, str]:
+    """Every field of the payload checked green, as the verifier would mark it."""
+    checks = {"origin_countries": "checked_by_program"}
+    for name in ("stage", "product_text", "previous_act"):
+        if name in payload:
+            checks[name] = "quote_found"
+    for i in range(len(payload.get("cn_codes", []))):
+        checks[f"cn_codes[{i}]"] = "quote_found"
+    for i in range(len(payload.get("duty_rows", []))):
+        checks[f"duty_rows[{i}].rate_pct"] = "checked_by_program"
+        checks[f"duty_rows[{i}].names"] = "checked_by_program"
+    return checks
+
+
+def card_of(act, payload):
+    """build_card with every field green."""
+    return build_card(act, payload, "m1", green(payload))
 
 
 CODES = [
@@ -89,6 +115,10 @@ DEFINITIVE = (
         ],
     },
 )
+
+REGISTRATION = (*REGISTRATION, green(REGISTRATION[1]))
+PROVISIONAL = (*PROVISIONAL, green(PROVISIONAL[1]))
+DEFINITIVE = (*DEFINITIVE, green(DEFINITIVE[1]))
 
 
 @pytest.fixture
@@ -183,7 +213,7 @@ def test_an_act_cannot_be_added_twice(ledger):
 def test_two_acts_replacing_one_measure_go_to_a_person():
     ledger = Ledger.build([REGISTRATION, PROVISIONAL])
     second = make_act("32026R1100", "provisional", date(2026, 6, 1))
-    card = ledger.add(second, {**PROVISIONAL[1]})
+    card = ledger.add(second, {**PROVISIONAL[1]}, PROVISIONAL[2])
     assert card.measure.needs_review
     assert ledger.measure("m-32025R2409").superseded_by == "m-32026R1063"
 
@@ -192,8 +222,8 @@ def test_two_acts_replacing_one_measure_go_to_a_person():
 
 
 def test_registration_is_a_state_with_no_rates():
-    act, payload = REGISTRATION
-    card = build_card(act, {**payload, "duty_rows": DEFINITIVE[1]["duty_rows"]}, "m1")
+    act, payload, _checks = REGISTRATION
+    card = card_of(act, {**payload, "duty_rows": DEFINITIVE[1]["duty_rows"]})
     assert card.measure.status == "registered_only"
     assert card.rates == [] and card.aliases == []
 
@@ -221,56 +251,56 @@ def test_product_codes_keep_ex_and_taric(ledger):
 
 
 def test_a_model_stage_that_disagrees_with_triage_goes_to_a_person():
-    act, payload = DEFINITIVE
-    card = build_card(act, {**payload, "stage": q("provisional")}, "m1")
+    act, payload, _checks = DEFINITIVE
+    card = card_of(act, {**payload, "stage": q("provisional")})
     assert card.measure.stage == "definitive"  # triage decides, the model does not
     assert card.measure.needs_review
 
 
 def test_a_row_without_a_country_in_a_two_country_act_goes_to_a_person():
-    act, payload = DEFINITIVE
-    card = build_card(act, {**payload, "origin_countries": ["CN", "VN"]}, "m1")
+    act, payload, _checks = DEFINITIVE
+    card = card_of(act, {**payload, "origin_countries": ["CN", "VN"]})
     assert all(r.origin_country == "unknown" and r.needs_review for r in card.rates)
 
 
 def test_a_row_that_names_its_country_keeps_it():
-    act, payload = DEFINITIVE
+    act, payload, _checks = DEFINITIVE
     rows = [{**r, "origin_country": "VN"} for r in payload["duty_rows"]]
-    card = build_card(act, {**payload, "origin_countries": ["CN", "VN"], "duty_rows": rows}, "m1")
+    card = card_of(act, {**payload, "origin_countries": ["CN", "VN"], "duty_rows": rows})
     assert all(r.origin_country == "VN" and not r.needs_review for r in card.rates)
 
 
 def test_a_rate_that_is_not_a_percentage_goes_to_a_person():
-    act, payload = DEFINITIVE
+    act, payload, _checks = DEFINITIVE
     odd = {**row("A123", "individual", None), "formula_text": "EUR 12,3 per tonne"}
-    card = build_card(act, {**payload, "duty_rows": [odd]}, "m1")
+    card = card_of(act, {**payload, "duty_rows": [odd]})
     assert card.rates[0].needs_review and card.rates[0].rate_pct is None
 
 
 def test_no_applicable_date_goes_to_a_person():
-    _, payload = DEFINITIVE
-    card = build_card(make_act("32026R2393", "definitive", None), payload, "m1")
+    _, payload, _checks = DEFINITIVE
+    card = card_of(make_act("32026R2393", "definitive", None), payload)
     assert card.measure.valid_from is None and card.measure.needs_review
 
 
 def test_an_anti_subsidy_title_gives_cvd():
-    _, payload = DEFINITIVE
+    _, payload, _checks = DEFINITIVE
     act = make_act(
         "32026R0001", "definitive", date(2026, 1, 1), "imposing a definitive countervailing duty"
     )
-    assert build_card(act, payload, "m1").measure.kind == "CVD"
+    assert card_of(act, payload).measure.kind == "CVD"
 
 
 def test_acts_that_set_no_stage_are_refused():
-    _, payload = DEFINITIVE
+    _, payload, _checks = DEFINITIVE
     with pytest.raises(LedgerError, match="sets no duty stage"):
-        build_card(make_act("32026R0002", "correction", date(2026, 1, 1)), payload, "m1")
+        card_of(make_act("32026R0002", "correction", date(2026, 1, 1)), payload)
 
 
 def test_no_origin_is_refused():
-    act, payload = DEFINITIVE
+    act, payload, _checks = DEFINITIVE
     with pytest.raises(LedgerError, match="no origin"):
-        build_card(act, {**payload, "origin_countries": []}, "m1")
+        card_of(act, {**payload, "origin_countries": []})
 
 
 # ------------------------------------------------------------------ act numbers
@@ -288,3 +318,73 @@ def test_no_origin_is_refused():
 )
 def test_celex_of(text, celex):
     assert celex_of(text) == celex
+
+
+# ------------------------------------------------------------------ only checked facts
+
+
+def with_status(checks: dict[str, str], path: str, status: str | None) -> dict[str, str]:
+    """A copy of the checks with one field set to a status, or removed (None)."""
+    changed = {k: v for k, v in checks.items() if k != path}
+    if status is not None:
+        changed[path] = status
+    return changed
+
+
+def test_unchecked_origin_refuses_the_card():
+    act, payload, checks = DEFINITIVE
+    for status in ("failed", "not_verified", None):
+        with pytest.raises(LedgerError, match="origin countries are not checked"):
+            build_card(act, payload, "m1", with_status(checks, "origin_countries", status))
+
+
+@pytest.mark.parametrize("field", ["rate_pct", "names"])
+def test_an_unchecked_rate_or_name_list_is_shown_not_applied(field):
+    act, payload, checks = DEFINITIVE
+    card = build_card(act, payload, "m1", with_status(checks, f"duty_rows[0].{field}", "failed"))
+    assert card.rates[0].needs_review  # 88CB, the row whose check failed
+    assert not any(r.needs_review for r in card.rates[1:])
+    assert [a.name for a in card.aliases if a.rate_id == card.rates[0].rate_id] == [
+        "Hubei Unibon nonwovens Co Ltd"  # the names stay, for matching
+    ]
+
+
+def test_an_unchecked_product_code_is_left_out():
+    act, payload, checks = REGISTRATION
+    card = build_card(act, payload, "m1", with_status(checks, "cn_codes[1]", "not_verified"))
+    assert [p.cn_code for p in card.products] == ["56031390", "56031480"]
+    assert card.measure.needs_review
+
+
+def test_an_unchecked_previous_act_does_not_link_the_chain():
+    ledger = Ledger.build([REGISTRATION, PROVISIONAL])
+    act, payload, checks = DEFINITIVE
+    card = ledger.add(act, payload, with_status(checks, "previous_act", "failed"))
+    assert card.measure.needs_review
+    assert ledger.measure("m-32026R1063").superseded_by is None  # not replaced
+    assert [m.stage for m in ledger.history("m-32026R2393")] == ["definitive"]
+
+
+def test_an_unchecked_product_text_falls_back_to_the_title():
+    act, payload, checks = DEFINITIVE
+    payload = {**payload, "product_text": {"value": "a misread product"}}
+    card = build_card(act, payload, "m1", {**checks, "product_text": "failed"})
+    assert card.measure.product_text == act.title
+
+
+def test_an_unchecked_stage_is_not_compared():
+    act, payload, checks = DEFINITIVE
+    payload = {**payload, "stage": q("provisional")}  # disagrees with triage
+    card = build_card(act, payload, "m1", with_status(checks, "stage", "not_verified"))
+    assert card.measure.stage == "definitive" and not card.measure.needs_review
+
+
+def test_checks_by_path_reads_the_verifier_rows():
+    rows = [
+        {"field_path": "origin_countries", "status": "checked_by_program", "detail": ""},
+        {"field_path": "duty_rows[0].rate_pct", "status": "failed", "detail": "parser 39,8"},
+    ]
+    assert checks_by_path(rows) == {
+        "origin_countries": "checked_by_program",
+        "duty_rows[0].rate_pct": "failed",
+    }
