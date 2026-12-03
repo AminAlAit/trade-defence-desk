@@ -3,10 +3,13 @@ The practice pick, on made-up acts and a made-up exam. Never on the real fingerp
 """
 
 import csv
+import hashlib
+import hmac
 from collections import Counter
 
 import pytest
 
+from trade_defence_desk import practice
 from trade_defence_desk.practice import (
     FIXED,
     SIZE,
@@ -24,6 +27,13 @@ TITLE = "Regulation {n} imposing an anti-dumping duty on imports of {p} originat
 
 # A made-up exam: two acts from the "widget 1" case and one from "widget 2".
 EXAM = ["32025R0001", "32025R0101", "32025R0002"]
+
+
+@pytest.fixture(autouse=True)
+def no_real_key(tmp_path, monkeypatch):
+    """A real exam key on this machine must never reach these tests."""
+    monkeypatch.delenv("TDD_EXAM_KEY", raising=False)
+    monkeypatch.setattr(practice, "KEY_FILE", tmp_path / "no_key_file")
 
 
 def fake_acts(tmp_path, exam=EXAM):
@@ -137,16 +147,41 @@ def test_run_without_the_fingerprint_file(tmp_path, capsys):
     assert "exam keeper" in capsys.readouterr().out
 
 
+KEY = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"  # made up
+
+
+def test_the_key_is_hex():
+    expected = hmac.new(bytes.fromhex(KEY), b"32026R2393", hashlib.sha256).hexdigest()
+    assert fingerprint("32026R2393", KEY) == expected
+    text_way = hmac.new(KEY.encode(), b"32026R2393", hashlib.sha256).hexdigest()
+    assert fingerprint("32026R2393", KEY) != text_way
+
+
 def test_keyed_fingerprints(tmp_path, monkeypatch):
+    monkeypatch.setattr(practice, "KEY_FILE", tmp_path / "no_key_file")
     acts, _ = fake_acts(tmp_path)
-    keyed = {fingerprint(c, "secret") for c in EXAM}
+    keyed = {fingerprint(c, KEY) for c in EXAM}
     assert keyed.isdisjoint({fingerprint(c) for c in EXAM})
-    ids = [a.celex for a in pick(load_acts(acts), keyed, "secret")]
+    ids = [a.celex for a in pick(load_acts(acts), keyed, KEY)]
     assert not set(EXAM) & set(ids)
     with pytest.raises(PickError, match="do not match"):
         pick(load_acts(acts), keyed)  # the key is missing
 
     prints = tmp_path / "keyed.txt"
     prints.write_text("\n".join(keyed) + "\n", encoding="utf-8")
-    monkeypatch.setenv("TDD_EXAM_KEY", "secret")
+    monkeypatch.setenv("TDD_EXAM_KEY", KEY)
     assert run(acts, prints, tmp_path / "out.csv") == 0
+
+
+def test_the_key_from_its_file(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("TDD_EXAM_KEY", raising=False)
+    key_file = tmp_path / "exam_key"
+    monkeypatch.setattr(practice, "KEY_FILE", key_file)
+    acts, _ = fake_acts(tmp_path)
+    prints = tmp_path / "keyed.txt"
+    prints.write_text("\n".join(fingerprint(c, KEY) for c in EXAM) + "\n", encoding="utf-8")
+    key_file.write_text(KEY + "\n", encoding="utf-8")
+    assert run(acts, prints, tmp_path / "out.csv") == 0
+    key_file.write_text("not hex", encoding="utf-8")
+    assert run(acts, prints, tmp_path / "out2.csv") == 1
+    assert "not hex" in capsys.readouterr().out

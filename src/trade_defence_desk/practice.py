@@ -6,8 +6,10 @@ Lane A wrote this, but never runs it on the real fingerprint file. The exam keep
 the exam, the pool, or the cases it left out. Fixed seed and no options, so a rerun gives
 the same list and cannot be used to probe the pool.
 
-The fingerprints are keyed (HMAC-SHA256): the exam keeper sets the key in TDD_EXAM_KEY.
-Without a key it reads plain SHA-256 fingerprints, the format before the key.
+The fingerprints are keyed (HMAC-SHA256). The key is written as hex and decoded to bytes,
+the way the exam keeper's own code does it. It comes from TDD_EXAM_KEY, or from the file
+~/.tdd/exam_key. Without a key the pick reads plain SHA-256, the format before the key.
+If the key and the fingerprints ever disagree, the pick stops; it never guesses a list.
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ TWICE = 10  # acts labelled by two people, to see how often labellers agree
 # The two example acts always belong to the practice set (docs/09_ROADMAP.md, week 1).
 FIXED = ("32026R2393", "32026R2311")
 KEY = "TDD_EXAM_KEY"  # the exam keeper's secret, never in the repository
+KEY_FILE = Path.home() / ".tdd" / "exam_key"
 
 _PRODUCT = re.compile(r"imports of (?P<product>.+?)(?: originating in |$)", re.IGNORECASE)
 
@@ -69,9 +72,21 @@ def case_key(title: str) -> str | None:
     return " ".join(words) or None
 
 
+def exam_key() -> str | None:
+    """
+    The exam keeper's key, as hex text: TDD_EXAM_KEY first, then ~/.tdd/exam_key.
+    """
+    if os.environ.get(KEY):
+        return os.environ[KEY].strip()
+    if KEY_FILE.exists():
+        return KEY_FILE.read_text(encoding="utf-8").strip() or None
+    return None
+
+
 def fingerprint(celex: str, key: str | None = None) -> str:
     if key:
-        return hmac.new(key.encode("utf-8"), celex.encode("utf-8"), hashlib.sha256).hexdigest()
+        secret = bytes.fromhex(key)  # the key is hex, as in the exam keeper's code
+        return hmac.new(secret, celex.encode("utf-8"), hashlib.sha256).hexdigest()
     return hashlib.sha256(celex.encode("utf-8")).hexdigest()
 
 
@@ -143,7 +158,14 @@ def run(acts_dir: Path, fingerprints: Path, out: Path) -> int:
         print(f"no fingerprint file at {fingerprints}. The exam keeper runs this.")
         return 1
     try:
-        chosen = pick(load_acts(acts_dir), read_fingerprints(fingerprints), os.environ.get(KEY))
+        key = exam_key()
+        if key is not None:
+            try:
+                bytes.fromhex(key)
+            except ValueError:
+                print("no practice set: the exam key is not hex text")
+                return 1
+        chosen = pick(load_acts(acts_dir), read_fingerprints(fingerprints), key)
     except PickError as e:
         print(f"no practice set: {e}")
         return 1
