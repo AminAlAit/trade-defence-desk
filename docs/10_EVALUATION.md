@@ -44,9 +44,10 @@ Smaller sets for the other two model pieces:
    product share companies and wording. So whole cases go either to practice or to the exam.
 2. **Drawn on Fri 27 Nov** by the exam keeper, with a fixed random seed, after the title
    rules are frozen.
-3. **Hidden from the pipeline.** Only fingerprints of the exam act ids are in the
-   repository. The pipeline skips those acts until the run. The answers live outside the
-   repository.
+3. **Hidden from the pipeline.** Only keyed fingerprints (HMAC-SHA256) of the exam act ids
+   are in the repository. The key is held by lanes B and C only. Lane A's pipeline works on
+   the practice set only; code that skips sealed acts (`exam.is_sealed`) needs the key. The
+   answers live outside the repository.
 4. **Opened by two people only.** The owner of lane A never sees the exam.
 5. **Run once, enforced by code.** The exam command refuses to run without the
    `holdout-freeze` tag, and writes its run id to a file it never overwrites. A second run
@@ -55,6 +56,18 @@ Smaller sets for the other two model pieces:
 
 An honest limit: with three people, "blind" is relative. The two labellers also see lane
 A's work in reviews and demos. The report says so.
+
+A second limit, about the fingerprints:
+
+- The first fingerprint file (commit `c0234a6`, Mon 30 Nov) used plain SHA-256 of the act
+  ids. Anyone with the act list could hash all 356 ids and find the exam. Lane A pointed
+  this out on Wed 2 Dec.
+- On Wed 2 Dec the keeper switched to HMAC-SHA256 with a secret key. Only lanes B and C
+  hold the key, outside the repository. The exam acts did not change.
+- The old file stays in git history. A force-push would not remove it: GitHub and every
+  clone that fetched it keep it. So from 30 Nov on, lane A staying blind rests on trust,
+  not on code. The owner of lane A wrote on Wed 2 Dec that they stay blind.
+- The report says so, next to the exam result.
 
 ## The main number
 
