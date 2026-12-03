@@ -40,7 +40,7 @@ from trade_defence_desk.contracts.lane_a import (
     DutyRow,
     Quoted,
 )
-from trade_defence_desk.contracts.lane_b import RateCategory, _Contract
+from trade_defence_desk.contracts.lane_b import RateCategory, Contract
 from trade_defence_desk.normalise import for_quote, normalise
 from trade_defence_desk.parse_tables import rate_fields
 from trade_defence_desk.traces import act_trace
@@ -97,7 +97,7 @@ Fields:
 """
 
 
-class ModelRow(_Contract):
+class ModelRow(Contract):
     """
     One duty row as the model reads it. Python turns the rate text into a number.
     """
@@ -109,7 +109,7 @@ class ModelRow(_Contract):
     section_id: str = Field(pattern=SECTION_ID)
 
 
-class Reading(_Contract):
+class Reading(Contract):
     """
     What the model answers: the payload of an ActExtraction.
     """
@@ -124,7 +124,7 @@ class Reading(_Contract):
     conditions: ActConditions | None = None
 
 
-class QuoteToCheck(_Contract):
+class QuoteToCheck(Contract):
     section_id: str
     quote: str
 
