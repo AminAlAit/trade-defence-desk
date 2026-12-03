@@ -99,3 +99,14 @@ def test_registration_has_no_rows():
         b"</div></div></body></html>"
     )
     assert parse_duty_rows(raw) == []
+
+
+def test_two_duty_columns_and_no_percent_sign():
+    two = TABLE_HEAD.replace(
+        "<td>Definitive anti-dumping duty (%)</td>",
+        "<td>Provisional anti-dumping duty</td><td>Definitive anti-dumping duty</td>",
+    )
+    row = "<tr><td>Beta Co Ltd</td><td>12,5</td><td>10,0</td><td>B001</td></tr>"
+    raw = HEAD + two + row + "</tbody></table></div></div></div></body></html>"
+    with pytest.raises(ValueError, match="2 columns with 'duty'"):
+        parse_duty_rows(raw.encode())

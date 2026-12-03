@@ -89,3 +89,18 @@ def test_2311_one_rate_for_the_country():
     )
     assert row.names == []
     assert row.section_id == "art_1.2"
+
+
+def test_1063_rate_column_named_after_the_duty():
+    # The provisional act heads its rate column "Provisional anti-dumping duty", no "%".
+    rows = parse_duty_rows(load_sample("32026R1063"))
+    assert [(r.taric_additional_code, r.rate_text) for r in rows] == [
+        ("88CB", "45,6"),
+        ("88CC", "50,0"),
+        *[(code, "49,4") for code in ("88CD", "88CE", "88CF", "88CG", "88CH")],
+        ("8999", "50,0"),
+    ]
+    assert rows[1].names == [
+        "Changde Tiandingfeng Nonwovens Co Ltd",
+        "Tiandingfeng Nonwovens Co Ltd",
+    ]
