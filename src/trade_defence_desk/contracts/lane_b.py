@@ -50,21 +50,27 @@ ActType = Literal[
 CountryCode = str
 
 
-def _digits_only(value: str) -> str:
+def digits_only(value: str) -> str:
     """'5603 14 80' with normal or non-breaking spaces becomes '56031480'."""
     return re.sub(r"[\s  ]", "", value)
 
 
-class _Contract(BaseModel):
+class Contract(BaseModel):
     """Common settings: unknown fields are an error, so a typo never passes silently."""
 
     model_config = ConfigDict(extra="forbid")
 
 
+# Old names. PR #75 (lane A and lane C contracts) still imports these. Remove them once
+# #75 imports Contract and digits_only.
+_Contract = Contract
+_digits_only = digits_only
+
+
 # ------------------------------------------------------------------ group 1: acts
 
 
-class Act(_Contract):
+class Act(Contract):
     """One published act. Table `act`. Made by lane B (download and triage)."""
 
     celex: str = Field(examples=["32026R2393"])
@@ -101,7 +107,7 @@ MeasureStatus = Literal[
 ValidToBasis = Literal["stated", "expected_5y", "provisional_max", "unknown"]
 
 
-class Measure(_Contract):
+class Measure(Contract):
     """One duty on one product from one country or group of countries. Table `measure`."""
 
     measure_id: str
@@ -145,7 +151,7 @@ RateCategory = Literal[
 ]
 
 
-class MeasureRate(_Contract):
+class MeasureRate(Contract):
     """One row of a duty table: one measure and one TARIC additional code."""
 
     rate_id: str
@@ -173,7 +179,7 @@ class MeasureRate(_Contract):
         return self
 
 
-class CompanyAlias(_Contract):
+class CompanyAlias(Contract):
     """One name written in one row. A grouped cell gives several names for one rate_id."""
 
     rate_id: str
@@ -182,7 +188,7 @@ class CompanyAlias(_Contract):
     role: Literal["producer", "exporter", "related"] = "producer"
 
 
-class MeasureProduct(_Contract):
+class MeasureProduct(Contract):
     """One product code a measure covers. Codes are stored as digits only."""
 
     measure_id: str
@@ -193,7 +199,7 @@ class MeasureProduct(_Contract):
     @field_validator("cn_code", "taric_code", mode="before")
     @classmethod
     def _strip_spaces(cls, value: str | None) -> str | None:
-        return None if value is None else _digits_only(value)
+        return None if value is None else digits_only(value)
 
 
 EventType = Literal[
@@ -219,7 +225,7 @@ EVENTS_FOR_A_PERSON = {
 }
 
 
-class MeasureEvent(_Contract):
+class MeasureEvent(Contract):
     """Something that happened to a measure later. Table `measure_event`."""
 
     measure_id: str
@@ -243,14 +249,20 @@ class MeasureEvent(_Contract):
 NameTier = Literal["identical", "very_likely", "uncertain", "no_match"]
 
 
-class NameMatch(_Contract):
+class NameMatch(Contract):
     """The name matcher's answer for one invoice name. Made by lane B, used by lane C.
 
     The schema stores only name_tier and name_score on `match`. This shape carries a
     little more, so the case page can show which names were compared.
     """
 
-    invoice_name: str  # the producer named on the invoice
+    # Which purchase line this answer is for, the same id as PurchaseLine.id (lane C).
+    purchase_line_id: str = Field(min_length=1, examples=["L02"])
+    invoice_name: str  # the name compared: see matched_on
+    # The duty rate follows the producer named on the invoice. When the invoice names no
+    # producer, the matcher compares the supplier instead, and the case page must say so
+    # (docs/examples/04_WHOSE_NAME_IS_IT.md, "The trader").
+    matched_on: Literal["producer", "supplier"]
     rate_id: str | None = None  # the duty table row it matched; None for no_match
     act_name: str | None = None  # the CompanyAlias name it was compared with
     tier: NameTier
