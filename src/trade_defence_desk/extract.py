@@ -40,7 +40,7 @@ from trade_defence_desk.contracts.lane_a import (
     DutyRow,
     Quoted,
 )
-from trade_defence_desk.contracts.lane_b import RateCategory, Contract
+from trade_defence_desk.contracts.lane_b import Contract, RateCategory
 from trade_defence_desk.normalise import for_quote, normalise
 from trade_defence_desk.parse_tables import rate_fields
 from trade_defence_desk.traces import act_trace
