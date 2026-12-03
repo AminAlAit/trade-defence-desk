@@ -89,8 +89,10 @@ def test_numbers_and_cost_come_from_python(tmp_path):
     first, fallback = extraction.duty_rows
     assert first.rate_pct == Decimal("39.8")
     assert fallback.rate_pct is None and fallback.needs_review
-    assert extraction.cost_eur == Decimal("0.645000")  # (0.15 + 0.60) dollars at 0.86
-    assert extraction.system == "llm" and extraction.model == "openai/gpt-oss-120b"
+    assert extraction.cost_eur is None  # the router: no cost per call
+    assert extraction.system == "llm" and extraction.model == extract.MODEL
+    answer["provider"] = "groq"  # an answer recorded with Groq is priced per token
+    assert to_extraction(answer).cost_eur == Decimal("0.645000")  # (0.15 + 0.60) at 0.86
 
 
 def test_an_act_off_the_list_is_never_sent(tmp_path, monkeypatch):
@@ -121,8 +123,9 @@ def test_a_rate_above_100_goes_to_a_person(tmp_path):
 
 
 def test_no_key_no_call(tmp_path, monkeypatch):
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
-    with pytest.raises(extract.MissingKey, match="GROQ_API_KEY"):
+    monkeypatch.delenv("ROUTER_URL", raising=False)
+    monkeypatch.delenv("ROUTER_TOKEN", raising=False)
+    with pytest.raises(extract.MissingKey, match="ROUTER_TOKEN"):
         ask("32026R2393", SECTIONS, cache=tmp_path, exam=False)
 
 
@@ -154,3 +157,22 @@ def test_a_full_minute_is_waited_out_once(tmp_path, monkeypatch):
     model.function = busy_once
     answer, cached = ask("32026R2393", SECTIONS, model, tmp_path, exam=False)
     assert not cached and answer["reading"]["stage"]["value"] == "definitive"
+
+
+def test_only_the_pinned_model_counts(tmp_path):
+    def named(name):
+        model = scripted([])
+        model._model_name = name
+        return model
+
+    answer, _ = ask("32026R2393", SECTIONS, named("glm-5.3"), tmp_path, exam=False, pin="glm-5.3")
+    assert answer["served"] == ["glm-5.3"]
+    with pytest.raises(extract.WrongModel, match="answered by codestral-latest, not glm-5.3"):
+        ask(
+            "32026R2393",
+            SECTIONS,
+            named("codestral-latest"),
+            tmp_path / "b",
+            exam=False,
+            pin="glm-5.3",
+        )
