@@ -16,7 +16,7 @@ from typing import Literal
 import yaml
 from pydantic import Field, ValidationError, model_validator
 
-from trade_defence_desk.contracts.lane_b import ActType, RateCategory, _Contract
+from trade_defence_desk.contracts.lane_b import ActType, Contract, RateCategory
 
 CELEX = r"^3\d{4}[RD]\d{4}(R\(\d{2}\))?$"  # 32026R2393, or a correction 32025R1234R(01)
 ACT_NUMBER = r"^\d{4}/\d{1,4}$"  # 2026/1063
@@ -31,7 +31,7 @@ LABELLERS: tuple[Labeller, ...] = ("lane_a", "lane_b", "lane_c")
 DUTY_ACTS = {"provisional", "definitive", "definitive_expiry_review"}
 
 
-class CnCode(_Contract):
+class CnCode(Contract):
     code: str = Field(pattern=CN_CODE)
     ex: bool  # "ex": only part of the code is covered
     taric: str | None = Field(default=None, pattern=TARIC_CODE)
@@ -43,13 +43,13 @@ class CnCode(_Contract):
         return self
 
 
-class Product(_Contract):
+class Product(Contract):
     text_starts_with: str = Field(min_length=1)
     cn_codes: list[CnCode] = Field(min_length=1)
     exclusions: list[str] = []
 
 
-class CompanyRow(_Contract):
+class CompanyRow(Contract):
     code: str | None = Field(default=None, pattern=r"^[A-Z0-9]{4}$")  # TARIC additional code
     category: RateCategory
     rate: str  # as written
@@ -68,7 +68,7 @@ class CompanyRow(_Contract):
         return self
 
 
-class Conditions(_Contract):
+class Conditions(Contract):
     invoice_declaration_required: bool | None = None
     invoice_declaration_article: str | None = None
     invoice_declaration_text: str | None = None  # word for word
@@ -79,7 +79,7 @@ class Conditions(_Contract):
     new_exporter_clause: bool | None = None
 
 
-class ActLabel(_Contract):
+class ActLabel(Contract):
     """
     The correct answers for one act, from one labeller.
     """
