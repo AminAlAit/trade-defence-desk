@@ -2,10 +2,10 @@
 
 Five minutes in all:
 
-1. **The video, 2 minutes.** `Trade_Defence_Desk_M2_demo.mp4`, 1:48, no sound. Captions explain
-   every step and a ring marks every click, so it plays on its own. The file is not in the
-   repository (too big): ask Amin for it.
-2. **Up to 3 minutes, optional.** Suma and Shiar show their own technical work.
+1. **The video, 3 minutes.** `Trade_Defence_Desk_M2_demo.mp4`, 3:05, with a narrator and quiet
+   music. Short captions carry the key words and numbers, so it also works without sound. The
+   file is not in the repository (too big): ask Amin for it.
+2. **Up to 2 minutes, optional.** Suma and Shiar show their own technical work.
 3. **Questions.** Give the audience the link to the hosted page, so they can click through it
    themselves.
 
@@ -35,7 +35,17 @@ Only the owner of the GitHub repository can do this.
 7. Check it once: the sidebar says **AI Router offline**, the first tab says **8 of 8** and
    **Accepted**, and the fourth tab shows **215,720 to 250,120 euros**.
 
-## The four steps (what the video says)
+## What the video says
+
+**The story first, before any screen of the app.** Thomas is head of customs at Bergmann
+Outdoor, a garden and camping importer in Hamburg (both invented). Bergmann buys from factories
+in China. Dumping is selling abroad for less than at home; when it harms producers in the EU,
+the EU adds an extra duty, a charge the importer pays at customs. Each producer gets its own
+rate, written in a long legal act. So when a new act comes out, Thomas has two questions: does
+it cover what we import, and what would it cost? The desk answers in four steps, one tab each.
+
+**Then the four steps:**
+
 
 1. **Read the act.** A real EU act: Regulation (EU) 2026/2393. Python reads its duty table. An
    AI model reads the act again, through the AI Router, and must quote it. **8 of 8** duty rows
