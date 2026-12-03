@@ -1,0 +1,59 @@
+# Card: A-03, the model reading
+
+One page on the model piece of lane A, as `docs/10_EVALUATION.md` asks ("After the exam",
+Cards). The number at the bottom stays empty until the sealed exam has run.
+
+## What it is
+
+| | |
+|---|---|
+| What it does | Reads one act and gives its fields: the duty table, product, CN codes, origins, the kind of duty, when the act applies, the older act it follows. Every value comes with a quote and the id of the paragraph it is from. |
+| Model | `glm-5.3`, through the team's AI Router. An answer from any other model counts as a technical failure, so a run uses one model (AI rule 6). |
+| Settings | temperature 0, at most 16 000 output tokens, 600 s per call, at most 6 requests per act. Prompt version `v2-0d425a75`. |
+| How it answers | A fixed answer shape (`Reading` in `extract.py`). The model checks its quotes once with the tool `check_quotes` before it answers. |
+| Training data | None of ours. The model is used as it is, with written instructions (`INSTRUCTIONS` in `extract.py`). Nothing is fine-tuned. |
+| Tuned on | The practice set only. |
+| Tested on | The sealed exam: 25 acts from 15 cases, labelled blind, run once on Fri 11 Dec. |
+
+## Where it sits
+
+The model is the second reader. Python reads the duty table first (`parse_tables.py`). Python
+then checks every quote of the model: is it in its paragraph, and is the value inside it
+(`verify.py`). A table counts as accepted only when parser and model agree on every row and
+every quote is found (`combine.py`). Anything else goes to a person, with the reason.
+
+No number the user sees comes from the model's free text (AI rule 1).
+
+## Measured so far
+
+- [MEASURED 2026-12-03] Smoke test on the 4 sample acts: 4 of 4 duty tables read exactly like
+  the parser, 35 of 35 quotes found in the act. The same prompt on Groq's `gpt-oss-120b`: 3 of 4.
+- [MEASURED 2026-12-03] A second, fresh read of 2026/2393 gave the same 8 rows, CN codes and
+  start of application as the recorded one. One act: this says nothing about the others.
+- [MEASURED 2026-12-03] That read took 101 s.
+
+Four acts are a smoke test, not a result.
+
+## Known limits
+
+- **No country per duty row.** In an act with several origins the model's rows cannot be
+  matched to the parser's, so the table goes to a person.
+- **One provider.** When the AI Router fails, the act counts as a technical failure, never as
+  a pass. The exam allows one more run after a technical failure, with the same setup.
+- **Slow.** About a minute or two per act.
+- **Small evidence so far.** See above.
+
+## Intended use
+
+- A second reader next to the parser, so that a slip of either one is caught.
+- Not for deciding a duty on its own, and not for any number shown without its checked quote.
+
+## The number
+
+Filled in after the sealed exam, from the results table (`docs/10_EVALUATION.md`):
+
+```
+Model only: .. of .. company tables fully correct, 95 % interval .. to .. %.
+Combined:   .. of .. among accepted acts, coverage .. %.
+Quote gate: .. %. Technical failures: .. .
+```
