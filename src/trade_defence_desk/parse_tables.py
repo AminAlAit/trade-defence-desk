@@ -5,6 +5,9 @@ One DutyRow per TARIC additional code. A "See Annex" row becomes one row per com
 that annex. A grouped cell gives one row with several names. Tables in the reasons are
 never read, so the 57,5 underselling margin in 2026/2393 can't leak in.
 
+An act with several origins gives each row its country: from a "Country" column, or from
+the line above each country's table. An act with one origin leaves it empty.
+
 Anything it doesn't recognise raises ValueError, so the act goes to a person. It never
 guesses a row. An act without duty rows (a registration) gives an empty list.
 """
@@ -17,9 +20,11 @@ from lxml import etree  # ty: ignore[missing-module-member]
 
 from trade_defence_desk.contracts.lane_a import DutyRow
 from trade_defence_desk.contracts.lane_b import RateCategory
+from trade_defence_desk.countries import codes_in, country_code
 from trade_defence_desk.normalise import X, annex_parts, numbered, text_of, to_decimal
 
 CODE_HEADER = "taric additional code"
+PARAGRAPH = re.compile(r"\d{3}\.\d{3}|art_\d+")
 CODE = re.compile(r"[A-Z0-9]{4}")
 SEE_ANNEX = re.compile(r"see annex(?: ([IVX]+|\d+))?", re.IGNORECASE)
 RATE = re.compile(r"(\d+(?:,\d+)?) ?%?")
@@ -41,6 +46,33 @@ def _cells(row: etree._Element) -> list[etree._Element]:
     return row.findall(f"{X}td")
 
 
+def _grid(rows: list[etree._Element]) -> list[list[etree._Element]]:
+    """
+    The cells of each row. A cell that spans rows, like a country, counts in each of them.
+    """
+    spans: dict[int, list] = {}  # column: [cell, rows still to cover]
+    grid = []
+    for row in rows:
+        own, cells, col = iter(_cells(row)), [], 0
+        while True:
+            if col in spans:
+                cell, left = spans[col]
+                if left == 1:
+                    del spans[col]
+                else:
+                    spans[col][1] -= 1
+            else:
+                cell = next(own, None)
+                if cell is None:
+                    break
+                if int(cell.get("rowspan") or 1) > 1:
+                    spans[col] = [cell, int(cell.get("rowspan")) - 1]
+            cells.append(cell)
+            col += 1
+        grid.append(cells)
+    return grid
+
+
 def _column(header: list[str], *words: str) -> int:
     for i, cell in enumerate(header):
         if all(w in cell.lower() for w in words):
@@ -59,6 +91,32 @@ def _rate_column(header: list[str]) -> int:
         if found:
             raise ValueError(f"{len(found)} columns with {word!r} in header {header}")
     raise ValueError(f"no rate column in header {header}")
+
+
+def _country_column(header: list[str]) -> int | None:
+    found = [i for i, cell in enumerate(header) if cell.lower().startswith("country")]
+    if len(found) > 1:
+        raise ValueError(f"{len(found)} country columns in header {header}")
+    return found[0] if found else None
+
+
+def _lead_in_country(table: etree._Element) -> str | None:
+    """
+    The country named in the text just above the table, as in "(a) China:". Nearest text
+    first, up to the table before it. None when that text names no country, or several.
+    """
+    text, node = "", table
+    while node is not None and not PARAGRAPH.fullmatch(node.get("id") or ""):
+        for before in node.itersiblings(preceding=True):
+            if not isinstance(before.tag, str):
+                continue
+            if any(_is_duty_table(t) for t in before.iter(f"{X}table")):
+                return None
+            text = f"{text_of(before)} {text}"
+            if codes := codes_in(text):
+                return codes.pop() if len(codes) == 1 else None
+        node = node.getparent()
+    return None
 
 
 def _names(cell: etree._Element) -> list[str]:
@@ -114,9 +172,12 @@ def rate_fields(rate_text: str) -> dict:
     return {"rate_text": rate_text, "formula_text": rate_text, "needs_review": True}
 
 
-def _annex_rows(root: etree._Element, which: str | None, rate_text: str) -> list[DutyRow]:
+def _annex_rows(
+    root: etree._Element, which: str | None, rate_text: str, country: str | None
+) -> list[DutyRow]:
     """
-    The companies listed in the annex a "See Annex" row points at, all at that row's rate.
+    The companies listed in the annex a "See Annex" row points at, all at that row's rate
+    and country.
     """
     annexes = numbered(root, "anx")
     if which:
@@ -148,6 +209,7 @@ def _annex_rows(root: etree._Element, which: str | None, rate_text: str) -> list
         out.append(
             DutyRow(
                 taric_additional_code=code,
+                origin_country=country,
                 category="cooperating_not_sampled",
                 names=[text_of(cells[name_col])],
                 section_id=f"anx_{n}.{p}",
@@ -161,35 +223,46 @@ def _annex_rows(root: etree._Element, which: str | None, rate_text: str) -> list
 
 def _table_rows(root: etree._Element, table: etree._Element) -> list[DutyRow]:
     section_id = _article_paragraph_id(table)
-    rows = _rows(table)
-    header = [text_of(c) for c in _cells(rows[0])]
+    grid = _grid(_rows(table))
+    header = [text_of(c) for c in grid[0]]
     code_col = _column(header, "taric")
     rate_col = _rate_column(header)
+    country_col = _country_column(header)
+    labels = [i for i in range(len(header)) if i not in (code_col, rate_col, country_col)]
+    if not labels:
+        raise ValueError(f"{section_id}: no company column in header {header}")
+    label_col, lead_in = labels[0], _lead_in_country(table)
     out: list[DutyRow] = []
-    for row in rows[1:]:
-        cells = _cells(row)
+    for cells in grid[1:]:
         if len(cells) != len(header):
             raise ValueError(
                 f"{section_id}: a row with {len(cells)} cells, header has {len(header)}"
             )
         label, rate_text, code = (
-            text_of(cells[0]),
+            text_of(cells[label_col]),
             text_of(cells[rate_col]),
             text_of(cells[code_col]),
         )
+        country = lead_in
+        if country_col is not None:
+            name = text_of(cells[country_col])
+            if (country := country_code(name)) is None:
+                raise ValueError(f"{section_id}: not a country we know: {name!r}")
         see_annex = SEE_ANNEX.fullmatch(code)
         category = _category(label, bool(see_annex))
         if see_annex:
             number = RATE.fullmatch(rate_text)
-            out += _annex_rows(root, see_annex.group(1), number.group(1) if number else rate_text)
+            rate = number.group(1) if number else rate_text
+            out += _annex_rows(root, see_annex.group(1), rate, country)
             continue
         if not CODE.fullmatch(code):
             raise ValueError(f"{section_id}: not a TARIC additional code: {code!r}")
         out.append(
             DutyRow(
                 taric_additional_code=code,
+                origin_country=country,
                 category=category,
-                names=[] if category == "residual" else _names(cells[0]),
+                names=[] if category == "residual" else _names(cells[label_col]),
                 section_id=section_id,
                 **rate_fields(rate_text),
             )
@@ -237,6 +310,12 @@ def parse_duty_rows(raw: bytes) -> list[DutyRow]:
             rows += _table_rows(root, table)
     if not rows:
         rows = _country_wide(operative)
+
+    countries = {row.origin_country for row in rows}
+    if len(countries - {None}) > 1 and None in countries:
+        raise ValueError("an act with several origins, and some rows have no country")
+    if len(countries - {None}) == 1:  # one origin: the act says it once, for all rows
+        rows = [row.model_copy(update={"origin_country": None}) for row in rows]
 
     text = text_of(operative)
     if not rows and (CODE_HEADER in text.lower() or NAMES_A_RATE.search(text)):
