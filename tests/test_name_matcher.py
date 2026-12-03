@@ -20,6 +20,7 @@ from trade_defence_desk.name_matcher import (
     choose_cutoffs,
     compact,
     distinctive,
+    match_supplier,
     related_hint,
     signals,
     split_of,
@@ -205,3 +206,35 @@ def test_split_is_fixed_by_group():
     assert split_of("NK-abc") == split_of("NK-abc")
     shares = [split_of(f"id-{i}") for i in range(2000)]
     assert 0.15 < shares.count("validation") / len(shares) < 0.25
+
+
+# ------------------------------------------------------------------ one call for the app
+
+ACT_2393 = [UNIBON_ACT, "Hebei Saikefu Nonwovens Co., Ltd.", "Hubei Bushi Nonwovens Co., Ltd."]
+BASELINE = Matcher("baseline-rapidfuzz-v1", Cutoffs(safe=0.97, low=0.75))
+
+
+def test_match_supplier_accepts_a_close_spelling():
+    got = match_supplier("Hebei Saikefu Nonwoven Co Ltd", ACT_2393, BASELINE)
+    assert got.company == "Hebei Saikefu Nonwovens Co., Ltd."
+    assert got.decision == "accepted"
+
+
+def test_match_supplier_sends_a_middle_score_to_a_person_with_a_suggestion():
+    m = Matcher("baseline-rapidfuzz-v1", Cutoffs(safe=0.99, low=0.5))
+    got = match_supplier("Hebei Saikefu Nonwoven Co Ltd", ACT_2393, m)
+    assert got.decision == "to a person"
+    assert got.company == "Hebei Saikefu Nonwovens Co., Ltd."
+
+
+def test_match_supplier_no_match_names_no_company_but_a_related_one():
+    got = match_supplier(
+        "Hubei Unibon Packaging Co Ltd", [UNIBON_ACT], Matcher("b", Cutoffs(1.0, 0.99))
+    )
+    assert got.company is None
+    assert got.decision == "no match"
+    assert got.related == UNIBON_ACT
+
+
+def test_match_supplier_with_an_empty_act():
+    assert match_supplier("Anything Co", [], BASELINE) == (None, "no match", 0.0, "no_match", None)

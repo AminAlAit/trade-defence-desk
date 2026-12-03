@@ -48,8 +48,9 @@ import random
 import urllib.request
 from collections.abc import Iterator
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, NamedTuple
 
 import numpy as np
 from rapidfuzz import fuzz
@@ -465,3 +466,58 @@ class Matcher:
         path = folder / "model.joblib"
         model = joblib.load(path) if path.exists() else None
         return cls(meta["version"], Cutoffs(meta["safe"], meta["low"]), model)
+
+
+# ------------------------------------------------------------------ one call for the app
+
+Decision = Literal["accepted", "to a person", "no match"]
+DECISION_OF_TIER: dict[str, Decision] = {
+    "identical": "accepted",
+    "very_likely": "accepted",
+    "uncertain": "to a person",
+    "no_match": "no match",
+}
+
+
+class SupplierMatch(NamedTuple):
+    """
+    The answer for one producer on an invoice.
+
+    company: the name as the act writes it. Set when accepted, and as a suggestion when the
+    match goes to a person. None for no match.
+    related: for no match only, a name in the act that looks related (example 04, pair 7),
+    so a person can check it.
+    """
+
+    company: str | None
+    decision: Decision
+    score: float
+    tier: str
+    related: str | None = None
+
+
+@cache
+def _saved_matcher() -> Matcher:
+    return Matcher.load(MODEL_DIR)
+
+
+def match_supplier(
+    producer_name: str, act_names: list[str], matcher: Matcher | None = None
+) -> SupplierMatch:
+    """
+    Match the producer named on the invoice against the company names of one act.
+
+    Pass the producer, not the trader who sold the goods: the rate follows the producer
+    named on the invoice. Without a matcher, the trained one in models/name_matcher is
+    loaded once.
+    """
+    m = matcher or _saved_matcher()
+    if not act_names:
+        return SupplierMatch(None, "no match", 0.0, "no_match")
+    scored = [(m.score(producer_name, n), n) for n in act_names]
+    score, name = max(scored)
+    tier = tier_of(producer_name, name, score, m.cutoffs)
+    decision = DECISION_OF_TIER[tier]
+    if decision == "no match":
+        return SupplierMatch(None, decision, score, tier, related_hint(producer_name, act_names))
+    return SupplierMatch(name, decision, score, tier)
