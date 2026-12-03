@@ -54,11 +54,23 @@ def main(argv: list[str] | None = None) -> int:
     eval_exam.add_argument(
         "--dry-run", action="store_true", help="the practice set, before the tag"
     )
+    eval_planted = eval_commands.add_parser("planted", help="count the planted errors caught")
+    eval_planted.add_argument(
+        "folder", nargs="?", type=Path, default=Path("data/evaluation/planted"), help="plant files"
+    )
+    eval_planted.add_argument(
+        "--show", metavar="CELEX", help="list an answer's fields to plant into"
+    )
+    eval_planted.add_argument("--check", action="store_true", help="check the plant files only")
 
     args = parser.parse_args(argv)
     if args.group == "eval":
-        from trade_defence_desk import evaluate
+        from trade_defence_desk import evaluate, planted
 
+        if args.command == "planted":
+            if args.show:
+                return planted.show(args.show)
+            return planted.run(args.folder, args.check)
         if args.command == "exam":
             return evaluate.exam(args.acts, args.labels, args.after_failure, args.dry_run)
         return evaluate.practice(args.labels or evaluate.LABELS, args.offline)
