@@ -112,7 +112,7 @@ def draft(celex: str, labeller: str) -> tuple[dict, str | None]:
     """
     raw = open_act(celex)
     sections = normalise(raw, celex)
-    title = next(s.text for s in sections if s.kind == "title")
+    title = next((s.text for s in sections if s.kind == "title"), "")
     article_1 = next((s.text for s in sections if s.section_id == "art_1.1"), "")
     rows, problem = _company_rows(raw)
     try:
