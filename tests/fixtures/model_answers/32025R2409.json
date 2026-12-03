@@ -1,0 +1,50 @@
+{
+  "celex": "32025R2409",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "v2-0d425a75",
+  "reading": {
+    "stage": null,
+    "origins": [
+      {
+        "value": "People’s Republic of China",
+        "quote": "People’s Republic of China",
+        "section_id": "art_1.1"
+      }
+    ],
+    "product_text": {
+      "value": "non-woven needle-punched sheets of polyester filaments",
+      "quote": "non-woven needle-punched sheets of polyester filaments",
+      "section_id": "art_1.1"
+    },
+    "cn_codes": [
+      {
+        "value": "ex 5603 13 90",
+        "quote": "ex 5603 13 90",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "5603 14 20",
+        "quote": "5603 14 20",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "ex 5603 14 80",
+        "quote": "ex 5603 14 80",
+        "section_id": "art_1.1"
+      }
+    ],
+    "applies_from_rule": {
+      "value": "the day following that of its publication",
+      "quote": "the day following that of its publication",
+      "section_id": "art_2.1"
+    },
+    "previous_act": null,
+    "duty_rows": [],
+    "conditions": null
+  },
+  "tokens_in": 6147,
+  "tokens_out": 796,
+  "requests": 3,
+  "latency_ms": 17570
+}

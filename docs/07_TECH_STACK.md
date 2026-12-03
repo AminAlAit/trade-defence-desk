@@ -89,14 +89,23 @@ Run heavy jobs on a small sample first, one at a time. A heavy job can freeze a 
 - **The part we send is small.** The articles and annex of an act are about 300 to 1,050
   tokens. A whole act is 15,000 to 45,000 `[MEASURED 2026-11-24, counted as characters
   divided by 4]`. One call with its answer used about 1,500 to 2,200 tokens.
-- **So the free tier carries development.** At about 2,000 tokens a call, Groq's free tier
-  allows about 4 acts a minute and about 1,000 calls a day `[MEASURED 2026-11-24]`. 40
-  practice acts times 10 prompt versions is 400 calls, spread over days.
+- **So the free tier carries development, but slowly.** At about 2,000 tokens a call, Groq's
+  free tier allows about 4 acts a minute and about 1,000 calls a day `[MEASURED 2026-11-24]`.
+  It also allows only 200,000 tokens a day per account `[MEASURED 2026-12-01, Groq's
+  rate-limit message]`, and that is the limit that binds.
+- **One act costs more than one call.** The desk's prompt asks for the answer's full shape
+  and lets the model check its quotes with a tool, so one act takes 2 to 4 calls and about
+  7,000 to 11,500 tokens `[MEASURED 2026-12-01, the four sample acts]`. One key therefore
+  reads about 20 acts a day. 40 practice acts times a few prompt versions takes days, so
+  each person reads their own share with their own key, and the cache means no act is
+  paid for twice.
 - **The whole act does not fit.** A whole act is above Groq's free limit of 8,000 tokens a
   minute. The experiment in A-13 (whole act against the operative part) therefore needs
   a small paid budget, or must use the 40,000-token minute on Mistral for the shorter acts.
 - **Each person uses their own free key** during development. The exam runs once on one
-  team key (D-25).
+  team key (D-25). Its 25 acts do not fit in one free key's day. The team decides by
+  Thu 10 Dec between a paid key (a few cents for the whole exam `[EST]`) and a run over two
+  days, where the second run reuses the first run's cached answers.
 
 ## What you may honestly put on a CV at the end
 
