@@ -10,4 +10,5 @@ data/sample_acts/*.xhtml
 mlruns/
 mlflow.db
 mlartifacts/
-models/
+models/*
+!models/name_matcher/

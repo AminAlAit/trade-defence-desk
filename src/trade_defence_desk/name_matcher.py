@@ -456,7 +456,7 @@ class Matcher:
         }
         (folder / "meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
         if self.model is not None:
-            joblib.dump(self.model, folder / "model.joblib")
+            joblib.dump(self.model, folder / "model.joblib", compress=3)  # small enough for git
 
     @classmethod
     def load(cls, folder: Path = MODEL_DIR) -> Matcher:
