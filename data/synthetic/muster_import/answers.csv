@@ -1,0 +1,26 @@
+line_id,kind,celex,act_name,under_act,note
+L01,hit,32026R2393,"Jiangyin Huasicheng Nonwoven Co., Ltd.",yes,the name as the act writes it
+L02,unrelated,,,no,invented goods
+L03,dispatched_elsewhere,32026R1063,"Hebei Saikefu Nonwovens Co., Ltd.",yes,"origin decides, not the country of dispatch"
+L04,unrelated,,,no,invented goods
+L05,unrelated,,,no,invented goods
+L06,unrelated,,,no,invented goods
+L07,unrelated,,,no,invented goods
+L08,unrelated,,,no,invented goods
+L09,unrelated,,,no,invented goods
+L10,trader,32025R0074,Meihua International Trading (Hong Kong) Limited,yes,supplier is a trader [INVENTED]; producer on the invoice is real
+L11,hit_spelling,32025R1737,"CJ (Shenyang) Biotechnology Co., Ltd.",yes,"same legal entity, invoice spelling [INVENTED]"
+L12,unrelated,,,no,invented goods
+L13,other_origin,32026R2088,,no,no matching measure found in the acts we read for this origin [INVENTED maker]
+L14,unrelated,,,no,invented goods
+L15,unrelated,,,no,invented goods
+L16,unrelated,,,no,invented goods
+L17,ex_code_no_taric,32026R0428,"Zhengxing Wheel Group Co., Ltd",unsure,an ex code with no TARIC code on file: a person must look
+L18,unrelated,,,no,invented goods
+L19,trader,32025R1342,Hunchun Xingjia Wooden Flooring Inc,yes,supplier is a trader [INVENTED]; producer on the invoice is real
+L20,unrelated,,,no,invented goods
+L21,other_origin,32026R0099,,no,no matching measure found in the acts we read for this origin [INVENTED maker]
+L22,ex_code_no_taric,32025R0796,"Shandong Chufeng Heavy Industry Machinery Co., Ltd.",unsure,an ex code with no TARIC code on file: a person must look
+L23,hit,32025R1723,"Anshan N&M Foods Co., Ltd.",yes,the name as the act writes it
+L24,hit_spelling,32025R0261,"Xiamen Zhuoyue Biomass Energy Co., Ltd",yes,"same legal entity, invoice spelling [INVENTED]"
+L25,lookalike,32025R0081,"Handan Jintai Packing Material Co., Ltd.",yes,a made sister company [INVENTED]: not the company's rate
