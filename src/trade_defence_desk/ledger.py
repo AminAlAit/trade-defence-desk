@@ -158,6 +158,7 @@ class Card:
     aliases: list[CompanyAlias] = field(default_factory=list)
     products: list[MeasureProduct] = field(default_factory=list)
     events: list[MeasureEvent] = field(default_factory=list)
+    title: str = ""  # the title of the act that set this measure, for linking notices (B-13)
 
 
 # ------------------------------------------------------------------ reading the payload
@@ -249,7 +250,7 @@ def build_card(act: Act, payload: dict[str, Any], measure_id: str, checks: Check
         status="registered_only" if stage == "registration" else "in_force",
         needs_review=needs_review,
     )
-    card = Card(measure=measure)
+    card = Card(measure=measure, title=act.title)
 
     unchecked_code = False
     for i, written in enumerate(payload.get("cn_codes") or []):
