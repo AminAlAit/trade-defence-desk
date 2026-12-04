@@ -40,23 +40,41 @@ Dates
   worked out when you ask, never stored.
 - `valid_to`, when stated, is the last day the measure is in force.
 
-Not here yet: notices (B-13), later events such as amendments and suspensions (B-07),
-and writing to the database.
+Later events (B-07)
+-------------------
+`add_event` records what a later act or notice does to a measure (`MeasureEvent`):
+
+| event | what the ledger does |
+|---|---|
+| repealed | the measure ends the day before the repeal applies: a stated date (rule 1) |
+| review_started | `under_review`; the measure stays in force while the review runs (rule 3) |
+| amended, corrected, suspended, undertaking, extended | for a person (rule 5) |
+| any event | `has_open_event` (rule 4) |
+
+`status_on(measure_id, day)` gives the state on any day, from the stage and the events
+dated on or before it.
+
+Not here yet: linking notices to measures by product and country (B-13), and writing to
+the database.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Literal
 
 from trade_defence_desk.contracts.lane_b import (
+    EVENTS_FOR_A_PERSON,
     Act,
     CompanyAlias,
+    EventType,
     Measure,
+    MeasureEvent,
     MeasureProduct,
     MeasureRate,
+    MeasureStatus,
     Stage,
     ValidToBasis,
 )
@@ -80,6 +98,36 @@ VALID_TO_BASIS: dict[Stage, ValidToBasis] = {
 # The price base, in the words of the acts we read. [LAW 2026/2393, Article 1(2)]:
 # "the net, free-at-Union-frontier price, before duty". Used when the payload names none.
 DEFAULT_BASIS = "net, free-at-Union-frontier price, before duty"
+
+# The act types (from triage) that change an existing measure, and the event they record.
+EVENT_OF_TYPE: dict[str, EventType] = {
+    "amendment": "amended",
+    "correction": "corrected",
+    "undertaking": "undertaking_accepted",
+    "repeal": "repealed",
+    "extension": "extended",
+    "expiry_review": "review_started",
+    "interim_review": "review_started",
+    "impending_expiry": "expiry_notice",
+}
+
+# Events that always go to a person: the contract's list, plus an extension, which changes
+# the origin test (rule 6).
+FOR_A_PERSON: set[str] = set(EVENTS_FOR_A_PERSON) | {"extended"}
+
+# "amending Implementing Regulation (EU) 2023/1776": the act a later act changes.
+_TARGET = re.compile(
+    r"\b(?:amending|correcting|repealing|suspending|extending)\b[^()]{0,40}?"
+    r"Regulation \(EU\) (\d{4}/\d{1,4})",
+    re.IGNORECASE,
+)
+
+
+def target_of(title: str) -> str | None:
+    """The CELEX of the act that a title says it changes. None if the title names none."""
+    match = _TARGET.search(title)
+    return celex_of(match.group(1)) if match else None
+
 
 # The verifier's green statuses (lane A, contracts/lane_a.py GREEN).
 GREEN = frozenset({"quote_found", "checked_by_program"})
@@ -109,6 +157,7 @@ class Card:
     rates: list[MeasureRate] = field(default_factory=list)
     aliases: list[CompanyAlias] = field(default_factory=list)
     products: list[MeasureProduct] = field(default_factory=list)
+    events: list[MeasureEvent] = field(default_factory=list)
 
 
 # ------------------------------------------------------------------ reading the payload
@@ -343,3 +392,83 @@ class Ledger:
     def applying_on(self, day: date) -> list[Measure]:
         """Every measure that applies on that day, one per chain."""
         return [c.measure for mid, c in sorted(self.cards.items()) if self.applies_on(mid, day)]
+
+    # -------------------------------------------------------------- later events (B-07)
+
+    def add_event(
+        self,
+        celex: str,
+        event_type: EventType,
+        target_celex: str,
+        effective_date: date | None,
+        quote: str,
+    ) -> MeasureEvent:
+        """Record what a later act or notice does to the measure set by `target_celex`.
+
+        Raises LedgerError when that measure is not in the ledger (for example an act older
+        than our 24 months): the caller then sends the act to a person.
+        """
+        measure_id = self._by_celex.get(target_celex)
+        if measure_id is None:
+            raise LedgerError(f"{celex}: no measure from {target_celex} in the ledger")
+        card = self.cards[measure_id]
+        if any(e.celex == celex and e.event_type == event_type for e in card.events):
+            raise LedgerError(f"{celex} is recorded on {measure_id} already")
+
+        for_a_person = event_type in FOR_A_PERSON or effective_date is None
+        event = MeasureEvent(
+            measure_id=measure_id,
+            celex=celex,
+            event_type=event_type,
+            effective_date=effective_date,
+            quote=quote,
+            needs_review=for_a_person,
+        )
+        card.events.append(event)
+
+        update: dict[str, Any] = {"has_open_event": True}  # rule 4
+        if for_a_person:
+            update["needs_review"] = True  # rule 5: shown, not applied
+        if event_type == "repealed" and effective_date is not None:
+            # A stated date: the repeal applies from it, so the day before is the last day.
+            update["valid_to"] = effective_date - timedelta(days=1)
+            update["valid_to_basis"] = "stated"
+            update["status"] = "repealed"
+        elif event_type == "review_started" and card.measure.status == "in_force":
+            update["status"] = "under_review"  # rule 3: still in force while it runs
+        elif event_type == "suspended":
+            update["status"] = "suspended"
+        elif event_type == "reinstated" and card.measure.status == "suspended":
+            update["status"] = "in_force"
+        card.measure = card.measure.model_copy(update=update)
+        return event
+
+    def events_of(self, measure_id: str) -> list[MeasureEvent]:
+        """Every event of the whole chain, by date (undated last)."""
+        events = [e for m in self.history(measure_id) for e in self.cards[m.measure_id].events]
+        return sorted(events, key=lambda e: (e.effective_date or date.max, e.celex))
+
+    def status_on(self, measure_id: str, day: date) -> MeasureStatus | None:
+        """The state of this chain on that day. None if no stage applies yet.
+
+        Worked out from the stage that applies and the events dated on or before that day,
+        so the answer is right on every date, not only today.
+        """
+        for m in self.history(measure_id):
+            if m.valid_from is not None and day >= m.valid_from and m.status == "repealed":
+                if m.valid_to is not None and day > m.valid_to:
+                    return "repealed"
+        stage = self.stage_on(measure_id, day)
+        if stage is None:
+            return None
+        status: MeasureStatus = "registered_only" if stage.stage == "registration" else "in_force"
+        for e in self.cards[stage.measure_id].events:
+            if e.effective_date is None or e.effective_date > day:
+                continue
+            if e.event_type == "review_started" and status == "in_force":
+                status = "under_review"
+            elif e.event_type == "suspended":
+                status = "suspended"
+            elif e.event_type == "reinstated" and status == "suspended":
+                status = "in_force"
+        return status
