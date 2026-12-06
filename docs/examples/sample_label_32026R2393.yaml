@@ -1,6 +1,6 @@
-# A sketch of a hand-written answer file ("label") for one act.
-# The values are read from Regulation (EU) 2026/2393. The field names are a proposal:
-# the real format is fixed in issues X-04 and X-05.
+# A hand-written answer file ("label") for one act, read from Regulation (EU) 2026/2393.
+# A real label file is named <celex>.<labeller>.yaml; `tdd labels check` checks its shape
+# (src/trade_defence_desk/labels.py).
 # Rule for labellers: copy numbers exactly as the act writes them, comma included.
 
 celex: 32026R2393
@@ -69,6 +69,6 @@ conditions:
   registration_act: "2025/2409"
   new_exporter_clause: true      # Article 3
 
-labelled_by: lane-b-owner
+labelled_by: lane_b
 labelled_from: act text only
 minutes_spent: 35                # invented
