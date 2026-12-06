@@ -36,6 +36,19 @@ Only the owner of the GitHub repository can do this.
    **Accepted**, the third tab reads **30** purchase lines, and the fourth tab shows
    **215,720 to 250,120 euros**.
 
+### After every deploy
+
+Streamlit Cloud does not always pick up a push. In **Manage app**, click **Reboot**, wait about
+two minutes, then run the check from the repository root:
+
+```
+uv run --with playwright python scripts/check_online.py
+```
+
+It opens the page (and wakes it if it sleeps), then checks the first tab's numbers, that the
+sidebar names who made each step, that no part failed to load, and the euro range. It prints
+one line per check and ends with **all checks passed**, or exits with an error.
+
 ## What the video says
 
 The video was recorded on 3 Dec, with the made-up importer's first 9 purchase lines and simple
