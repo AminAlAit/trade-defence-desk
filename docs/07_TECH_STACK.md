@@ -23,7 +23,7 @@ Fewer tools, each one used for real. Most come from the bootcamp.
 | Screens | the prototype's HTML and JS | the design is already tested; React only if its cost is named | C |
 | Containers | Docker, Docker Compose | one command starts everything | A |
 | Automatic checks | GitHub Actions | every pull request is checked the same way | A |
-| Online hosting | Render | one web service and one database | A |
+| Online hosting | Streamlit Community Cloud | the demo page, free, checked after every deploy (D-26) | A |
 
 ## Tools from the course we left out, and why
 
@@ -36,7 +36,7 @@ Fewer tools, each one used for real. Most come from the bootcamp.
 | Prometheus, Grafana, Evidently | Could | traces and one cost report are enough at about two acts a week |
 | LangChain, LangGraph | not used | PydanticAI covers typed extraction and tools |
 | Qdrant and RAG | Could | finding an older measure is a database lookup, not retrieval |
-| Kubernetes | Could | Docker Compose plus Render is what every lane can run |
+| Kubernetes | Could | Docker Compose plus Streamlit Community Cloud is what every lane can run |
 | Fine-tuning | not used | too few labelled acts for four weeks |
 
 A left-out tool may come back only if it replaces something. Never on top.
@@ -122,7 +122,7 @@ Run heavy jobs on a small sample first, one at a time. A heavy job can freeze a 
 | Entity matching model that beats a spelling baseline | both are reported on pairs labelled by someone else |
 | Model judge with "not sure" and guardrails | the scope judge has its own test set and the number guard passes |
 | Data pipeline, ledger with validity dates, scheduled job | the daily job works on the online desk |
-| FastAPI, Docker, CI/CD, Render, Langfuse | the online desk works on presentation day |
+| FastAPI, Docker, CI/CD, Streamlit Community Cloud, Langfuse | the online desk works on presentation day |
 
 Never claim: RAG, LangGraph, dbt, Prefect, DVC, fine-tuning or Kubernetes, unless the
 matching Could item really shipped. Never claim "checked against TARIC".

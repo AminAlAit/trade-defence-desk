@@ -17,7 +17,7 @@ A short log, so nobody has to argue the same point twice.
 | D-07 | One model provider and model for all reported numbers. | One declared setup makes the numbers comparable. | closed by D-24 |
 | D-08 | Evaluation: 24 months of acts, 40 practice acts, a sealed exam of 25 acts split by case and run once. Nobody grades their own homework. | 12 months hold too few acts with company tables. | proposed |
 | D-09 | One Postgres database for everything, including the model cache. | One path is simpler than three services. | proposed |
-| D-10 | Docker Compose and Render. The daily run is a scheduled GitHub Actions job. | Free hosting has no free background workers `[VERIFY]`. | proposed |
+| D-10 | Docker Compose and Render. The daily run is a scheduled GitHub Actions job. | Free hosting has no free background workers `[VERIFY]`. | Render part closed by D-26 |
 | D-11 | Screens: reuse the prototype's HTML and JS by default. React only if the owner of lane C names what it costs and what is dropped for it. | The prototype is the finished, tested design. | **open**, lane C decides |
 | D-12 | Real public acts, synthetic importers. No real customer data, ever. | Privacy, and nothing to leak. | proposed |
 | D-13 | The screens are in English. | The cohort and the coaches work in English. | proposed |
@@ -33,6 +33,7 @@ A short log, so nobody has to argue the same point twice.
 | D-23 | The replay runs at a pace we set for the presentation. Not "about a minute". | Decided 2026-11-23. | agreed |
 | D-24 | Closes D-07. Every reported number uses `openai/gpt-oss-120b` on Groq, reasoning effort "low", temperature 0, through PydanticAI. The second model for C-16 is `ministral-14b-latest` on Mistral. | On three real acts it got every company row and both grouped cells right, 19 of 20 quotes were found in the act, about 2 seconds per act `[MEASURED 2026-11-24]`. See [07_TECH_STACK.md](07_TECH_STACK.md). | agreed |
 | D-25 | Closes D-15. Free tiers during development, each person with their own key. The exam runs once on one team key. A small paid budget only for the whole-act runs of A-13. | The part we send is about 1,000 tokens per act, far below the free limits `[MEASURED 2026-11-24]`. | proposed |
+| D-26 | Closes the Render part of D-10. The online desk is the demo page on Streamlit Community Cloud, https://trade-defence-desk.streamlit.app. The API and Postgres run with Docker Compose. After every deploy, `scripts/check_online.py` checks the online page. | It has run online at no cost since 3 Dec and passes the check `[MEASURED 2026-12-06]`. Moving to Render before the freeze would cost about half a day and change nothing in the demo. Decided 2026-12-07. | proposed |
 
 "Proposed" rows were put to the team at the kickoff on Mon 23 Nov. Once the team has
 confirmed a row, change its status to "agreed" in a pull request.
