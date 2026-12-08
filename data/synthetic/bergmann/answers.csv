@@ -1,0 +1,31 @@
+line_id,kind,celex,act_name,under_act,note
+L01,example,,,,from docs/examples; the examples give the answer
+L02,example,,,,from docs/examples; the examples give the answer
+L03,example,,,,from docs/examples; the examples give the answer
+L04,example,,,,from docs/examples; the examples give the answer
+L05,example,,,,from docs/examples; the examples give the answer
+L06,example,,,,from docs/examples; the examples give the answer
+L07,example,,,,from docs/examples; the examples give the answer
+L08,example,,,,from docs/examples; the examples give the answer
+L09,example,,,,from docs/examples; the examples give the answer
+L10,unrelated,,,no,invented goods
+L11,unrelated,,,no,invented goods
+L12,trader,32025R1042,"Jiangsu Youfu Sheet Technology Co., Ltd.",yes,supplier is a trader [INVENTED]; producer on the invoice is real
+L13,unrelated,,,no,invented goods
+L14,hit_spelling,32025R2153,"Handan Yaofeng Fastener Manufacturing Co., Ltd.",yes,"same legal entity, invoice spelling [INVENTED]"
+L15,hit_spelling,32025R2287,"Hengli Petrochemical (Dalian) Chemical Co., Ltd.",yes,"same legal entity, invoice spelling [INVENTED]"
+L16,ex_code_no_taric,32025R0261,"Wenzhou Zhongke New Energy Technology Co., Ltd",unsure,an ex code with no TARIC code on file: a person must look
+L17,unrelated,,,no,invented goods
+L18,unrelated,,,no,invented goods
+L19,unrelated,,,no,invented goods
+L20,unrelated,,,no,invented goods
+L21,unrelated,,,no,invented goods
+L22,unrelated,,,no,invented goods
+L23,dispatched_elsewhere,32026R0114,"Henan Jinfeng New Material Technology Co., Ltd.",yes,"origin decides, not the country of dispatch"
+L24,ex_code_no_taric,32026R0319,"CJ (Shenyang) Biotechnology Co., Ltd.",unsure,an ex code with no TARIC code on file: a person must look
+L25,other_origin,32026R1063,,no,no matching measure found in the acts we read for this origin [INVENTED maker]
+L26,lookalike,32025R1506,"Cibao Modern Steel Sheet Jiangsu Co., Ltd.",yes,a made sister company [INVENTED]: not the company's rate
+L27,hit,32025R0045,"Zhejiang Dingli Machinery Co., Ltd.",yes,the name as the act writes it
+L28,other_origin,32026R1914,,no,no matching measure found in the acts we read for this origin [INVENTED maker]
+L29,unrelated,,,no,invented goods
+L30,hit,32025R1723,"Sunny Food Industry Co., Ltd, Ganzhou City, China",yes,the name as the act writes it
