@@ -1,0 +1,31 @@
+line_id,description,cn_code,taric_code,supplier_name,supplier_country,producer_name,origin,country_of_dispatch,invoice_declaration_present,annual_customs_value_eur,in_transit_value_eur,incoterm,quantity,quantity_unit,net_weight_kg
+L01,"Root-barrier fleece, polyester, 180 g/m2, 1.2 mm thick, with binder",56031480,5603148070,"Hubei Unibon Non-Woven Co., Ltd.",CN,"Hubei Unibon Non-Woven Co., Ltd.",CN,CN,yes,400000,36000,FOB,,,
+L02,"Root-barrier fleece, polyester, 180 g/m2, 1.2 mm thick, with binder",56031480,5603148070,"Ningbo Seaway Trading Co., Ltd.",CN,Hebei Saikefu Nonwoven Co Ltd,CN,CN,no,120000,0,FOB,,,
+L03,"Pond underlay fleece, polyester, 300 g/m2, 3 mm thick",56031480,,"Shandong Luye Geotextile Co., Ltd.",CN,"Shandong Luye Geotextile Co., Ltd.",CN,CN,no,85000,0,FOB,,,
+L04,"Frost-protection fleece, 30 g/m2",56031290,,"Shandong Luye Geotextile Co., Ltd.",CN,"Shandong Luye Geotextile Co., Ltd.",CN,CN,no,20000,0,FOB,,,
+L05,Plywood for garden benches,,,Curitiba Compensados Ltda,BR,Curitiba Compensados Ltda,BR,BR,no,150000,0,FOB,,,
+L06,E-bike motors,,,Suzhou Hengli Drive Co Ltd,CN,Suzhou Hengli Drive Co Ltd,CN,CN,no,300000,0,FOB,,,
+L07,"Glow-in-the-dark tent pegs, steel",,,Binh Phat Metal JSC,VN,Binh Phat Metal JSC,VN,VN,no,60000,0,FOB,,,
+L08,Solar garden gnomes,,,Lucky Gnome Garden Co Ltd,CN,Lucky Gnome Garden Co Ltd,CN,CN,no,45000,0,FOB,,,
+L09,"Geotextile fleece roll, polyester, 200 g/m2",56031480,,"Shandong Luye Geotextile Co., Ltd.",CN,"Shandong Luye Geotextile Co., Ltd.",CN,CN,no,30000,0,FOB,,,
+L10,"Hand trowels, wooden handle",,,Toolwright Hardware Co Ltd,TW,Toolwright Hardware Co Ltd,TW,TW,no,101000,0,CIF,11222,kg,11222
+L11,Terracotta flower pots,,,Alfareria Sol Naciente SL,ES,Alfareria Sol Naciente SL,ES,ES,no,30000,1500,CIF,3333,kg,3333
+L12,Tin mill flat-rolled products,72109040,,Bluewater Import Services Ltd,HK,"Jiangsu Youfu Sheet Technology Co., Ltd.",CN,CN,yes,27000,4000,FOB,3000,kg,3000
+L13,Terracotta flower pots,,,Alfareria Sol Naciente SL,ES,Alfareria Sol Naciente SL,ES,ES,no,12000,600,FOB,3429,kg,3429
+L14,Screws and bolts,73181548,,Handan Yaofeng Fastener Manufacturing Company Limited,CN,Handan Yaofeng Fastener Manufacturing Company Limited,CN,CN,yes,33000,1600,EXW,5500,kg,5500
+L15,Adipic acid,29171200,2917120010,"HENGLI PETROCHEMICAL (DALIAN) CHEMICAL CO., LTD.",CN,"HENGLI PETROCHEMICAL (DALIAN) CHEMICAL CO., LTD.",CN,CN,yes,39000,0,FOB,11143,kg,11143
+L16,Fatty-acid mono-alkyl esters and/or paraffinic gasoils obtained from synthesis and/or hydro-treatment,15162098,,"Wenzhou Zhongke New Energy Technology Co., Ltd",CN,"Wenzhou Zhongke New Energy Technology Co., Ltd",CN,CN,no,55000,0,FOB,9167,kg,9167
+L17,LED string lights for patios,,,Brightway Lighting Co Ltd,CN,Brightway Lighting Co Ltd,CN,CN,no,169000,0,EXW,18778,kg,18778
+L18,"Bird feeders, bamboo",,,Bamboo Hollow Trading JSC,VN,Bamboo Hollow Trading JSC,VN,VN,no,7000,0,EXW,2000,kg,2000
+L19,"Watering cans, galvanised, 10 l",,,Nordtin Metalworks Sp. z o.o.,PL,Nordtin Metalworks Sp. z o.o.,PL,PL,no,51000,0,CIF,14571,kg,14571
+L20,"Hammocks, cotton",,,Rede Brasil Texteis Ltda,BR,Rede Brasil Texteis Ltda,BR,BR,no,26000,1300,EXW,2889,kg,2889
+L21,"Bird feeders, bamboo",,,Bamboo Hollow Trading JSC,VN,Bamboo Hollow Trading JSC,VN,VN,no,7000,700,CIF,2800,kg,2800
+L22,"Hand trowels, wooden handle",,,Toolwright Hardware Co Ltd,TW,Toolwright Hardware Co Ltd,TW,TW,no,12000,0,FOB,3429,kg,3429
+L23,Fused alumina,28181019,,"Henan Jinfeng New Material Technology Co., Ltd.",CN,"Henan Jinfeng New Material Technology Co., Ltd.",CN,AE,yes,30000,1500,CIF,12000,kg,12000
+L24,Valine and its esters,29224985,,"CJ (Shenyang) Biotechnology Co., Ltd.",CN,"CJ (Shenyang) Biotechnology Co., Ltd.",CN,CN,yes,6000,600,FOB,2400,kg,2400
+L25,Non-woven needle-punched sheets of polyester filaments,56031390,5603139070,Anatolia Non-Woven Industries Ltd,TR,Anatolia Non-Woven Industries Ltd,TR,TR,no,7000,400,CIF,2800,kg,2800
+L26,Organic coated steel products,72124080,7212408001,"Cibao Modern International Co., Ltd.",CN,"Cibao Modern International Co., Ltd.",CN,CN,no,294000,44100,FOB,117600,kg,117600
+L27,Mobile access equipment designed for the lifting of persons,84312000,8431200060,"Zhejiang Dingli Machinery Co., Ltd.",CN,"Zhejiang Dingli Machinery Co., Ltd.",CN,CN,yes,145000,14500,FOB,24167,kg,24167
+L28,Lightweight thermal paper,48239085,4823908520,Siam Lightweight Industries Ltd,AE,Siam Lightweight Industries Ltd,AE,AE,no,21000,2100,EXW,17500,kg,17500
+L29,LED string lights for patios,,,Brightway Lighting Co Ltd,CN,Brightway Lighting Co Ltd,CN,CN,no,45000,4500,FOB,5000,kg,5000
+L30,Sweetcorn (Zea mays var. saccharata) in kernels,20019030,2001903010,"Sunny Food Industry Co., Ltd, Ganzhou City, China",CN,"Sunny Food Industry Co., Ltd, Ganzhou City, China",CN,CN,no,15000,2200,CIF,2500,kg,2500
