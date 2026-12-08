@@ -112,7 +112,7 @@ def check_rows(text: str) -> tuple[list[PurchaseLine], list[RowProblem], Source]
     The good lines and the wrong rows, with a reason each. One bad row never stops the rest.
     """
     try:
-        from trade_defence_desk.importer.csv_upload import (  # ty: ignore[import-not-found]
+        from trade_defence_desk.importer.csv_upload import (
             parse_importer_csv,
         )
     except ImportError:
@@ -271,7 +271,7 @@ def matcher() -> tuple[Callable[[str, list[str]], NameMatch], Source]:
         "Name matcher", "stand-in: exact names only, a person decides the rest", False
     )
     try:
-        from trade_defence_desk.name_matcher import Matcher  # ty: ignore[import-not-found]
+        from trade_defence_desk.name_matcher import Matcher
 
         model = Matcher.load()
     except ImportError:
