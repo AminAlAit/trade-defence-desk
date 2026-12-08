@@ -18,7 +18,7 @@ product:
     - {code: "", ex: false, taric: null}
   exclusions: []
 
-origins: []            # two-letter codes, e.g. [CN]
+origins: []            # as the act writes them, e.g. ["People's Republic of China"]
 duty_base: null
 
 company_rows: []
