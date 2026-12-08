@@ -11,12 +11,17 @@ dependencies = [
     "lxml>=6.1.3",
     "mlflow>=3.18.0",
     "optuna>=5.1.0",
+    "psycopg[binary]>=3.2",
     "pydantic>=2.14.4",
     "pydantic-ai-slim[groq,mistral]>=2.73.0",
+    "pyyaml>=6.0",
     "rapidfuzz>=3.14.6",
     "scikit-learn>=1.9.1",
     "uvicorn>=0.54.0",
 ]
+
+[project.scripts]
+tdd = "trade_defence_desk.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]
