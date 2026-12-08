@@ -116,13 +116,25 @@ never reported as a result.
 
 ## Step 2, Thu 10 Dec: the setup, then the tag
 
-To add here before the tag:
+### The model setup (written Wed 9 Dec)
 
-- provider, model, settings and prompt version (today: the team's AI Router, `glm-5.3`,
-  temperature 0, prompt version from `extract.PROMPT_VERSION`). An answer from any other
-  model counts as a technical failure, so the run uses one model;
-- one dry run of the exact exam command on the practice set, with `--dry-run`, which
-  needs no tag and writes no lock;
+| What | Value |
+|---|---|
+| Provider | the team's AI Router, asked for the tier `hetzner-pro` |
+| Model | `glm-5.3` only. An answer from any other model counts as a technical failure, so the run uses one model |
+| Settings | temperature 0, at most 32000 output tokens, 600 s per call |
+| Calls per act | at most 6: quote checks, an answer and one retry. A busy router (HTTP 429) is waited out once, for 60 s |
+| Prompt version | `v2-0d425a75` (`extract.PROMPT_VERSION`) |
+
+The token ceiling was 16000 until 9 Dec. A first dry run on 8 Dec (5 practice acts) showed the
+model using all 16000 on one act without writing an answer, and 15297 on another. The ceiling
+was raised to 32000, on practice acts only. The saved answers for the four sample acts were
+kept: each fitted inside the old ceiling.
+
+### Still to add on Thu 10 Dec
+
+- the result of one dry run of the exact exam command on the practice set, with `--dry-run`,
+  which needs no tag and writes no lock;
 - then the commit is tagged `holdout-freeze`.
 
 ## Step 3, Fri 11 Dec
