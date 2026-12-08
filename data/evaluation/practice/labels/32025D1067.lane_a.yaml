@@ -19,7 +19,7 @@ conditions:
   provisional_amounts: null
   provisional_act: null
   retroactive_collection: null
-  registration_act: null
+  registration_act: "2024/2720"   # Article 2: registration ends
   new_exporter_clause: null
 
 labelled_by: lane_a
