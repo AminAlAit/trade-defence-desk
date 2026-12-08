@@ -140,6 +140,22 @@ def test_the_numbers():
     assert r.wrong_accepts == ["P3"]
 
 
+def test_worst_case_counts_left_out_pairs_accepted_alone_as_wrong():
+    # P2 (accepted alone) is a disagreement; P4 (sent to a person) is unsure for both.
+    truth = combine(labels(P4="unsure"), labels(P2="different", P4="unsure"))
+    r = evaluate(BASELINE, PAIRS, truth)
+    assert (r.right_alone, r.alone) == (1, 2)  # main number: P1 right, P3 wrong
+    assert r.left_out_alone == ["P2"]  # P4 went to a person, so it does not count
+    assert r.worst_alone == 3  # worst case: 1 of 3
+    assert r.worst_interval == interval95(1, 3)
+
+
+def test_worst_case_equals_main_number_when_nothing_is_left_out():
+    r = evaluate(BASELINE, PAIRS, combine(labels(), labels()))
+    assert r.left_out_alone == []
+    assert r.worst_alone == r.alone
+
+
 def test_report_shows_the_counts_and_the_errors():
     truth = combine(labels(), labels())
     text = report([evaluate(BASELINE, PAIRS, truth)], truth, {"P5": "spelling_made"}, PAIRS)

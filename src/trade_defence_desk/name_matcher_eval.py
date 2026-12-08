@@ -20,6 +20,8 @@ The rule is written down before anyone sees a result.
    Nothing is tuned on the test pairs.
 5. Main number: how often the matcher is right when it decides alone, with a 95 % interval
    (Wilson; at exactly 0 % or 100 % the exact Clopper-Pearson interval).
+   Next to it, a worst case (asked for by lane A): the pairs left out in rule 2 are scored
+   too, and every one of them the matcher accepts alone counts as wrong.
 6. Also reported: the share sent to a person, the share of true matches found, and the
    true matches lost to `no_match`: the error that hurts most, because the supplier then
    silently gets the fallback rate.
@@ -149,6 +151,7 @@ class Result:
     same_found_with_person: int
     lost: list[str]  # true matches that fell to no_match: the error that hurts most
     wrong_accepts: list[str]  # different entities accepted alone
+    left_out_alone: list[str] = field(default_factory=list)  # left-out pairs accepted alone
 
     @property
     def right_when_alone(self) -> float:
@@ -157,6 +160,15 @@ class Result:
     @property
     def interval(self) -> tuple[float, float]:
         return interval95(self.right_alone, self.alone)
+
+    @property
+    def worst_alone(self) -> int:
+        """Worst case: every left-out pair accepted alone counts as a wrong decision."""
+        return self.alone + len(self.left_out_alone)
+
+    @property
+    def worst_interval(self) -> tuple[float, float]:
+        return interval95(self.right_alone, self.worst_alone)
 
 
 def evaluate(matcher: Matcher, pairs: dict[str, tuple[str, str]], truth: Truth) -> Result:
@@ -168,6 +180,11 @@ def evaluate(matcher: Matcher, pairs: dict[str, tuple[str, str]], truth: Truth) 
     same = {pid for pid, s in truth.agreed.items() if s}
     alone = {pid for pid, t in tiers.items() if t in ALONE}
     asked = {pid for pid, t in tiers.items() if t == "uncertain"}
+    left_out_alone = []
+    for pid in truth.disagree + truth.unsure:
+        a, b = pairs[pid]
+        if tier_of(a, b, matcher.score(a, b), matcher.cutoffs) in ALONE:
+            left_out_alone.append(pid)
     return Result(
         version=matcher.version,
         tiers=tiers,
@@ -180,6 +197,7 @@ def evaluate(matcher: Matcher, pairs: dict[str, tuple[str, str]], truth: Truth) 
         same_found_with_person=len((alone | asked) & same),
         lost=sorted(pid for pid in same if tiers[pid] == "no_match"),
         wrong_accepts=sorted(alone - same),
+        left_out_alone=sorted(left_out_alone),
     )
 
 
@@ -223,6 +241,13 @@ def report(
         + " |",
         "| 95 % interval | "
         + " | ".join(f"{_pct(r.interval[0])} to {_pct(r.interval[1])}" for r in results)
+        + " |",
+        "| worst case: left-out pairs accepted alone count as wrong | "
+        + " | ".join(
+            f"{_share(r.right_alone, r.worst_alone)},"
+            f" {_pct(r.worst_interval[0])} to {_pct(r.worst_interval[1])}"
+            for r in results
+        )
         + " |",
         "| decides alone | " + " | ".join(_share(r.alone, r.n) for r in results) + " |",
         "| sent to a person | " + " | ".join(_share(r.to_person, r.n) for r in results) + " |",
@@ -282,6 +307,10 @@ def log_to_mlflow(results: list[Result], truth: Truth, report_path: Path) -> Non
                     "right_when_alone": r.right_when_alone,
                     "right_when_alone_low": r.interval[0],
                     "right_when_alone_high": r.interval[1],
+                    "worst_case_right_when_alone": r.right_alone / r.worst_alone
+                    if r.worst_alone
+                    else math.nan,
+                    "left_out_accepted_alone": len(r.left_out_alone),
                     "share_alone": r.alone / r.n if r.n else math.nan,
                     "share_to_a_person": r.to_person / r.n if r.n else math.nan,
                     "true_matches_lost": len(r.lost),
