@@ -8,3 +8,7 @@ __pycache__/
 Thumbs.db
 data/sample_acts/*.xhtml
 mlruns/
+mlflow.db
+mlartifacts/
+models/*
+!models/name_matcher/
