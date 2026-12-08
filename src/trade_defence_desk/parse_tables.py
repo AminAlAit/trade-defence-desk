@@ -48,6 +48,19 @@ def _column(header: list[str], *words: str) -> int:
     raise ValueError(f"no column with {words} in header {header}")
 
 
+def _rate_column(header: list[str]) -> int:
+    """
+    The rate column: marked "%" as in 2026/2393, or named after the duty as in 2026/1063.
+    """
+    for word in ("%", "duty"):
+        found = [i for i, cell in enumerate(header) if word in cell.lower()]
+        if len(found) == 1:
+            return found[0]
+        if found:
+            raise ValueError(f"{len(found)} columns with {word!r} in header {header}")
+    raise ValueError(f"no rate column in header {header}")
+
+
 def _names(cell: etree._Element) -> list[str]:
     """
     A grouped cell holds one small table per name, a dash in front. Else the cell is the name.
@@ -151,7 +164,7 @@ def _table_rows(root: etree._Element, table: etree._Element) -> list[DutyRow]:
     rows = _rows(table)
     header = [text_of(c) for c in _cells(rows[0])]
     code_col = _column(header, "taric")
-    rate_col = _column(header, "%")
+    rate_col = _rate_column(header)
     out: list[DutyRow] = []
     for row in rows[1:]:
         cells = _cells(row)
