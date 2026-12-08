@@ -1,0 +1,26 @@
+line_id,description,cn_code,taric_code,supplier_name,supplier_country,producer_name,origin,country_of_dispatch,invoice_declaration_present,annual_customs_value_eur,in_transit_value_eur,incoterm,quantity,quantity_unit,net_weight_kg
+L01,Non-woven needle-punched sheets of polyester filaments,56031390,5603139070,"Jiangyin Huasicheng Nonwoven Co., Ltd.",CN,"Jiangyin Huasicheng Nonwoven Co., Ltd.",CN,CN,yes,9000,400,EXW,7500,kg,7500
+L02,"Hanging baskets, coconut fibre lined",,,Coir Line Exports Pvt Ltd,IN,Coir Line Exports Pvt Ltd,IN,IN,no,5000,500,FOB,1429,kg,1429
+L03,Non-woven needle-punched sheets of polyester filaments,56031390,5603139070,"Hebei Saikefu Nonwovens Co., Ltd.",CN,"Hebei Saikefu Nonwovens Co., Ltd.",CN,AE,no,7000,400,FOB,3889,kg,3889
+L04,"Rain barrels, plastic, 200 l",,,Aquastore Plastics Co Ltd,CN,Aquastore Plastics Co Ltd,CN,CN,no,250000,0,CIF,27778,kg,27778
+L05,"Hand trowels, wooden handle",,,Toolwright Hardware Co Ltd,TW,Toolwright Hardware Co Ltd,TW,TW,no,38000,0,FOB,31667,kg,31667
+L06,"Garden kneeling pads, foam",,,Softstep Rubber Industries Ltd,TH,Softstep Rubber Industries Ltd,TH,TH,no,31000,0,FOB,3444,kg,3444
+L07,Terracotta flower pots,,,Alfareria Sol Naciente SL,ES,Alfareria Sol Naciente SL,ES,ES,no,67000,3400,FOB,37222,kg,37222
+L08,"Insect hotels, pine wood",,,Forest Nest Woodcraft Sp. z o.o.,PL,Forest Nest Woodcraft Sp. z o.o.,PL,PL,no,28000,2800,EXW,15556,kg,15556
+L09,"Bird feeders, bamboo",,,Bamboo Hollow Trading JSC,VN,Bamboo Hollow Trading JSC,VN,VN,no,125000,12500,FOB,69444,kg,69444
+L10,Lysine and its esters,23099096,2309909641,Eastgate Supply Chain Co Ltd,HK,Meihua International Trading (Hong Kong) Limited,CN,CN,no,56000,0,CIF,6222,kg,6222
+L11,Valine and its esters,29224985,2922498587,CJ (Shenyang) Biotechnology Co Ltd,CN,CJ (Shenyang) Biotechnology Co Ltd,CN,CN,yes,142000,14200,FOB,118333,kg,118333
+L12,"Insect hotels, pine wood",,,Forest Nest Woodcraft Sp. z o.o.,PL,Forest Nest Woodcraft Sp. z o.o.,PL,PL,no,13000,0,EXW,2167,kg,2167
+L13,"2-phosphonobutane-1,2,4-tricarboxylic acid and its sodium salt Tetrasodium hydrogen 2-phosphonatobutane-1,2,4-tricarboxylate",29314980,2931498060,"Anatolia 2-Phosphonobutane-1,2,4-Tricarboxylic Industries Ltd",MY,"Anatolia 2-Phosphonobutane-1,2,4-Tricarboxylic Industries Ltd",MY,MY,no,261000,13000,FOB,104400,kg,104400
+L14,"Bird feeders, bamboo",,,Bamboo Hollow Trading JSC,VN,Bamboo Hollow Trading JSC,VN,VN,no,124000,12400,FOB,35429,kg,35429
+L15,"Bird feeders, bamboo",,,Bamboo Hollow Trading JSC,VN,Bamboo Hollow Trading JSC,VN,VN,no,8000,0,FOB,2286,kg,2286
+L16,Terracotta flower pots,,,Alfareria Sol Naciente SL,ES,Alfareria Sol Naciente SL,ES,ES,no,65000,6500,EXW,26000,kg,26000
+L17,Wheels of steel designed for use on the road,87169090,,"Zhengxing Wheel Group Co., Ltd",CN,"Zhengxing Wheel Group Co., Ltd",CN,CN,yes,290000,29000,FOB,241667,kg,241667
+L18,"Hand trowels, wooden handle",,,Toolwright Hardware Co Ltd,TW,Toolwright Hardware Co Ltd,TW,TW,no,191000,0,FOB,76400,kg,76400
+L19,Assembled flooring panels,44187500,,Bluewater Import Services Ltd,HK,Hunchun Xingjia Wooden Flooring Inc,CN,CN,yes,351000,0,EXW,100286,kg,100286
+L20,Terracotta flower pots,,,Alfareria Sol Naciente SL,ES,Alfareria Sol Naciente SL,ES,ES,no,136000,13600,CIF,75556,kg,75556
+L21,Peroxosulphates (persulphates),28429080,2842908020,Straits Peroxosulphates Industries Ltd,MY,Straits Peroxosulphates Industries Ltd,MY,MY,no,7000,700,FOB,2000,kg,2000
+L22,Mobile access equipment designed for the lifting of persons,84289090,,"Shandong Chufeng Heavy Industry Machinery Co., Ltd.",CN,"Shandong Chufeng Heavy Industry Machinery Co., Ltd.",CN,CN,no,244000,12200,FOB,27111,kg,27111
+L23,Sweetcorn (Zea mays var. saccharata) in kernels,20019030,2001903010,"Anshan N&M Foods Co., Ltd.",CN,"Anshan N&M Foods Co., Ltd.",CN,CN,yes,115000,17200,CIF,12778,kg,12778
+L24,Fatty-acid mono-alkyl esters and/or paraffinic gasoils obtained from synthesis and/or hydro-treatment,15162098,1516209821,Xiamen Zhuoyue Biomass Energy Co Ltd,CN,Xiamen Zhuoyue Biomass Energy Co Ltd,CN,CN,yes,5000,800,CIF,2778,kg,2778
+L25,Tin mill flat-rolled products,72109080,7210908020,"Handan Jintai New Materials Co., Ltd.",CN,"Handan Jintai New Materials Co., Ltd.",CN,CN,no,5000,500,CIF,1429,kg,1429

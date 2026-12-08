@@ -8,6 +8,7 @@ from decimal import Decimal
 
 import pytest
 
+from trade_defence_desk.contracts.lane_a import DutyRow
 from trade_defence_desk.normalise import load_sample, normalise
 from trade_defence_desk.parse_tables import parse_duty_rows
 from trade_defence_desk.store import build_act, build_measure, duty_basis, save, to_ledger
@@ -61,6 +62,22 @@ def test_country_wide_rate_for_2311():
         ("32026R2311-all", "country_wide", Decimal("15.8"))
     ]
     assert aliases == []
+
+
+def test_rate_that_is_not_a_percentage_goes_to_a_person(parts):
+    measure = parts[1]
+    row = DutyRow(
+        taric_additional_code="88CB",
+        category="individual",
+        rate_text="EUR 12,5 per tonne",
+        section_id="art_1.2",
+        formula_text="EUR 12,5 per tonne",
+        needs_review=True,
+    )
+    rates, _ = to_ledger(measure, [row], "net, free-at-Union-frontier price, before duty")
+    assert rates[0].rate_pct is None
+    assert rates[0].needs_review
+    assert rates[0].formula_text == "EUR 12,5 per tonne"
 
 
 @pytest.mark.skipif("DATABASE_URL" not in os.environ, reason="needs Postgres")
