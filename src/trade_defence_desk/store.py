@@ -120,7 +120,9 @@ def to_ledger(
                 taric_additional_code=row.taric_additional_code,
                 rate_category=row.category,
                 rate_pct=row.rate_pct,
+                formula_text=row.formula_text,
                 basis=basis,
+                needs_review=row.needs_review,
                 valid_from=measure.valid_from,
             )
         )
