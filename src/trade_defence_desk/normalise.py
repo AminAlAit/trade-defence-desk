@@ -20,6 +20,7 @@ from lxml import etree  # ty: ignore[missing-module-member]
 from trade_defence_desk.contracts.lane_a import ActSection, SectionKind
 
 X = "{http://www.w3.org/1999/xhtml}"
+ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10}
 # Repository data, not package data: the code runs from this checkout (uv sync installs it
 # in editable mode), so the sample acts are found from here.
 SAMPLE_ACTS = Path(__file__).resolve().parents[2] / "data" / "sample_acts"
@@ -163,16 +164,20 @@ def annex_parts(annex: etree._Element) -> list[etree._Element]:
 def numbered(root: etree._Element, prefix: str) -> list[tuple[int, etree._Element]]:
     """
     Every element with an id like art_1, art_2, in number order. A gap in the numbers is fine.
+    Roman numbers count too: 2025/1985 has anx_I and anx_II.
     """
     found = []
     for el in root.iter():
         match = (
-            re.fullmatch(rf"{prefix}_(\d+)", el.get("id") or "")
+            re.fullmatch(rf"{prefix}_(\d+|[IVX]+)", el.get("id") or "")
             if isinstance(el.tag, str)
             else None
         )
         if match:
-            found.append((int(match.group(1)), el))
+            value = match.group(1)
+            number = int(value) if value.isdigit() else ROMAN.get(value)
+            if number is not None:
+                found.append((number, el))
     return sorted(found, key=lambda pair: pair[0])
 
 

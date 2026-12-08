@@ -269,12 +269,10 @@ def ask(
 
 def _model_rate(rate_text: str) -> dict:
     """
-    The rate fields for a rate the model read. Above 100 % it is not a rate: a person looks.
+    The rate fields for a rate the model read, the same way as for the parser. Rates above
+    100 % are real (2025/1151: 131,1 %), and the quote gate still checks every one.
     """
-    fields = rate_fields(rate_text)
-    if fields.get("rate_pct", 0) > 100:
-        return {"rate_text": rate_text, "formula_text": rate_text, "needs_review": True}
-    return fields
+    return rate_fields(rate_text)
 
 
 def to_extraction(answer: dict) -> ActExtraction:
