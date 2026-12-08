@@ -5,7 +5,25 @@ date_document: 2025-02-19
 date_publication: 2025-02-20
 applicable_from_rule: day_after_publication   # but the revocation applies as of 7 October 2024 (Article 1(1))
 
-product: null   # bicycle parts, listed in Article 1(1)
+# Article 1(1): one line per TARIC code, so a CN code can appear more than once
+product:
+  text_starts_with: "essential bicycle parts"
+  cn_codes:
+    - {code: "8714 91 10", ex: true,  taric: "8714 91 10 31"}
+    - {code: "8714 91 10", ex: true,  taric: "8714 91 10 35"}
+    - {code: "8714 91 10", ex: true,  taric: "8714 91 10 39"}
+    - {code: "8714 91 30", ex: true,  taric: "8714 91 30 35"}
+    - {code: "8714 91 30", ex: true,  taric: "8714 91 30 39"}
+    - {code: "8714 99 50", ex: true,  taric: "8714 99 50 91"}
+    - {code: "8714 99 50", ex: true,  taric: "8714 99 50 99"}
+    - {code: "8714 96 30", ex: true,  taric: "8714 96 30 90"}
+    - {code: "8714 93 00", ex: true,  taric: "8714 93 00 19"}
+    - {code: "8714 94 20", ex: true,  taric: "8714 94 20 99"}
+    - {code: "8714 94 90", ex: true,  taric: "8714 94 90 19"}
+    - {code: "8714 99 90", ex: true,  taric: "8714 99 90 19"}
+    - {code: "8714 99 10", ex: true,  taric: "8714 99 10 89"}
+    - {code: "8714 99 10", ex: true,  taric: "8714 99 10 99"}
+  exclusions: []
 
 origins: ["People's Republic of China"]
 duty_base: null
