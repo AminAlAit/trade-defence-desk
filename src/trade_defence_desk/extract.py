@@ -53,7 +53,7 @@ from trade_defence_desk.traces import act_trace
 PROVIDER = "ai-router"
 TIER = "hetzner-pro"  # what we ask the router for
 MODEL = "glm-5.3"  # the one model we accept answers from
-SETTINGS = ModelSettings(temperature=0, max_tokens=16000, timeout=600)
+SETTINGS = ModelSettings(temperature=0, max_tokens=32000, timeout=600)
 BUDGET = UsageLimits(request_limit=6)  # quote checks, an answer, and one retry
 CACHE = Path("data/model_cache")
 PARTS = {"title", "article", "annex"}
