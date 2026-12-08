@@ -82,7 +82,7 @@ Two more things this act does:
 What the ledger holds now:
 
 ```
-measure #1   stage registration   status superseded   superseded_by #2   valid_to 2026-05-14 (stated: the new act ends the registration)
+measure #1   stage registration   status superseded   superseded_by #2   last day 2026-05-13 (2026/1063 applies from 14 May and ends the registration; worked out, not stored)
 measure #2   stage provisional    status in_force     valid_from 2026-05-14
              valid_to (empty)     valid_to_basis provisional_max
 measure_rate for #2: the four rows above (see example 02 for how the annex row unfolds)
