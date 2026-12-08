@@ -1,0 +1,28 @@
+celex: 32025R0329
+act_type: exemption
+kind: AD
+date_document: 2025-02-19
+date_publication: 2025-02-20
+applicable_from_rule: day_after_publication   # but the revocation applies as of 7 October 2024 (Article 1(1))
+
+product: null   # bicycle parts, listed in Article 1(1)
+
+origins: ["People's Republic of China"]
+duty_base: null
+
+company_rows: []
+# revokes the exemption of Solo International Oy, TARIC additional code B940 (an importer, not a rate row)
+
+conditions:
+  invoice_declaration_required: null
+  invoice_declaration_article: null
+  invoice_declaration_text: null
+  provisional_amounts: null
+  provisional_act: null
+  retroactive_collection: false   # Article 1(2): duties not collected on registered imports
+  registration_act: "2024/2384"
+  new_exporter_clause: null
+
+labelled_by: lane_a
+labelled_from: act text only
+minutes_spent: 15

@@ -1,0 +1,27 @@
+celex: 32025D1067
+act_type: termination
+kind: AD
+date_document: 2025-05-28
+date_publication: 2025-06-02
+applicable_from_rule: day_after_publication
+
+product: null
+
+origins: ["People's Republic of China"]
+duty_base: null
+
+company_rows: []
+
+conditions:
+  invoice_declaration_required: null
+  invoice_declaration_article: null
+  invoice_declaration_text: null
+  provisional_amounts: null
+  provisional_act: null
+  retroactive_collection: null
+  registration_act: null
+  new_exporter_clause: null
+
+labelled_by: lane_a
+labelled_from: act text only
+minutes_spent: 4
