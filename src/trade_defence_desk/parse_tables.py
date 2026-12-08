@@ -21,13 +21,13 @@ from lxml import etree  # ty: ignore[missing-module-member]
 from trade_defence_desk.contracts.lane_a import DutyRow
 from trade_defence_desk.contracts.lane_b import RateCategory
 from trade_defence_desk.countries import codes_in, country_code
-from trade_defence_desk.normalise import ROMAN, X, annex_parts, numbered, text_of, to_decimal
+from trade_defence_desk.normalise import X, annex_parts, number_of, numbered, text_of, to_decimal
 
 CODE_HEADER = "taric additional code"
 PARAGRAPH = re.compile(r"\d{3}\.\d{3}|art_\d+")
 CODE = re.compile(r"[A-Z0-9]{4}")
-SEE_ANNEX = re.compile(r"see annex(?: ([IVX]+|\d+))?", re.IGNORECASE)
-LISTED_IN_ANNEX = re.compile(r"listed in (?:the )?annex(?: ([IVX]+|\d+))?\b", re.IGNORECASE)
+SEE_ANNEX = re.compile(r"see annex(?: ([IVXL]+|\d+))?", re.IGNORECASE)
+LISTED_IN_ANNEX = re.compile(r"listed in (?:the )?annex(?: ([IVXL]+|\d+))?\b", re.IGNORECASE)
 # Quote marks around a cell of a quoted table, as in an amendment; U+FFFD is one that broke.
 QUOTES = "\"'" + "".join(chr(c) for c in (0x201C, 0x201D, 0x201E, 0x2018, 0x2019, 0xFFFD))
 RATE = re.compile(r"(\d+(?:,\d+)?) ?%?")
@@ -37,7 +37,23 @@ COUNTRY_WIDE = re.compile(
     r"shall be (\d+(?:,\d+)?) ?%",
     re.IGNORECASE,
 )
-AMOUNT_UNIT = re.compile(r"\b(?:EUR|USD)\b(?: per [a-z]+)?", re.IGNORECASE)
+# A rate column in money, not in %: "(EUR per kg)", "(euro per tonne)", "(€/tonne)".
+CURRENCY = re.compile(r"€|\b(?:eur|euros?|usd|ecu)\b", re.IGNORECASE)
+IN_BRACKETS = re.compile(r"\(([^)]*)\)")
+# Rows that stand for a group, not a company: refused unless the kind is known.
+OTHER_ROW = re.compile(
+    r"\b(?:other|others|remaining|any|non-?sampled|not sampled|non-?cooperating)\b|companies",
+    re.IGNORECASE,
+)
+# A footnote marker left as text: "China (1)", "Foo Ltd *", or a paragraph "(*)" alone.
+FOOTNOTE = re.compile(r"\s*(?:\(\*?\d*\)|\*+)$")
+# How a company name ends, so a cell with several paragraphs is read as several companies
+# only when each one ends like a company: an address line is not a name (review, 8 Dec).
+LEGAL_FORM = re.compile(
+    r"(?:co|ltd|limited|corp|corporation|company|inc|incorporated|llc|lp|plc|gmbh|ag|sa|sae|"
+    r"spa|srl|bv|nv|jsc|pjsc|ojsc|tbk|bhd|pte|kft|oy|ab|as|group|industries|industry)\.?$",
+    re.IGNORECASE,
+)
 
 
 def _rows(table: etree._Element) -> list[etree._Element]:
@@ -99,9 +115,14 @@ def _rate_column(header: list[str]) -> int:
 def _amount_unit(head: str) -> str | None:
     """
     "EUR per kg" when the rate column holds fixed amounts, as in 2025/4. None for percentages.
+    A column that names both % and a currency is not ours to read.
     """
-    found = AMOUNT_UNIT.search(head)
-    return found.group(0) if found and "%" not in head else None
+    if not CURRENCY.search(head):
+        return None
+    if "%" in head:
+        raise ValueError(f"a rate column with both % and an amount: {head!r}")
+    bracket = next((b for b in IN_BRACKETS.findall(head) if CURRENCY.search(b)), None)
+    return " ".join((bracket or head).split())
 
 
 def _country_column(header: list[str]) -> int | None:
@@ -138,10 +159,15 @@ def _names(cell: etree._Element) -> list[str]:
     inner = cell.findall(f".//{X}table")
     if inner:
         return [text_of(_cells(_rows(table)[0])[-1]) for table in inner]
-    paragraphs = [t for t in (text_of(p) for p in cell.findall(f"{X}p")) if t]
+    lines = [FOOTNOTE.sub("", text_of(p)) for p in cell.findall(f"{X}p")]
+    paragraphs = [t for t in lines if t]
     if len(paragraphs) > 1:
+        if not all(LEGAL_FORM.search(p.rstrip(" ,;")) for p in paragraphs):
+            raise ValueError(f"a cell with lines that are not all company names: {paragraphs}")
+        return [p.rstrip(" ,;") for p in paragraphs]
+    if paragraphs:
         return paragraphs
-    return [text_of(cell)]
+    return [FOOTNOTE.sub("", text_of(cell))]
 
 
 def _category(label: str, see_annex: bool) -> RateCategory:
@@ -152,9 +178,10 @@ def _category(label: str, see_annex: bool) -> RateCategory:
         return "residual"
     if low.startswith("other cooperating") or see_annex:
         return "cooperating_not_sampled"
-    # A kind of row we don't know, like "Other companies". A name may hold "Company"
-    # ("Sunsweet Public Company Limited", 2026/347), so only the plural counts.
-    if low.startswith(("other ", "all ")) or "companies" in low or "other compan" in low:
+    # A kind of row we don't know, like "Others" or "Remaining exporting producers". A name
+    # may hold "Company" ("Sunsweet Public Company Limited", 2026/347), so only whole words
+    # and the plural count.
+    if low.startswith("all ") or OTHER_ROW.search(low):
         raise ValueError(f"unknown kind of row: {label!r}")
     return "individual"
 
@@ -208,7 +235,7 @@ def _annex_rows(
     """
     annexes = numbered(root, "anx")
     if which:
-        n = ROMAN.get(which.upper()) or int(which)
+        n = number_of(which.upper())
         annexes = [(k, a) for k, a in annexes if k == n]
     if len(annexes) != 1:
         raise ValueError(f"'See Annex {which or ''}' fits {len(annexes)} annexes")
@@ -233,7 +260,7 @@ def _annex_rows(
         if len(cells) != len(header):
             raise ValueError(f"annex {n}: a row with {len(cells)} cells, header has {len(header)}")
         if country_col is not None:
-            name = text_of(cells[country_col])
+            name = FOOTNOTE.sub("", text_of(cells[country_col]))
             if (listed := country_code(name)) is None:
                 raise ValueError(f"annex {n}: not a country we know: {name!r}")
             countries.add(listed)
@@ -285,7 +312,7 @@ def _table_rows(root: etree._Element, table: etree._Element) -> list[DutyRow]:
         )
         country = lead_in
         if country_col is not None:
-            name = text_of(cells[country_col])
+            name = FOOTNOTE.sub("", text_of(cells[country_col]))  # "China (1)"
             if not name and above is not None:
                 country = above
             elif (country := country_code(name)) is None:
@@ -323,12 +350,17 @@ def _country_wide(operative: etree._Element) -> list[DutyRow]:
     found = []
     for div in operative.iter(f"{X}div"):
         if re.fullmatch(r"\d{3}\.\d{3}", div.get("id") or ""):
-            found += [(div, m) for m in COUNTRY_WIDE.finditer(text_of(div))]
+            text = text_of(div)
+            found += [(div, m, text) for m in COUNTRY_WIDE.finditer(text)]
     if len(found) > 1:
         raise ValueError("more than one country-wide rate, a person reads this act")
     if not found:
         return []
-    div, match = found[0]
+    div, match, text = found[0]
+    # "shall be 10 % for Foo and 20 % for all others" is a list, not one rate (review, 8 Dec)
+    rest = text[match.end() :].split(". ")[0]
+    if "%" in rest or rest.lstrip().lower().startswith("for "):
+        raise ValueError("a sentence with several rates, a person reads this act")
     rate_text = match.group(1)
     return [
         DutyRow(
@@ -365,11 +397,13 @@ def parse_duty_rows(raw: bytes) -> list[DutyRow]:
 
     # Two tables, like an anti-dumping and a countervailing one (2025/1985), can give one
     # code two rates. Which one applies is not for Python to pick.
-    rates: dict[tuple, set[str]] = {}
+    rates: dict[tuple, set] = {}
     for row in rows:
         if row.taric_additional_code:
             key = (row.taric_additional_code, row.origin_country)
-            rates.setdefault(key, set()).add(row.rate_text)
+            # "10,0" and "10" are one rate; compare the numbers where there are numbers
+            rate = row.rate_pct if row.rate_pct is not None else row.rate_text
+            rates.setdefault(key, set()).add(rate)
     if any(len(found) > 1 for found in rates.values()):
         raise ValueError("one TARIC additional code with two rates, a person reads this act")
 

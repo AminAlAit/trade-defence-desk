@@ -192,3 +192,90 @@ def test_a_country_wide_rate_written_as_rates():  # 2025/780
     )
     rows = parse_duty_rows(act(text=text))
     assert [(r.category, r.rate_text) for r in rows] == [("country_wide", "62,5")]
+
+
+# Cases from a review on 8 Dec: each one used to give a wrong row, or stopped for no reason.
+
+
+def test_a_sentence_with_two_rates_is_not_one_country_wide_rate():
+    text = (
+        "<p>The rates of the definitive anti-dumping duty applicable shall be 10 % for Foo "
+        "and 20 % for all others.</p>"
+    )
+    with pytest.raises(ValueError, match="several rates"):
+        parse_duty_rows(act(text=text))
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        "Others",
+        "Any other exporter",
+        "Remaining exporting producers",
+        "Non-sampled exporters",
+        "Cooperating exporters not sampled",
+        "The other cooperating exporters",
+    ],
+)
+def test_rows_that_stand_for_a_group_stop_the_act(label):
+    with pytest.raises(ValueError, match="unknown kind of row"):
+        parse_duty_rows(act(table(COMPANY, [label, "11,1", "A792"])))
+
+
+def test_an_address_line_is_not_a_second_company():
+    names = "<td><p>Foo Co., Ltd.</p><p>Street 5, Beijing</p></td>"
+    with pytest.raises(ValueError, match="not all company names"):
+        parse_duty_rows(act(table(COMPANY, [names, "12,0", "A001"])))
+
+
+def test_a_footnote_line_is_not_a_name():
+    names = "<td><p>Foo Ltd</p><p>(*)</p></td>"
+    rows = parse_duty_rows(act(table(COMPANY, [names, "12,0", "A001"])))
+    assert rows[0].names == ["Foo Ltd"]
+
+
+@pytest.mark.parametrize(
+    ("header", "unit"),
+    [
+        ("Duty (euro per tonne)", "euro per tonne"),
+        ("Duty (\N{EURO SIGN}/tonne)", "\N{EURO SIGN}/tonne"),
+        ("Duty (EUR per 1 000 kg)", "EUR per 1 000 kg"),
+    ],
+)
+def test_amounts_in_other_words_are_not_percentages(header, unit):
+    head = ["Company", header, "TARIC additional code"]
+    rows = parse_duty_rows(act(table(head, ["Beta Co., Ltd.", "12,5", "A001"])))
+    assert (rows[0].rate_pct, rows[0].formula_text) == (None, f"12,5 {unit}")
+
+
+def test_a_column_with_both_percent_and_an_amount_stops_the_act():
+    head = ["Company", "Duty (% / EUR per tonne)", "TARIC additional code"]
+    with pytest.raises(ValueError, match="both % and an amount"):
+        parse_duty_rows(act(table(head, ["Beta Co., Ltd.", "12", "A001"])))
+
+
+@pytest.mark.parametrize("which", ["XI", "11"])
+def test_annex_eleven(which):
+    listed = annex(["Name", "TARIC additional code"], ["Alpha Co., Ltd.", "A001"], number="XI")
+    row = ["Other cooperating companies", "4,4", f"See Annex {which}"]
+    rows = parse_duty_rows(act(table(COMPANY, row), annex=listed))
+    assert [r.taric_additional_code for r in rows] == ["A001"]
+
+
+def test_the_same_rate_written_two_ways_is_one_rate():
+    first = table(COMPANY, ["Birla Cable Ltd", "10,0", "89CF"])
+    second = table(COMPANY, ["Birla Cable Ltd", "10", "89CF"])
+    assert len(parse_duty_rows(act(first, second))) == 2
+
+
+def test_a_country_with_a_footnote_marker():
+    rows = parse_duty_rows(
+        act(
+            table(
+                COUNTRY,
+                ["China (1)", "Alpha Co., Ltd.", "17,3", "89LO"],
+                ["Taiwan", "Beta Co., Ltd.", "11,0", "89LQ"],
+            )
+        )
+    )
+    assert [r.origin_country for r in rows] == ["CN", "TW"]
