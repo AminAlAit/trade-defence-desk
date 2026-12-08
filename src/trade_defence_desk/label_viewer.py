@@ -100,7 +100,7 @@ def practice_acts() -> set[str]:
     #92) when it is in this checkout, else the sample acts in data/sample_acts.
     """
     try:
-        from trade_defence_desk.acts import practice_list  # ty: ignore[import-not-found]
+        from trade_defence_desk.acts import practice_list
     except ImportError:
         folder = ROOT / "data" / "sample_acts"
         return {p.name.removesuffix(".xhtml.gz") for p in folder.glob("*.xhtml.gz")}
