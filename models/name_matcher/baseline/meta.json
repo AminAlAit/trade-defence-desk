@@ -1,0 +1,21 @@
+{
+  "version": "baseline-rapidfuzz-v1",
+  "safe": 0.9454545454545454,
+  "low": 0.2654867256637168,
+  "features": [
+    "ratio",
+    "partial_ratio",
+    "token_sort_ratio",
+    "token_set_ratio",
+    "identical",
+    "same_compact",
+    "compact_ratio",
+    "distinct_jaccard",
+    "distinct_shared",
+    "distinct_missing",
+    "business_jaccard",
+    "first_word_equal",
+    "length_ratio",
+    "word_count_gap"
+  ]
+}
