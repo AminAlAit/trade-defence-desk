@@ -14,6 +14,13 @@ KEY = bytes.fromhex("11" * 32)  # a test key, not the exam key
 EXAM = {hmac.new(KEY, b"32026R2393", hashlib.sha256).hexdigest()}
 
 
+@pytest.fixture(autouse=True)
+def no_real_key(monkeypatch, tmp_path):
+    """Tests never read the exam key of the laptop they run on."""
+    monkeypatch.delenv("TDD_EXAM_KEY", raising=False)
+    monkeypatch.setattr(lv, "KEY_FILE", tmp_path / "no_exam_key")
+
+
 def test_page_has_the_act_text_and_the_blank_label(tmp_path):
     page = lv.build("32026R2393", tmp_path, fingerprints=set()).read_text(encoding="utf-8")
     assert "non-woven needle-punched sheets" in page
@@ -147,3 +154,16 @@ def test_optional_fields_are_null_not_empty_text():
     assert data["date_publication"] is None and data["duty_base"] is None
     assert all(v is None for v in data["conditions"].values())
     assert data["labelled_by"] == "lane_c"
+
+
+def test_key_file_with_an_invisible_mark_still_works(monkeypatch, tmp_path):
+    key_file = tmp_path / "exam_key"
+    key_file.write_text("\ufeff" + "11" * 32 + "\r\n", encoding="utf-8")
+    monkeypatch.setattr(lv, "KEY_FILE", key_file)
+    assert lv.exam_key() == KEY
+
+
+def test_a_broken_key_says_what_is_wrong(monkeypatch):
+    monkeypatch.setenv("TDD_EXAM_KEY", "not a key")
+    with pytest.raises(lv.ViewerError, match="64 hex characters"):
+        lv.exam_key()
