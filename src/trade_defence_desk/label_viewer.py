@@ -72,16 +72,13 @@ def exam_key() -> bytes | None:
     """
     value = os.environ.get(KEY_ENV, "").strip()
     if not value and KEY_FILE.exists():
-        # utf-8-sig: Notepad and some PowerShell versions put an invisible mark first
-        value = KEY_FILE.read_text(encoding="utf-8-sig").strip()
+        value = KEY_FILE.read_text(encoding="utf-8").strip()
     if not value:
         return None
-    if not re.fullmatch(r"[0-9a-fA-F]{64}", value):
-        raise ViewerError(
-            f"the exam key must be 64 hex characters (found {len(value)} characters); "
-            f"check {KEY_FILE} or {KEY_ENV}"
-        )
-    return bytes.fromhex(value)
+    try:
+        return bytes.fromhex(value)
+    except ValueError:
+        raise ViewerError("the exam key must be hex characters") from None
 
 
 def is_exam_act(celex: str, fingerprints: set[str], key: bytes | None) -> bool:
