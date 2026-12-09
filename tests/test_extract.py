@@ -159,7 +159,38 @@ def test_a_full_minute_is_waited_out_once(tmp_path, monkeypatch):
     assert not cached and answer["reading"]["stage"]["value"] == "definitive"
 
 
-def test_only_the_pinned_model_counts(tmp_path):
+def test_another_model_is_asked_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(extract, "WRONG_MODEL_WAIT", 0)
+    calls: list[int] = []
+    model = scripted(calls)
+    model._model_name = "nemotron-3-ultra"  # glm-5.3 busy: the router answers with another
+    answers = model.function
+
+    def free_again(messages, info):
+        if calls:  # from the second call on, glm-5.3 answers
+            model._model_name = "glm-5.3"
+        return answers(messages, info)
+
+    model.function = free_again
+    answer, _ = ask("32026R2393", SECTIONS, model, tmp_path, exam=False, pin="glm-5.3")
+    assert answer["served"] == ["glm-5.3"]
+    assert len(calls) == 4  # a first run with a mixed answer, then a clean one
+
+
+def test_three_answers_from_another_model_are_a_technical_failure(tmp_path, monkeypatch):
+    monkeypatch.setattr(extract, "WRONG_MODEL_WAIT", 0)
+    calls: list[int] = []
+    model = scripted(calls)
+    model._model_name = "nemotron-3-ultra"
+    with pytest.raises(extract.WrongModel):
+        ask("32026R2393", SECTIONS, model, tmp_path, exam=False, pin="glm-5.3")
+    assert len(calls) == 6  # three runs of two calls each
+    assert not list(tmp_path.glob("*.json"))  # nothing is cached
+
+
+def test_only_the_pinned_model_counts(tmp_path, monkeypatch):
+    monkeypatch.setattr(extract, "WRONG_MODEL_WAIT", 0)
+
     def named(name):
         model = scripted([])
         model._model_name = name

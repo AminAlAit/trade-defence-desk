@@ -125,7 +125,7 @@ never reported as a result.
 | What | Value |
 |---|---|
 | Provider | the team's AI Router, asked for the tier `hetzner-pro` |
-| Model | `glm-5.3` only. An answer from any other model counts as a technical failure, so the run uses one model |
+| Model | `glm-5.3` only. When another model answers, the act is asked again, up to three tries a minute apart; if another model still answers, the act counts as a technical failure. So the run uses one model |
 | Settings | temperature 0, at most 32000 output tokens, 600 s per call |
 | Calls per act | at most 6: quote checks, an answer and one retry. A busy router (HTTP 429) is waited out once, for 60 s |
 | Prompt version | `v2-0d425a75` (`extract.PROMPT_VERSION`) |
@@ -152,3 +152,7 @@ a failure.
   not by their code (8999). Found while checking lane B's practice labels: an act with
   several countries has one 8999 row per country, a label can hold that code only once, so
   even a perfect reading was scored wrong. No exam result had been seen.
+- **Thu 10 Dec, before the tag:** when another model answers, the act is asked again, up to
+  three tries a minute apart, before it counts as a technical failure. In a dry run on 21
+  practice acts, 6 were technical failures, at least one because the router answered with
+  another model while `glm-5.3` was busy. No exam result had been seen.
