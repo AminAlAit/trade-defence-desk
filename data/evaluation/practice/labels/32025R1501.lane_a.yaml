@@ -1,0 +1,28 @@
+celex: 32025R1501
+act_type: amendment
+kind: AD
+date_document: 2025-07-25
+date_publication: 2025-07-28
+applicable_from_rule: day_after_publication
+
+product: null
+
+origins: ["People's Republic of China"]
+duty_base: null
+
+company_rows: []
+# amends the Annex of 2022/191: Moregood Hardware Technology (Nanjing) Co., Ltd. added to C837 (Articles 1 and 2)
+
+conditions:
+  invoice_declaration_required: null
+  invoice_declaration_article: null
+  invoice_declaration_text: null
+  provisional_amounts: null
+  provisional_act: null
+  retroactive_collection: null
+  registration_act: null
+  new_exporter_clause: null
+
+labelled_by: lane_a
+labelled_from: act text only
+minutes_spent: 12
