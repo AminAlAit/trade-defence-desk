@@ -10,7 +10,7 @@ import pytest
 from pydantic_ai import Agent
 
 from trade_defence_desk.extract import PROMPT_VERSION
-from trade_defence_desk.traces import act_trace, cost_and_speed, tracing_on
+from trade_defence_desk.traces import act_trace, cost_and_speed, slow_end, tracing_on
 
 
 class FakeClient:
@@ -111,3 +111,8 @@ def test_cost_counts_only_the_current_prompt(tmp_path):
         (tmp_path / f"32026R2393.{version}.json").write_text(json.dumps(answer), encoding="utf-8")
     numbers = cost_and_speed(tmp_path)
     assert (numbers["acts"], numbers["seconds_max"]) == (1, 1.0)
+
+
+def test_the_slow_end_stays_inside_the_times():
+    assert slow_end([46.6, 59.6, 83.9, 139.9]) <= 139.9
+    assert slow_end([5.0]) == 5.0

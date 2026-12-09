@@ -199,7 +199,8 @@ def exam_room(tmp_path, monkeypatch):
     monkeypatch.setattr(evaluate, "tracked_changes", lambda: False)
     monkeypatch.setattr(evaluate, "RUN_ID", tmp_path / "exam_run_id.txt")
     monkeypatch.setattr(evaluate, "RERUNS", tmp_path / "exam_reruns.txt")
-    monkeypatch.setenv("GROQ_API_KEY", "only-cached-answers-are-used")
+    monkeypatch.setenv("ROUTER_URL", "http://router.invalid/v1")
+    monkeypatch.setenv("ROUTER_TOKEN", "only-cached-answers-are-used")
     return outside
 
 
@@ -247,7 +248,8 @@ def test_a_second_run_only_after_a_technical_failure(exam_room, monkeypatch, cap
     monkeypatch.setattr(evaluate, "tracked_changes", lambda: False)
     monkeypatch.setattr(evaluate, "RUN_ID", exam_room.parent / "exam_run_id.txt")
     monkeypatch.setattr(evaluate, "RERUNS", exam_room.parent / "exam_reruns.txt")
-    monkeypatch.setenv("GROQ_API_KEY", "only-cached-answers-are-used")
+    monkeypatch.setenv("ROUTER_URL", "http://router.invalid/v1")
+    monkeypatch.setenv("ROUTER_TOKEN", "only-cached-answers-are-used")
     assert evaluate.exam(acts, labels, "Groq was down for 32026R2393") == 0
     lock = evaluate.RUN_ID.read_text(encoding="utf-8").splitlines()
     assert lock[0] == first  # never overwritten
@@ -266,7 +268,7 @@ def test_a_broken_setup_does_not_use_up_the_exam(exam_room, monkeypatch, capsys,
     elif broken == "an unlabelled act":
         acts.write_text("32026R2393\n32026R2311\n", encoding="utf-8")
     else:
-        monkeypatch.delenv("GROQ_API_KEY")
+        monkeypatch.delenv("ROUTER_TOKEN")
     assert evaluate.exam(acts, exam_room / "labels") == 1
     assert "The exam did not start" in capsys.readouterr().out
     assert not evaluate.RUN_ID.exists()
@@ -390,6 +392,15 @@ def test_a_rate_limit_is_a_technical_failure(monkeypatch):
         raise ModelHTTPError(status_code=429, model_name="test")
 
     monkeypatch.setattr(extract, "ask", busy)
+    raw = load_sample("32026R2393")
+    assert evaluate._model("32026R2393", raw, False, Path("x"), exam=True) == (None, True)
+
+
+def test_another_model_is_a_technical_failure(monkeypatch):
+    def other(*args, **kwargs):
+        raise extract.WrongModel(["codestral-latest"])
+
+    monkeypatch.setattr(extract, "ask", other)
     raw = load_sample("32026R2393")
     assert evaluate._model("32026R2393", raw, False, Path("x"), exam=True) == (None, True)
 

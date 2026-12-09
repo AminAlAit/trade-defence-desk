@@ -1,13 +1,15 @@
 """
 The model's reading of one act (A-03): what a table cannot say, each answer with its quote.
 
-openai/gpt-oss-120b on Groq through PydanticAI, reasoning effort low, temperature 0. The
-model sees the title, the articles and the annexes, never the recitals (AI rule 4). It can
-check its quotes with one tool, within a budget of a few calls. It also reads the duty
-table, as a cross-check on the parser.
+glm-5.3 through the team's AI Router, via PydanticAI, temperature 0. An answer from any
+other model is refused as a technical failure, so one run uses one model (AI rule 6).
+The model sees the title, the articles and the annexes, never the recitals (AI rule 4).
+It can check its quotes with one tool, within a budget of a few calls. It also reads the
+duty table, as a cross-check on the parser.
 
-Answers are cached by model, prompt and input, so the same question is never paid for
-twice. Run it with the key in .env: uv run --env-file .env tdd model read
+Answers are cached by model, prompt and input, so the same question is never asked
+twice. Run it with the router's address and token in .env:
+uv run --env-file .env tdd model read
 """
 
 from __future__ import annotations
@@ -28,8 +30,11 @@ from pydantic_ai import (
     RunContext,
     UsageLimits,
 )
+from pydantic_ai.messages import ModelResponse
 from pydantic_ai.models import Model
-from pydantic_ai.models.groq import GroqModel, GroqModelSettings
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai import OpenAIProvider
+from pydantic_ai.settings import ModelSettings
 
 from trade_defence_desk.acts import NotOnPracticeList, open_act
 from trade_defence_desk.contracts.lane_a import (
@@ -45,17 +50,24 @@ from trade_defence_desk.normalise import for_quote, normalise
 from trade_defence_desk.parse_tables import rate_fields
 from trade_defence_desk.traces import act_trace
 
-PROVIDER = "groq"
-MODEL = "openai/gpt-oss-120b"
-SETTINGS = GroqModelSettings(temperature=0, groq_reasoning_effort="low")
+PROVIDER = "ai-router"
+TIER = "hetzner-pro"  # what we ask the router for
+MODEL = "glm-5.3"  # the one model we accept answers from
+SETTINGS = ModelSettings(temperature=0, max_tokens=32000, timeout=600)
 BUDGET = UsageLimits(request_limit=6)  # quote checks, an answer, and one retry
 CACHE = Path("data/model_cache")
 PARTS = {"title", "article", "annex"}
-TOKENS_PER_MINUTE = 8000  # Groq's free tier for this model [MEASURED 2026-11-24]
-RATE_LIMIT_WAIT = 60  # seconds to wait once when Groq says the minute is full
+RATE_LIMIT_WAIT = 60  # seconds to wait once when the provider says it is busy
+# glm-5.3 is often busy, and the router then answers with another model: ask up to three
+# times, a minute apart, before that act counts as a technical failure.
+MODEL_TRIES = 3
+WRONG_MODEL_WAIT = 60
 
-# Groq's price list in US dollars per million tokens [VERIFY, Dec 2026]; 0.86 EUR per USD [EST].
-PRICE_IN, PRICE_OUT, EUR_PER_USD = Decimal("0.15"), Decimal("0.60"), Decimal("0.86")
+# US dollars per million tokens in and out, for answers recorded with a provider that
+# charges per token. The router runs on a flat subscription, so its answers have no cost.
+# Groq: its price list [VERIFY, Dec 2026]. 0.86 EUR per USD [EST].
+PRICES = {"groq": (Decimal("0.15"), Decimal("0.60"))}
+EUR_PER_USD = Decimal("0.86")
 
 INSTRUCTIONS = """\
 You read one EU anti-dumping or anti-subsidy act. You see its title, articles and annexes.
@@ -131,7 +143,17 @@ class QuoteToCheck(Contract):
 
 class MissingKey(Exception):
     def __init__(self) -> None:
-        super().__init__("no GROQ_API_KEY. Put it in .env and run: uv run --env-file .env tdd ...")
+        super().__init__(
+            "no ROUTER_URL or ROUTER_TOKEN. Put them in .env and run: "
+            "uv run --env-file .env tdd ..."
+        )
+
+
+class WrongModel(Exception):
+    """Another model answered: a technical failure, to be asked again later."""
+
+    def __init__(self, served: list[str]) -> None:
+        super().__init__(f"answered by {', '.join(served)}, not {MODEL}; ask again later")
 
 
 # The instructions and the answer's shape together: a change to either is a new version.
@@ -198,33 +220,50 @@ def ask(
     cache: Path = CACHE,
     *,
     exam: bool,
+    pin: str | None = None,
 ) -> tuple[dict, bool]:
     """
     The model's answer for one act, from the cache if it was asked before. True if cached.
     One Langfuse trace per new answer, if traces are on, and never for the exam.
+    Through the router, only an answer from MODEL counts (pin); tests pass their own model.
     """
     if (answer := cached(celex, sections, cache)) is not None:
         return answer, True
     text = act_text(sections)
     path = cache / f"{celex}.{cache_key(text)}.json"
 
-    if model is None and not os.environ.get("GROQ_API_KEY"):
-        raise MissingKey
-    start = time.perf_counter()
+    if model is None:
+        url, token = os.environ.get("ROUTER_URL"), os.environ.get("ROUTER_TOKEN")
+        if not url or not token:
+            raise MissingKey
+        model = OpenAIChatModel(TIER, provider=OpenAIProvider(base_url=url, api_key=token))
+        pin = MODEL
     with act_trace(celex, exam):
-        agent = _agent(model or GroqModel(MODEL))
-        try:
-            result = agent.run_sync(text, deps=sections, usage_limits=BUDGET)
-        except ModelHTTPError as e:
-            if e.status_code != 429:
-                raise
-            time.sleep(RATE_LIMIT_WAIT)  # the free tier's minute is full: wait once, then retry
-            result = agent.run_sync(text, deps=sections, usage_limits=BUDGET)
+        agent = _agent(model)
+        for attempt in range(MODEL_TRIES):
+            if attempt:
+                time.sleep(WRONG_MODEL_WAIT)  # another model answered: wait, then ask again
+            start = time.perf_counter()
+            try:
+                result = agent.run_sync(text, deps=sections, usage_limits=BUDGET)
+            except ModelHTTPError as e:
+                if e.status_code != 429:
+                    raise
+                time.sleep(RATE_LIMIT_WAIT)  # busy: wait once, then retry
+                result = agent.run_sync(text, deps=sections, usage_limits=BUDGET)
+            served = sorted(
+                {m.model_name or "" for m in result.all_messages() if isinstance(m, ModelResponse)}
+            )
+            if not pin or served == [pin]:
+                break
+        else:
+            raise WrongModel(served)
     usage = result.usage
     answer = {
         "celex": celex,
         "provider": PROVIDER,
         "model": MODEL,
+        "served": served,
         "prompt_version": PROMPT_VERSION,
         "reading": result.output.model_dump(mode="json"),
         "tokens_in": usage.input_tokens,
@@ -247,14 +286,6 @@ def _model_rate(rate_text: str) -> dict:
     return fields
 
 
-def pace(answer: dict) -> None:
-    """
-    After a new answer, wait so that the free tier's minute is not overrun.
-    """
-    tokens = answer["tokens_in"] + answer["tokens_out"]
-    time.sleep(max(0, tokens / TOKENS_PER_MINUTE * 60 - answer["latency_ms"] / 1000))
-
-
 def to_extraction(answer: dict) -> ActExtraction:
     """
     A cached answer as an ActExtraction. Rates and cost are computed here, never by the model.
@@ -270,7 +301,11 @@ def to_extraction(answer: dict) -> ActExtraction:
         )
         for row in reading.duty_rows
     ]
-    dollars = (answer["tokens_in"] * PRICE_IN + answer["tokens_out"] * PRICE_OUT) / 1_000_000
+    price = PRICES.get(answer["provider"])
+    cost = None
+    if price:
+        dollars = (answer["tokens_in"] * price[0] + answer["tokens_out"] * price[1]) / 1_000_000
+        cost = (dollars * EUR_PER_USD).quantize(Decimal("0.000001"))
     return ActExtraction(
         extraction_id=f"{answer['celex']}-llm-{answer['prompt_version']}",
         celex=answer["celex"],
@@ -280,7 +315,7 @@ def to_extraction(answer: dict) -> ActExtraction:
         prompt_version=answer["prompt_version"],
         tokens_in=answer["tokens_in"],
         tokens_out=answer["tokens_out"],
-        cost_eur=(dollars * EUR_PER_USD).quantize(Decimal("0.000001")),
+        cost_eur=cost,
         latency_ms=answer["latency_ms"],
         **reading.model_dump(exclude={"duty_rows"}),
         duty_rows=rows,
@@ -298,10 +333,10 @@ def read(celex: str, model: Model | None = None, cache: Path = CACHE) -> ActExtr
 
 def run(celexes: list[str]) -> int:
     """
-    Read the named acts. Waits after a new call so the free tier's minute is not overrun.
+    Read the named acts, one after another.
     """
     problems = 0
-    for i, celex in enumerate(celexes):
+    for celex in celexes:
         try:
             sections = normalise(open_act(celex), celex)
             answer, from_cache = ask(celex, sections, exam=False)
@@ -309,6 +344,10 @@ def run(celexes: list[str]) -> int:
             print(e)
             return 1
         except NotOnPracticeList as e:
+            print(f"{celex}: {e}")
+            problems += 1
+            continue
+        except WrongModel as e:
             print(f"{celex}: {e}")
             problems += 1
             continue
@@ -322,6 +361,4 @@ def run(celexes: list[str]) -> int:
             f"{celex}: {len(extraction.duty_rows)} rows, {answer['tokens_in']} + "
             f"{answer['tokens_out']} tokens, {answer['requests']} calls, {how}"
         )
-        if not from_cache and i < len(celexes) - 1:
-            pace(answer)
     return 1 if problems else 0

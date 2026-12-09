@@ -1,0 +1,152 @@
+{
+  "celex": "32026R2393",
+  "provider": "ai-router",
+  "model": "glm-5.3",
+  "served": [
+    "glm-5.3"
+  ],
+  "prompt_version": "v2-0d425a75",
+  "reading": {
+    "stage": {
+      "value": "definitive",
+      "quote": "imposing a definitive anti-dumping duty",
+      "section_id": "tit"
+    },
+    "origins": [
+      {
+        "value": "People’s Republic of China",
+        "quote": "originating in the People’s Republic of China",
+        "section_id": "art_1.1"
+      }
+    ],
+    "product_text": {
+      "value": "certain non-woven needle-punched sheets of polyester filaments",
+      "quote": "certain non-woven needle-punched sheets of polyester filaments, whether or not reinforced by glass fibres",
+      "section_id": "art_1.1"
+    },
+    "cn_codes": [
+      {
+        "value": "ex 5603 13 90",
+        "quote": "currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "5603 14 20",
+        "quote": "currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "ex 5603 14 80",
+        "quote": "currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
+        "section_id": "art_1.1"
+      }
+    ],
+    "applies_from_rule": {
+      "value": "the day following that of its publication",
+      "quote": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+      "section_id": "art_4.1"
+    },
+    "previous_act": {
+      "value": "2026/1063",
+      "quote": "The amounts secured by way of the provisional anti-dumping duty under Commission Implementing Regulation (EU) 2026/1063 shall be definitively collected.",
+      "section_id": "art_2.1"
+    },
+    "duty_rows": [
+      {
+        "taric_additional_code": "88CB",
+        "category": "individual",
+        "rate_text": "39,8",
+        "names": [
+          "Hubei Unibon nonwovens Co Ltd"
+        ],
+        "section_id": "art_1.2"
+      },
+      {
+        "taric_additional_code": "88CC",
+        "category": "individual",
+        "rate_text": "48,1",
+        "names": [
+          "Changde Tiandingfeng Nonwovens Co Ltd",
+          "Tiandingfeng Nonwovens Co Ltd"
+        ],
+        "section_id": "art_1.2"
+      },
+      {
+        "taric_additional_code": "8999",
+        "category": "residual",
+        "rate_text": "48,1",
+        "names": [],
+        "section_id": "art_1.2"
+      },
+      {
+        "taric_additional_code": "88CD",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Hebei Jinliu Chemical Fiber Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CE",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Hebei Saikefu Nonwovens Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CF",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Hubei Bushi Nonwovens Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CG",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Shouguang Fada Cloth Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CH",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Jiangyin Huasicheng Nonwoven Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      }
+    ],
+    "conditions": {
+      "invoice_declaration_required": true,
+      "invoice_declaration": {
+        "value": "conditional upon presentation to the Member States’ customs authorities of a valid commercial invoice",
+        "quote": "The application of the individual duty rates specified for the companies mentioned in paragraph 2 shall be conditional upon presentation to the Member States’ customs authorities of a valid commercial invoice, on which shall appear a declaration dated and signed by an official of the entity issuing such invoice",
+        "section_id": "art_1.3"
+      },
+      "provisional_collection": {
+        "value": "shall be definitively collected",
+        "quote": "The amounts secured by way of the provisional anti-dumping duty under Commission Implementing Regulation (EU) 2026/1063 shall be definitively collected. The amounts secured in excess of the definitive rates of the anti-dumping duty shall be released.",
+        "section_id": "art_2.1"
+      },
+      "retroactive_collection": null,
+      "new_exporter_clause": {
+        "value": "Article 1(2) may be amended to add new exporting producers from the People’s Republic of China and make them subject to the appropriate weighted average anti-dumping duty rate for cooperating companies not included in the sample",
+        "quote": "Article 1(2) may be amended to add new exporting producers from the People’s Republic of China and make them subject to the appropriate weighted average anti-dumping duty rate for cooperating companies not included in the sample.",
+        "section_id": "art_3.1"
+      },
+      "registration_celex": null
+    }
+  },
+  "tokens_in": 14121,
+  "tokens_out": 9926,
+  "requests": 2,
+  "latency_ms": 83929
+}

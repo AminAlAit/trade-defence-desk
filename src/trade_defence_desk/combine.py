@@ -113,7 +113,7 @@ def run(celexes: list[str]) -> int:
         except extract.MissingKey as e:
             print(e)
             return 1
-        except (AgentRunError, ValueError):  # no answer, or one that does not fit
+        except (AgentRunError, ValueError, extract.WrongModel):  # no usable answer
             model = None
         outcome = combine(celex, raw, sections, model)
         outcomes.append(outcome)

@@ -1,0 +1,64 @@
+{
+  "celex": "32025R2409",
+  "provider": "ai-router",
+  "model": "glm-5.3",
+  "served": [
+    "glm-5.3"
+  ],
+  "prompt_version": "v2-0d425a75",
+  "reading": {
+    "stage": null,
+    "origins": [
+      {
+        "value": "People’s Republic of China",
+        "quote": "originating in the People’s Republic of China",
+        "section_id": "art_1.1"
+      }
+    ],
+    "product_text": {
+      "value": "certain non-woven needle-punched sheets of polyester filaments",
+      "quote": "certain non-woven needle-punched sheets of polyester filaments, whether or not reinforced by glass fibres",
+      "section_id": "art_1.1"
+    },
+    "cn_codes": [
+      {
+        "value": "ex 5603 13 90",
+        "quote": "currently classified under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80 (TARIC codes 5603 13 90 70 and 5603 14 80 70)",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "5603 14 20",
+        "quote": "currently classified under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80 (TARIC codes 5603 13 90 70 and 5603 14 80 70)",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "ex 5603 14 80",
+        "quote": "currently classified under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80 (TARIC codes 5603 13 90 70 and 5603 14 80 70)",
+        "section_id": "art_1.1"
+      }
+    ],
+    "applies_from_rule": {
+      "value": "the day following that of its publication",
+      "quote": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+      "section_id": "art_2.1"
+    },
+    "previous_act": null,
+    "duty_rows": [],
+    "conditions": {
+      "invoice_declaration_required": null,
+      "invoice_declaration": null,
+      "provisional_collection": null,
+      "retroactive_collection": null,
+      "new_exporter_clause": null,
+      "registration_celex": {
+        "value": "2025/2409",
+        "quote": "COMMISSION IMPLEMENTING REGULATION (EU) 2025/2409 of 1 December 2025 making imports of PET spunbond originating in the People’s Republic of China subject to registration",
+        "section_id": "tit"
+      }
+    }
+  },
+  "tokens_in": 8281,
+  "tokens_out": 4775,
+  "requests": 2,
+  "latency_ms": 46588
+}

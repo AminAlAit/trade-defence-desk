@@ -120,12 +120,25 @@ never reported as a result.
 
 ## Step 2, Thu 10 Dec: the setup, then the tag
 
-To add here before the tag:
+### The model setup (written Wed 9 Dec)
 
-- provider, model, settings and prompt version (today: Groq, `openai/gpt-oss-120b`,
-  temperature 0, reasoning effort low, prompt version from `extract.PROMPT_VERSION`);
-- one dry run of the exact exam command on the practice set, with `--dry-run`, which
-  needs no tag and writes no lock;
+| What | Value |
+|---|---|
+| Provider | the team's AI Router, asked for the tier `hetzner-pro` |
+| Model | `glm-5.3` only. When another model answers, the act is asked again, up to three tries a minute apart; if another model still answers, the act counts as a technical failure. So the run uses one model |
+| Settings | temperature 0, at most 32000 output tokens, 600 s per call |
+| Calls per act | at most 6 per try: quote checks, an answer and one retry, so at most 18 over the three tries. In each try a busy router (HTTP 429) is waited out once, for 60 s |
+| Prompt version | `v2-0d425a75` (`extract.PROMPT_VERSION`) |
+
+The token ceiling was 16000 until 9 Dec. A first dry run on 8 Dec (5 practice acts) showed the
+model using all 16000 on one act without writing an answer, and 15297 on another. The ceiling
+was raised to 32000, on practice acts only. The saved answers for the four sample acts were
+kept: each fitted inside the old ceiling.
+
+### Still to add on Thu 10 Dec
+
+- the result of one dry run of the exact exam command on the practice set, with `--dry-run`,
+  which needs no tag and writes no lock;
 - then the commit is tagged `holdout-freeze`.
 
 ## Step 3, Fri 11 Dec
@@ -139,3 +152,7 @@ a failure.
   not by their code (8999). Found while checking lane B's practice labels: an act with
   several countries has one 8999 row per country, a label can hold that code only once, so
   even a perfect reading was scored wrong. No exam result had been seen.
+- **Thu 10 Dec, before the tag:** when another model answers, the act is asked again, up to
+  three tries a minute apart, before it counts as a technical failure. In a dry run on 21
+  practice acts, 6 were technical failures, at least one because the router answered with
+  another model while `glm-5.3` was busy. No exam result had been seen.
