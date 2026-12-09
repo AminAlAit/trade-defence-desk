@@ -9,7 +9,7 @@ Course days still take time, so we count on 14 to 16 real working days per perso
 |---|---|---|---|
 | **M1** | Fri 27 Nov | Walking skeleton | One real act (2026/2393) goes through the pipeline: downloaded, cut into sections, duty table parsed, stored, shown on a case page. Automatic checks are green. `docker compose up` works on two laptops. Data shapes frozen Thu 26 Nov. Sealed exam drawn and sealed. |
 | **M2** | Fri 4 Dec | A real desk on real acts | Practice acts read by parser, model and verifier. Ledger with dates. Bergmann matched. Euros, decisions and highlighted quotes on screen. The replay plays. Practice set complete. First numbers for all three model pieces. First half of the written promise committed. |
-| **M3** | Fri 11 Dec | Feature freeze and the exam | Online on Render. Daily job runs. `holdout-freeze` tagged Thu 10 Dec. The exam runs once on Fri 11 Dec. Results table filled. |
+| **M3** | Fri 11 Dec | Feature freeze and the exam | Online on Streamlit Community Cloud (D-26). Daily job runs. `holdout-freeze` tagged Thu 10 Dec. The exam runs once on Fri 11 Dec. Results table filled. |
 | **M4** | Thu 17 or Fri 18 Dec | Final presentation | README, report, failure analyses merged. Three rehearsals. Backup video recorded. |
 
 ## Before anyone builds: six checks

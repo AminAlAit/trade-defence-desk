@@ -53,7 +53,7 @@ def _origins(title: str) -> list[str]:
     return [name.replace("_and_", " and ") for name in names]
 
 
-def _cn_codes(text: str) -> list[dict]:
+def cn_codes(text: str) -> list[dict]:
     """
     The CN codes of Article 1(1), each with the TARIC code that extends it, if one does.
     """
@@ -75,7 +75,7 @@ def _product(article_1: str) -> dict | None:
     found = PRODUCT.search(article_1)
     if not found:
         return None
-    return {"text_starts_with": found.group(1), "cn_codes": _cn_codes(article_1), "exclusions": []}
+    return {"text_starts_with": found.group(1), "cn_codes": cn_codes(article_1), "exclusions": []}
 
 
 def _applies_from(sections: list[ActSection]) -> str | None:
@@ -112,7 +112,7 @@ def draft(celex: str, labeller: str) -> tuple[dict, str | None]:
     """
     raw = open_act(celex)
     sections = normalise(raw, celex)
-    title = next(s.text for s in sections if s.kind == "title")
+    title = next((s.text for s in sections if s.kind == "title"), "")
     article_1 = next((s.text for s in sections if s.section_id == "art_1.1"), "")
     rows, problem = _company_rows(raw)
     try:

@@ -129,6 +129,8 @@ def _where(loc: tuple[int | str, ...]) -> str:
 
 def check_file(path: Path) -> list[str]:
     """Everything wrong with one label file. An empty list means it is fine."""
+    if not path.is_file():
+        return ["no such file"]
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as e:
