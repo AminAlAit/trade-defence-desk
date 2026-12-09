@@ -6,6 +6,7 @@ The `tdd` command: one entry point for the team's tools.
     tdd practice pick
     tdd model read
     tdd model combine
+    tdd model cost
 """
 
 from __future__ import annotations
@@ -38,12 +39,15 @@ def main(argv: list[str] | None = None) -> int:
     model_read.add_argument("celexes", nargs="*", help="acts to read; none means the practice set")
     model_combine = model_commands.add_parser("combine", help="parser rows checked by the model")
     model_combine.add_argument("celexes", nargs="*", help="acts; none means the practice set")
+    model_commands.add_parser("cost", help="cost per act and the slow end of the timing")
 
     args = parser.parse_args(argv)
     if args.group == "model":
         # loads the model library only when needed
-        from trade_defence_desk import acts, combine, extract
+        from trade_defence_desk import acts, combine, extract, traces
 
+        if args.command == "cost":
+            return traces.report(extract.CACHE)
         celexes = args.celexes or sorted(acts.practice_list())
         return (extract.run if args.command == "read" else combine.run)(celexes)
     if args.group == "labels" and args.command == "check":
