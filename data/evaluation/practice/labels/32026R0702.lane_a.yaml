@@ -1,0 +1,30 @@
+celex: 32026R0702
+act_type: amendment
+kind: AD    # also CVD: amends 2021/1266 (AD) and 2021/1267 (CVD)
+date_document: 2026-03-23
+date_publication: 2026-03-24
+applicable_from_rule: day_after_publication
+
+product: null
+
+origins: ["United States of America"]   # extended in 2011 to biodiesel consigned from Canada
+duty_base: null
+
+company_rows: []
+# removes from Article 2(1) of 2021/1266 and 2021/1267:
+# "DSM Nutritional Products Canada Inc., Dartmouth, Nova Scotia, Canada", C114
+# (name change to KD Pharma Canada Ltd rejected, recitals 3 to 6)
+
+conditions:
+  invoice_declaration_required: null
+  invoice_declaration_article: null
+  invoice_declaration_text: null
+  provisional_amounts: null
+  provisional_act: null
+  retroactive_collection: null
+  registration_act: null
+  new_exporter_clause: null
+
+labelled_by: lane_a
+labelled_from: act text only
+minutes_spent: 12
