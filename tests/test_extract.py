@@ -7,7 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from pydantic_ai.messages import ModelResponse, ToolCallPart
+from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from trade_defence_desk.acts import NotOnPracticeList
@@ -42,14 +42,14 @@ ANSWER = {
 
 
 def scripted(calls: list[int]):
-    """A stand-in model: checks one quote first, then answers. Counts its calls."""
+    """A stand-in model: checks one quote first, then answers in JSON. Counts its calls."""
 
     def reply(messages, info: AgentInfo) -> ModelResponse:
         calls.append(1)
         if len(messages) == 1:
             quotes = [{"section_id": "art_1.1", "quote": "A definitive anti-dumping duty"}]
             return ModelResponse(parts=[ToolCallPart("check_quotes", {"quotes": quotes})])
-        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, ANSWER)])
+        return ModelResponse(parts=[TextPart(json.dumps(ANSWER))])
 
     return FunctionModel(reply)
 
