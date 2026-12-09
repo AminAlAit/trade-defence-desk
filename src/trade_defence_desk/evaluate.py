@@ -26,7 +26,7 @@ from math import comb, sqrt
 from pathlib import Path
 
 import yaml
-from pydantic_ai import AgentRunError, ModelHTTPError
+from pydantic_ai import ModelAPIError, ModelHTTPError
 
 from trade_defence_desk import extract
 from trade_defence_desk.acts import NotOnPracticeList, open_act
@@ -137,14 +137,17 @@ class ActResult:
 def score_act(
     celex: str, raw: bytes, label: ActLabel, model: ActExtraction | None, technical: bool = False
 ) -> ActResult:
-    sections = normalise(raw, celex)
     truth = label_rows(label)
     try:
         parsed: set[Row] | None = system_rows(parse_duty_rows(raw))
     except Exception:
         parsed = None  # any crash counts as wrong, never as missing
     read = system_rows(model.duty_rows) if model else None
-    outcome = combine(celex, raw, sections, model)
+    try:
+        outcome = combine(celex, raw, normalise(raw, celex), model)
+        accepted, checks = outcome.accepted, outcome.checks
+    except Exception:  # an act the desk cannot read at all goes to a person
+        accepted, checks = False, []
     fallback = label_rows(label, "residual")
     systems = {"parser": parsed, "model": read}
     return ActResult(
@@ -153,13 +156,13 @@ def score_act(
         table=has_table(label),
         parser_right=parsed == truth,
         model_right=read == truth,
-        accepted=outcome.accepted,
+        accepted=accepted,
         rows={name: row_counts(truth, rows) for name, rows in systems.items()},
         fallback={name: bool(rows) and fallback <= rows for name, rows in systems.items()}
         if fallback
         else {},
         model=model,
-        checks=outcome.checks,
+        checks=checks,
         technical=technical,
     )
 
@@ -405,8 +408,8 @@ def _model(
     The model's reading, and True when the provider failed (a rate limit, an outage). That is
     a technical failure, not a wrong answer: the act is counted apart, and may be rerun.
     """
-    sections = normalise(raw, celex)
     try:
+        sections = normalise(raw, celex)
         if offline:
             answer = extract.cached(celex, sections, cache)
         else:
@@ -416,7 +419,9 @@ def _model(
         return (extract.to_extraction(answer) if answer else None), False
     except ModelHTTPError as e:
         return None, e.status_code == 429 or e.status_code >= 500
-    except (AgentRunError, ValueError):  # no answer, or one that does not fit: wrong
+    except ModelAPIError:  # the router cannot be reached: ask again later
+        return None, True
+    except Exception:  # no answer, one that does not fit, or an act it cannot read: wrong
         return None, False
 
 
@@ -575,8 +580,12 @@ def exam(
     for celex in celexes:
         model, technical = _model(celex, raws[celex], False, cache, exam=not dry_run)
         results.append(score_act(celex, raws[celex], truth(found[celex]), model, technical))
-    print(report(results, title, agreement_lines({c: found[c] for c in celexes})))
+    text = report(results, title, agreement_lines({c: found[c] for c in celexes}))
+    print(text)
     if not dry_run:
+        saved = folder.parent / f"exam_report_{run_id}.md"  # next to the labels, outside the repo
+        saved.write_text(text + "\n", encoding="utf-8")
+        print(f"Saved to {saved}")
         failed = sum(r.technical for r in results)
         with RUN_ID.open("a", encoding="utf-8") as f:
             f.write(f"{run_id} completed, {failed} technical failures\n")
