@@ -1,0 +1,8 @@
+id: B01
+by: lane_b
+celex: 32026R2393
+field: duty_rows[0].rate_text
+was: "39,8"
+now: "57,5"
+expect_caught: true
+why: "the rate for Hubei Unibon was taken from the underselling margin table in recital 128, not from Article 1(2)"
