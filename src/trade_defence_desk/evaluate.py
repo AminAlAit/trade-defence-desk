@@ -57,6 +57,15 @@ def _name(name: str) -> str:
     return for_quote(name).lower().removeprefix("the ").rstrip(". ")
 
 
+# The rows for "all other companies" are compared by their kind, not their code: an act with
+# several countries gives each country its own 8999 row, and a label can write a code once.
+CATCH_ALL = {"residual", "country_wide"}
+
+
+def _key(code: str | None, category: str) -> str:
+    return category if category in CATCH_ALL or not code else code
+
+
 def label_rows(label: ActLabel, category: str | None = None) -> set[Row]:
     """
     The label's rows as (code, rate, names), or only those of one category.
@@ -64,7 +73,7 @@ def label_rows(label: ActLabel, category: str | None = None) -> set[Row]:
     """
     return {
         (
-            row.code or row.category,
+            _key(row.code, row.category),
             for_quote(row.rate) if row.formula else to_decimal(row.rate),
             frozenset(map(_name, row.names)),
         )
@@ -76,7 +85,7 @@ def label_rows(label: ActLabel, category: str | None = None) -> set[Row]:
 def system_rows(rows: list[DutyRow]) -> set[Row]:
     return {
         (
-            row.taric_additional_code or row.category,
+            _key(row.taric_additional_code, row.category),
             row.rate_pct if row.rate_pct is not None else for_quote(row.rate_text),
             frozenset(map(_name, row.names)),
         )
