@@ -1,22 +1,23 @@
 # 18 The written promise (pre-registration)
 
 **Status: draft, not agreed yet.** Lane A wrote it. Lanes B and C read it and agree before
-it is committed on Fri 4 Dec. After that, nothing below changes without a line in
-"Changes after the commit".
+it is committed, at the latest with the tag `holdout-freeze` on Thu 10 Dec. After that,
+nothing below changes without a line in "Changes after the commit".
 
 This page says how the sealed exam will be scored, before anyone sees an exam result. The
 rules come from [10_EVALUATION.md](10_EVALUATION.md). The scoring code is
 `src/trade_defence_desk/evaluate.py`; the commit that holds this page holds that code.
 
-## Step 1, Fri 4 Dec: the numbers and the code
+## Step 1: the numbers and the code (written Fri 4 Dec)
 
 ### The main number
 
-**Table accuracy.** An act counts as correct when every company row the system accepted on
-its own equals the hand-written table.
+**Table accuracy.** An act counts as correct when the rows the system accepted on its own
+are exactly the hand-written table: no row missing, no row extra, every row right.
 
-- A row is the TARIC additional code, the rate and the company names together. A row
-  without a code (a rate for the whole country) is matched by its kind. So is a row for
+- A row is the TARIC additional code, the rate and the company names together; the names
+  of a grouped cell count as a set, in any order. A row without a code (a rate for the
+  whole country) is matched by its kind, its rate and its names. So is a row for
   all other companies: an act with several countries gives each country its own 8999 row,
   and a label can hold a code only once.
 - Rates are compared as numbers: "39,8" and "39.8" are the same. A rate that is not a plain
@@ -36,7 +37,8 @@ its own equals the hand-written table.
 - An act with no duty rows on either side (a registration, say) is accepted: there is no
   table to check. Such an act never counts for n, because its label has no coded row.
 
-**The bar:** at least 90 % for the combined system, among the acts it accepted.
+**The bar:** at least 90 % for the combined system, among the acts it accepted. That count
+is **n accepted**; it is never more than n, and both are reported.
 
 **Coverage** is always reported next to it: the share of the n acts whose table the
 combined system accepted without a person. Other fields that need a person (an origin
