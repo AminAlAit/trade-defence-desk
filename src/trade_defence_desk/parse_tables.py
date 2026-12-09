@@ -104,7 +104,7 @@ def _article_paragraph_id(el: etree._Element) -> str:
     return f"art_{article}.{paragraph or 1}"
 
 
-def _rate(rate_text: str) -> dict:
+def rate_fields(rate_text: str) -> dict:
     """
     A simple percentage becomes rate_pct. Anything else goes to a person, as written.
     """
@@ -151,7 +151,7 @@ def _annex_rows(root: etree._Element, which: str | None, rate_text: str) -> list
                 category="cooperating_not_sampled",
                 names=[text_of(cells[name_col])],
                 section_id=f"anx_{n}.{p}",
-                **_rate(rate_text),
+                **rate_fields(rate_text),
             )
         )
     if not out:
@@ -191,7 +191,7 @@ def _table_rows(root: etree._Element, table: etree._Element) -> list[DutyRow]:
                 category=category,
                 names=[] if category == "residual" else _names(cells[0]),
                 section_id=section_id,
-                **_rate(rate_text),
+                **rate_fields(rate_text),
             )
         )
     return out

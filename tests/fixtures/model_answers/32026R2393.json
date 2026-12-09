@@ -1,0 +1,148 @@
+{
+  "celex": "32026R2393",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "v1-dcf018c8",
+  "reading": {
+    "stage": {
+      "value": "definitive",
+      "quote": "imposing a definitive anti-dumping duty",
+      "section_id": "tit"
+    },
+    "origins": [
+      {
+        "value": "People’s Republic of China",
+        "quote": "originating in the People’s Republic of China",
+        "section_id": "art_1.1"
+      }
+    ],
+    "product_text": {
+      "value": "non-woven needle-punched sheets of polyester filaments",
+      "quote": "non-woven needle-punched sheets of polyester filaments, whether or not reinforced by glass fibres, weighing more than 70 g/m2, of a thickness exceeding 0,5 mm but not exceeding 1,8 mm, impregnated with one or more binders, containing less than 30 % of glass fibres by weight, not coated or covered, currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80 (TARIC codes 5603 13 90 70 and 5603 14 80 70) and originating in the People’s Republic of China..",
+      "section_id": "art_1.1"
+    },
+    "cn_codes": [
+      {
+        "value": "ex 5603 13 90",
+        "quote": "ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "5603 14 20",
+        "quote": "ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "ex 5603 14 80",
+        "quote": "ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
+        "section_id": "art_1.1"
+      }
+    ],
+    "applies_from_rule": {
+      "value": "the day following that of its publication",
+      "quote": "on the day following that of its publication",
+      "section_id": "art_4.1"
+    },
+    "previous_act": {
+      "value": "2026/1063",
+      "quote": "Commission Implementing Regulation (EU) 2026/1063",
+      "section_id": "art_2.1"
+    },
+    "duty_rows": [
+      {
+        "taric_additional_code": "88CB",
+        "category": "individual",
+        "rate_text": "39,8",
+        "names": [
+          "Hubei Unibon nonwovens Co Ltd"
+        ],
+        "section_id": "art_1.2"
+      },
+      {
+        "taric_additional_code": "88CC",
+        "category": "individual",
+        "rate_text": "48,1",
+        "names": [
+          "Tiandingfeng Nonwovens Co Ltd"
+        ],
+        "section_id": "art_1.2"
+      },
+      {
+        "taric_additional_code": "88CD",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Hebei Jinliu Chemical Fiber Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CE",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Hebei Saikefu Nonwovens Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CF",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Hubei Bushi Nonwovens Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CG",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Shouguang Fada Cloth Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CH",
+        "category": "cooperating_not_sampled",
+        "rate_text": "47,1",
+        "names": [
+          "Jiangyin Huasicheng Nonwoven Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "8999",
+        "category": "residual",
+        "rate_text": "48,1",
+        "names": [],
+        "section_id": "art_1.2"
+      }
+    ],
+    "conditions": {
+      "invoice_declaration_required": true,
+      "invoice_declaration": {
+        "value": "valid commercial invoice",
+        "quote": "valid commercial invoice",
+        "section_id": "art_1.3"
+      },
+      "provisional_collection": {
+        "value": "The amounts secured by way of the provisional anti-dumping duty ... shall be definitively collected",
+        "quote": "The amounts secured by way of the provisional anti-dumping duty under Commission Implementing Regulation (EU) 2026/1063 shall be definitively collected",
+        "section_id": "art_2.1"
+      },
+      "retroactive_collection": null,
+      "new_exporter_clause": {
+        "value": "Article 1(2) may be amended to add new exporting producers",
+        "quote": "Article 1(2) may be amended to add new exporting producers",
+        "section_id": "art_3.1"
+      },
+      "registration_celex": null
+    }
+  },
+  "tokens_in": 6506,
+  "tokens_out": 2735,
+  "requests": 2,
+  "latency_ms": 51463
+}

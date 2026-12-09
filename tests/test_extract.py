@@ -1,0 +1,106 @@
+"""
+The model's reading, without a model: a scripted stand-in, and one recorded real answer.
+"""
+
+import json
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from pydantic_ai.messages import ModelResponse, ToolCallPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+from trade_defence_desk.acts import NotOnPracticeList
+from trade_defence_desk.extract import act_text, ask, quote_check, read, to_extraction
+from trade_defence_desk.normalise import load_sample, normalise
+
+RECORDED = Path(__file__).parent / "fixtures" / "model_answers"
+SECTIONS = normalise(load_sample("32026R2393"), "32026R2393")
+
+ANSWER = {
+    "stage": {
+        "value": "definitive",
+        "quote": "A definitive anti-dumping duty is imposed",
+        "section_id": "art_1.1",
+    },
+    "duty_rows": [
+        {
+            "taric_additional_code": "88CB",
+            "category": "individual",
+            "rate_text": "39,8",
+            "names": ["Hubei Unibon nonwovens Co Ltd"],
+            "section_id": "art_1.2",
+        },
+        {
+            "taric_additional_code": "8999",
+            "category": "residual",
+            "rate_text": "EUR 12 per tonne",
+            "section_id": "art_1.2",
+        },
+    ],
+}
+
+
+def scripted(calls: list[int]):
+    """A stand-in model: checks one quote first, then answers. Counts its calls."""
+
+    def reply(messages, info: AgentInfo) -> ModelResponse:
+        calls.append(1)
+        if len(messages) == 1:
+            quotes = [{"section_id": "art_1.1", "quote": "A definitive anti-dumping duty"}]
+            return ModelResponse(parts=[ToolCallPart("check_quotes", {"quotes": quotes})])
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, ANSWER)])
+
+    return FunctionModel(reply)
+
+
+def test_the_model_sees_no_recitals():
+    text = act_text(SECTIONS)
+    assert "[tit]" in text and "[art_1.2]" in text and "[anx_1.2]" in text
+    assert "[rct_" not in text and "[cit_" not in text
+
+
+def test_the_quote_tool():
+    assert quote_check(SECTIONS, "art_1.1", "A definitive anti-dumping duty is imposed") == "found"
+    # curly or straight apostrophe, space before a comma or not: the same quote
+    assert quote_check(SECTIONS, "art_1.1", "CN codes ex 5603 13 90, 5603 14 20") == "found"
+    assert quote_check(SECTIONS, "art_1.1", "A provisional duty") == "not word for word in art_1.1"
+    assert quote_check(SECTIONS, "rct_5", "anything").startswith("there is no paragraph")
+
+
+def test_ask_checks_quotes_then_answers_and_caches(tmp_path):
+    calls: list[int] = []
+    answer, cached = ask("32026R2393", SECTIONS, scripted(calls), tmp_path)
+    assert (cached, len(calls), answer["requests"]) == (False, 2, 2)
+    assert answer["reading"]["stage"]["value"] == "definitive"
+
+    again, cached = ask("32026R2393", SECTIONS, scripted(calls), tmp_path)
+    assert cached and again == answer
+    assert len(calls) == 2  # the cache answered, the model was not asked
+
+
+def test_numbers_and_cost_come_from_python(tmp_path):
+    answer, _ = ask("32026R2393", SECTIONS, scripted([]), tmp_path)
+    answer.update(tokens_in=1_000_000, tokens_out=1_000_000)
+    extraction = to_extraction(answer)
+    first, fallback = extraction.duty_rows
+    assert first.rate_pct == Decimal("39.8")
+    assert fallback.rate_pct is None and fallback.needs_review
+    assert extraction.cost_eur == Decimal("0.645000")  # (0.15 + 0.60) dollars at 0.86
+    assert extraction.system == "llm" and extraction.model == "openai/gpt-oss-120b"
+
+
+def test_an_act_off_the_list_is_never_sent(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    calls: list[int] = []
+    with pytest.raises(NotOnPracticeList):
+        read("32099R9999", scripted(calls), tmp_path)
+    assert calls == []
+
+
+def test_the_recorded_answer_for_2393():
+    answer = json.loads((RECORDED / "32026R2393.json").read_text(encoding="utf-8"))
+    extraction = to_extraction(answer)
+    assert len(extraction.duty_rows) == 8
+    assert [r.taric_additional_code for r in extraction.duty_rows][-1] == "8999"
+    assert extraction.stage is not None and extraction.stage.value == "definitive"

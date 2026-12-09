@@ -30,6 +30,9 @@ NOT_TEXT = ("oj-ti-art", "oj-sti-art", "eli-title")
 BLOCK = {"p", "div", "td", "th", "tr", "table", "tbody", "br", "li"}
 GAP = "\x00"  # where a footnote marker was, so the space before it goes too
 SPACES = re.compile(r"[\s\u00a0\u2009\u202f\u2007]+")
+QUOTE_MARKS = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"'})
+SPACE_BEFORE = re.compile(r" ([,.;:)])")
+DECIMAL_COMMA = re.compile(r"(?<=\d),(?=\d)")
 
 
 def load_sample(celex: str) -> bytes:
@@ -44,6 +47,15 @@ def clean(text: str) -> str:
     All kinds of spaces become one normal space.
     """
     return SPACES.sub(" ", text).strip()
+
+
+def for_quote(text: str) -> str:
+    """
+    The form two texts are compared in by the quote gate. Spaces cleaned, curly quotes made
+    straight, no space before a comma or a full stop, and "39,8" written as "39.8".
+    """
+    text = clean(text).translate(QUOTE_MARKS)
+    return DECIMAL_COMMA.sub(".", SPACE_BEFORE.sub(r"\1", text))
 
 
 def to_decimal(text: str) -> Decimal:
