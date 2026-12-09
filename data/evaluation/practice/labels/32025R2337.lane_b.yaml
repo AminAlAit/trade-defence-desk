@@ -1,0 +1,52 @@
+# Empty answer file ("label") for one act, in the format of `tdd labels check` (X-05, #92).
+# Save it as <celex>.<labeller>.yaml; the viewer's "Download YAML" does that for you.
+# Fill every field marked REQUIRED. Leave an optional field as null when the act does not
+# say it. Never guess. Copy numbers exactly as the act writes them, comma included ("39,8").
+
+celex: 32025R2337
+act_type: amendment
+kind: AD
+date_document: 2025-11-24
+date_publication: 2025-11-25
+applicable_from_rule: day_after_publication
+
+product: null
+
+origins: ["People's Republic of China"]
+duty_base: null
+
+company_rows:
+  - code: "B990"
+    category: individual
+    rate: "23,0"
+    names:                       # grouped cell headed "CNBM Group:"
+      - "Jushi Group Co., Ltd."
+      - "Jushi Group Chengdu Co., Ltd."
+      - "Jushi Group Jiujiang Co., Ltd."
+      - "Taishan Fiberglass Inc."
+  - code: "A983"
+    category: individual
+    rate: "17,2"
+    names: ["Jiangsu Changhai Composite Materials Holding Co., Ltd."]
+  - code: "B991"
+    category: cooperating_not_sampled
+    rate: "20,5"
+    names: ["Chongqing Polycomp International Corporation"]
+  - code: "A999"
+    category: residual
+    rate: "23,0"
+    names: []
+
+conditions:
+  invoice_declaration_required: null
+  invoice_declaration_article: null
+  invoice_declaration_text: null
+  provisional_amounts: null
+  provisional_act: null
+  retroactive_collection: null
+  registration_act: null
+  new_exporter_clause: true      # Article 2
+
+labelled_by: lane_b
+labelled_from: act text only
+minutes_spent: null

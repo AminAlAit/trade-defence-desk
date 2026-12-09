@@ -1,0 +1,43 @@
+celex: 32025D1067
+act_type: termination
+kind: AD
+date_document: 2025-05-28
+date_publication: 2025-06-02
+applicable_from_rule: day_after_publication
+
+product:
+  text_starts_with: "certain seamless pipes and tubes of iron or steel"
+  cn_codes:
+    - {code: "7304 19 10", ex: true,  taric: "7304 19 10 20"}
+    - {code: "7304 19 30", ex: true,  taric: "7304 19 30 20"}
+    - {code: "7304 23 00", ex: true,  taric: "7304 23 00 20"}
+    - {code: "7304 29 10", ex: true,  taric: "7304 29 10 20"}
+    - {code: "7304 29 30", ex: true,  taric: "7304 29 30 20"}
+    - {code: "7304 31 20", ex: true,  taric: "7304 31 20 30"}
+    - {code: "7304 31 80", ex: true,  taric: "7304 31 80 30"}
+    - {code: "7304 39 50", ex: true,  taric: "7304 39 50 30"}
+    - {code: "7304 39 82", ex: true,  taric: "7304 39 82 30"}
+    - {code: "7304 39 83", ex: true,  taric: "7304 39 83 20"}
+    - {code: "7304 51 89", ex: true,  taric: "7304 51 89 30"}
+    - {code: "7304 59 82", ex: true,  taric: "7304 59 82 30"}
+    - {code: "7304 59 83", ex: true,  taric: "7304 59 83 20"}
+  exclusions: []
+
+origins: ["People's Republic of China"]
+duty_base: null
+
+company_rows: []
+
+conditions:
+  invoice_declaration_required: null
+  invoice_declaration_article: null
+  invoice_declaration_text: null
+  provisional_amounts: null
+  provisional_act: null
+  retroactive_collection: null
+  registration_act: "2024/2720"   # Article 2: registration ends
+  new_exporter_clause: null
+
+labelled_by: lane_a
+labelled_from: act text only
+minutes_spent: 4
