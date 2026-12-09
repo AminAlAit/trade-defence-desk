@@ -1,0 +1,8 @@
+{
+  "_source": "Regulation (EU) 2026/2393, Art 1(1): CN codes ex 5603 13 90, 5603 14 20 and ex 5603 14 80 (TARIC codes 5603 13 90 70 and 5603 14 80 70). Until lane B stores measure_product (B-08), this file stands in.",
+  "products": [
+    {"measure_id": "32026R2393", "cn_code": "5603 13 90", "is_ex_code": true, "taric_code": "5603 13 90 70"},
+    {"measure_id": "32026R2393", "cn_code": "5603 14 20", "is_ex_code": false, "taric_code": null},
+    {"measure_id": "32026R2393", "cn_code": "5603 14 80", "is_ex_code": true, "taric_code": "5603 14 80 70"}
+  ]
+}
