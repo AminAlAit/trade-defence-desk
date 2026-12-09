@@ -51,13 +51,16 @@ def main(argv: list[str] | None = None) -> int:
     eval_exam.add_argument("--acts", type=Path, required=True, help="file with the exam act ids")
     eval_exam.add_argument("--labels", type=Path, required=True, help="the exam label folder")
     eval_exam.add_argument("--after-failure", help="a second run only after a technical failure")
+    eval_exam.add_argument(
+        "--dry-run", action="store_true", help="the practice set, before the tag"
+    )
 
     args = parser.parse_args(argv)
     if args.group == "eval":
         from trade_defence_desk import evaluate
 
         if args.command == "exam":
-            return evaluate.exam(args.acts, args.labels, args.after_failure)
+            return evaluate.exam(args.acts, args.labels, args.after_failure, args.dry_run)
         return evaluate.practice(args.labels or evaluate.LABELS, args.offline)
     if args.group == "model":
         # loads the model library only when needed

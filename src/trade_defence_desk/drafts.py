@@ -28,7 +28,9 @@ from trade_defence_desk.triage import triage
 LABELS = Path("data/evaluation/practice/labels")
 
 SIGNED = re.compile(r"\bof (\d{1,2} [A-Z][a-z]+ \d{4})\b")
-ORIGIN = re.compile(r"originating in (?:the )?(.+?)(?: following | subject to |, |$)")
+ORIGIN = re.compile(r"originating in (?:the )?(.+?)(?:,? following |,? subject to |, as |$)")
+# Country names that hold an "and", kept whole when origins are split.
+WHOLE = ("Bosnia and Herzegovina", "Trinidad and Tobago", "Antigua and Barbuda")
 PRODUCT = re.compile(r"imports (?:into the Union )?of (.+?),")
 CN = re.compile(r"(ex )?(\d{4}(?: \d{2}){0,2})\b")
 TARIC = re.compile(r"\(TARIC codes? ([^)]*)\)")
@@ -42,7 +44,13 @@ def _signed(title: str) -> date | None:
 
 def _origins(title: str) -> list[str]:
     found = ORIGIN.search(title)
-    return re.split(r", | and ", found.group(1)) if found else []
+    if not found:
+        return []
+    text = found.group(1)
+    for name in WHOLE:
+        text = text.replace(name, name.replace(" and ", "_and_"))
+    names = re.split(r", (?:and )?| and (?:the )?", text)
+    return [name.replace("_and_", " and ") for name in names]
 
 
 def _cn_codes(text: str) -> list[dict]:
@@ -84,8 +92,8 @@ def _company_rows(raw: bytes) -> tuple[list[dict], str | None]:
     """
     try:
         rows = parse_duty_rows(raw)
-    except ValueError as e:
-        return [], str(e)
+    except Exception as e:  # any crash: the labeller writes the rows
+        return [], str(e) if isinstance(e, ValueError) else repr(e)
     return [
         {
             "code": row.taric_additional_code,
