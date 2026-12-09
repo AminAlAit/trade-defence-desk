@@ -58,6 +58,10 @@ BUDGET = UsageLimits(request_limit=6)  # quote checks, an answer, and one retry
 CACHE = Path("data/model_cache")
 PARTS = {"title", "article", "annex"}
 RATE_LIMIT_WAIT = 60  # seconds to wait once when the provider says it is busy
+# glm-5.3 is often busy, and the router then answers with another model: ask up to three
+# times, a minute apart, before that act counts as a technical failure.
+MODEL_TRIES = 3
+WRONG_MODEL_WAIT = 60
 
 # US dollars per million tokens in and out, for answers recorded with a provider that
 # charges per token. The router runs on a flat subscription, so its answers have no cost.
@@ -234,21 +238,26 @@ def ask(
             raise MissingKey
         model = OpenAIChatModel(TIER, provider=OpenAIProvider(base_url=url, api_key=token))
         pin = MODEL
-    start = time.perf_counter()
     with act_trace(celex, exam):
         agent = _agent(model)
-        try:
-            result = agent.run_sync(text, deps=sections, usage_limits=BUDGET)
-        except ModelHTTPError as e:
-            if e.status_code != 429:
-                raise
-            time.sleep(RATE_LIMIT_WAIT)  # busy: wait once, then retry
-            result = agent.run_sync(text, deps=sections, usage_limits=BUDGET)
-    served = sorted(
-        {m.model_name or "" for m in result.all_messages() if isinstance(m, ModelResponse)}
-    )
-    if pin and served != [pin]:
-        raise WrongModel(served)
+        for attempt in range(MODEL_TRIES):
+            if attempt:
+                time.sleep(WRONG_MODEL_WAIT)  # another model answered: wait, then ask again
+            start = time.perf_counter()
+            try:
+                result = agent.run_sync(text, deps=sections, usage_limits=BUDGET)
+            except ModelHTTPError as e:
+                if e.status_code != 429:
+                    raise
+                time.sleep(RATE_LIMIT_WAIT)  # busy: wait once, then retry
+                result = agent.run_sync(text, deps=sections, usage_limits=BUDGET)
+            served = sorted(
+                {m.model_name or "" for m in result.all_messages() if isinstance(m, ModelResponse)}
+            )
+            if not pin or served == [pin]:
+                break
+        else:
+            raise WrongModel(served)
     usage = result.usage
     answer = {
         "celex": celex,
