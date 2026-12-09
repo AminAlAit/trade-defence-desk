@@ -1,0 +1,45 @@
+# Empty answer file ("label") for one act, in the format of `tdd labels check` (X-05, #92).
+# Save it as <celex>.<labeller>.yaml; the viewer's "Download YAML" does that for you.
+# Fill every field marked REQUIRED. Leave an optional field as null when the act does not
+# say it. Never guess. Copy numbers exactly as the act writes them, comma included ("39,8").
+
+celex: CELEX_HERE
+act_type:              # REQUIRED: provisional, definitive, definitive_expiry_review, ...
+kind:                  # REQUIRED: AD or CVD
+date_document:         # REQUIRED: YYYY-MM-DD
+date_publication: null
+applicable_from_rule: null
+
+# REQUIRED for provisional, definitive and definitive_expiry_review acts. Otherwise: null
+product:
+  text_starts_with:    # the first words of the product sentence
+  cn_codes:
+    # one entry per code, written as in the act: "5603 13 90"; ex: true for "ex" codes
+    - {code: "", ex: false, taric: null}
+  exclusions: []
+
+origins: []            # as the act writes them, e.g. ["People's Republic of China"]
+duty_base: null
+
+company_rows: []
+# One entry per row of the duty table; a grouped cell is one entry with several names.
+# Delete the [] above and write rows like this:
+# company_rows:
+#   - code: C001         # TARIC additional code, or null
+#     category: individual   # individual, cooperating_not_sampled, residual, country_wide
+#     rate: "39,8"
+#     names: ["Company name as in the act"]
+
+conditions:
+  invoice_declaration_required: null
+  invoice_declaration_article: null
+  invoice_declaration_text: null
+  provisional_amounts: null
+  provisional_act: null
+  retroactive_collection: null
+  registration_act: null
+  new_exporter_clause: null
+
+labelled_by: LABELLER_HERE
+labelled_from: act text only
+minutes_spent: null
