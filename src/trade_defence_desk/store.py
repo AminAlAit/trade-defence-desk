@@ -99,16 +99,24 @@ def to_ledger(
     measure: Measure, rows: list[DutyRow], basis: str
 ) -> tuple[list[MeasureRate], list[CompanyAlias]]:
     """
-    Parser rows as lane B's MeasureRate and CompanyAlias. One rate per code.
+    Parser rows as lane B's MeasureRate and CompanyAlias. One rate per code and country.
     """
     rates, aliases = [], []
     for row in rows:
-        rate_id = f"{measure.measure_id}-{row.taric_additional_code or 'all'}"
+        if row.origin_country is None and len(measure.origin_countries) > 1:
+            raise ValueError("a duty row without its country, in an act with several origins")
+        code = row.taric_additional_code or "all"
+        # several origins repeat a code, like 8999, so the country goes into the id
+        rate_id = (
+            f"{measure.measure_id}-{row.origin_country}-{code}"
+            if row.origin_country
+            else f"{measure.measure_id}-{code}"
+        )
         rates.append(
             MeasureRate(
                 rate_id=rate_id,
                 measure_id=measure.measure_id,
-                origin_country=measure.origin_countries[0],
+                origin_country=row.origin_country or measure.origin_countries[0],
                 taric_additional_code=row.taric_additional_code,
                 rate_category=row.category,
                 rate_pct=row.rate_pct,
