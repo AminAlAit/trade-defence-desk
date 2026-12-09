@@ -20,6 +20,21 @@ from lxml import etree  # ty: ignore[missing-module-member]
 from trade_defence_desk.contracts.lane_a import ActSection, SectionKind
 
 X = "{http://www.w3.org/1999/xhtml}"
+ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50}
+
+
+def number_of(value: str) -> int | None:
+    """
+    "11" or "XI" gives 11. None for anything else.
+    """
+    if value.isdigit():
+        return int(value)
+    if not value or any(c not in ROMAN for c in value):
+        return None
+    digits = [ROMAN[c] for c in value]
+    return sum(-d if d < nxt else d for d, nxt in zip(digits, [*digits[1:], 0], strict=True))
+
+
 # Repository data, not package data: the code runs from this checkout (uv sync installs it
 # in editable mode), so the sample acts are found from here.
 SAMPLE_ACTS = Path(__file__).resolve().parents[2] / "data" / "sample_acts"
@@ -163,16 +178,19 @@ def annex_parts(annex: etree._Element) -> list[etree._Element]:
 def numbered(root: etree._Element, prefix: str) -> list[tuple[int, etree._Element]]:
     """
     Every element with an id like art_1, art_2, in number order. A gap in the numbers is fine.
+    Roman numbers count too: 2025/1985 has anx_I and anx_II.
     """
     found = []
     for el in root.iter():
         match = (
-            re.fullmatch(rf"{prefix}_(\d+)", el.get("id") or "")
+            re.fullmatch(rf"{prefix}_(\d+|[IVXL]+)", el.get("id") or "")
             if isinstance(el.tag, str)
             else None
         )
         if match:
-            found.append((int(match.group(1)), el))
+            number = number_of(match.group(1))
+            if number is not None:
+                found.append((number, el))
     return sorted(found, key=lambda pair: pair[0])
 
 

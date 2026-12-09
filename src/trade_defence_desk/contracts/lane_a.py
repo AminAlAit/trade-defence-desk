@@ -79,7 +79,8 @@ class DutyRow(Contract):
     # Added: an act with several origins repeats a code, like 8999, once per country.
     origin_country: CountryCode | None = Field(default=None, examples=["CN"])
     category: RateCategory
-    rate_pct: Decimal | None = Field(default=None, ge=0, le=100)
+    # No upper bound: duties above 100 % exist (2025/1151: 131,1 %; 2026/1045: 210,4 %).
+    rate_pct: Decimal | None = Field(default=None, ge=0)
     rate_text: str  # as written, "39,8"
     names: list[str] = []  # a grouped cell gives two
     section_id: str = Field(pattern=SECTION_ID)
