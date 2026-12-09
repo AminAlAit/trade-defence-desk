@@ -272,3 +272,28 @@ def test_name_match_needs_purchase_line():
             score=0.1,
             matcher_version="v1",
         )
+
+
+def test_a_rate_above_100_percent_is_allowed():
+    # Real duties go above 100 %: 2026/1045 has 210,4 %.
+    rate = MeasureRate(
+        rate_id="r1",
+        measure_id=M,
+        origin_country="CN",
+        rate_category="residual",
+        rate_pct=Decimal("210.4"),
+        basis=BASIS,
+    )
+    assert rate.rate_pct == Decimal("210.4")
+
+
+def test_a_negative_rate_is_refused():
+    with pytest.raises(ValidationError):
+        MeasureRate(
+            rate_id="r1",
+            measure_id=M,
+            origin_country="CN",
+            rate_category="residual",
+            rate_pct=Decimal("-1"),
+            basis=BASIS,
+        )
