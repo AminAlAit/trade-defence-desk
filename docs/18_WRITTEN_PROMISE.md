@@ -16,7 +16,9 @@ rules come from [10_EVALUATION.md](10_EVALUATION.md). The scoring code is
 its own equals the hand-written table.
 
 - A row is the TARIC additional code, the rate and the company names together. A row
-  without a code (a rate for the whole country) is matched by its kind.
+  without a code (a rate for the whole country) is matched by its kind. So is a row for
+  all other companies: an act with several countries gives each country its own 8999 row,
+  and a label can hold a code only once.
 - Rates are compared as numbers: "39,8" and "39.8" are the same. A rate that is not a plain
   percentage is compared as text.
 - Names are compared as written, after the same cleaning as the quote gate: upper and
@@ -144,4 +146,7 @@ a failure.
 
 ## Changes after the commit
 
-None yet.
+- **Thu 10 Dec, before the tag:** rows for all other companies are matched by their kind,
+  not by their code (8999). Found while checking lane B's practice labels: an act with
+  several countries has one 8999 row per country, a label can hold that code only once, so
+  even a perfect reading was scored wrong. No exam result had been seen.
