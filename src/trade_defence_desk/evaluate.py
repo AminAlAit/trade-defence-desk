@@ -14,6 +14,7 @@ answer counts as wrong, never as missing. Intervals: Wilson, or the exact method
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import random
 import re
@@ -26,7 +27,7 @@ from math import comb, sqrt
 from pathlib import Path
 
 import yaml
-from pydantic_ai import ModelAPIError, ModelHTTPError
+from pydantic_ai import AgentRunError, ModelAPIError, ModelHTTPError
 
 from trade_defence_desk import extract
 from trade_defence_desk.acts import NotOnPracticeList, open_act
@@ -128,6 +129,9 @@ class ActResult:
     model: ActExtraction | None
     checks: list[FieldCheck]
     technical: bool = False  # the provider failed on this act: counted apart, may be rerun
+    crashes: list[str] = dataclasses.field(
+        default_factory=list
+    )  # bugs, not answers: "parser: KeyError"
 
     @property
     def combined_right(self) -> bool:
@@ -135,19 +139,35 @@ class ActResult:
 
 
 def score_act(
-    celex: str, raw: bytes, label: ActLabel, model: ActExtraction | None, technical: bool = False
+    celex: str,
+    raw: bytes,
+    label: ActLabel,
+    model: ActExtraction | None,
+    technical: bool = False,
+    crashes: list[str] | None = None,
 ) -> ActResult:
+    """
+    One act scored. A refusal (ValueError) is a wrong answer; any other error is a crash: also
+    wrong, never missing, and counted in the report so that a bug cannot hide as "wrong".
+    """
+    crashes = list(crashes or [])
     truth = label_rows(label)
+    parsed: set[Row] | None = None
     try:
-        parsed: set[Row] | None = system_rows(parse_duty_rows(raw))
-    except Exception:
-        parsed = None  # any crash counts as wrong, never as missing
+        parsed = system_rows(parse_duty_rows(raw))
+    except ValueError:  # the parser stops on a layout it does not know
+        pass
+    except Exception as e:
+        crashes.append(f"parser: {type(e).__name__}")
     read = system_rows(model.duty_rows) if model else None
+    accepted, checks = False, []  # an act the desk cannot read at all goes to a person
     try:
         outcome = combine(celex, raw, normalise(raw, celex), model)
         accepted, checks = outcome.accepted, outcome.checks
-    except Exception:  # an act the desk cannot read at all goes to a person
-        accepted, checks = False, []
+    except ValueError:
+        pass
+    except Exception as e:
+        crashes.append(f"combined: {type(e).__name__}")
     fallback = label_rows(label, "residual")
     systems = {"parser": parsed, "model": read}
     return ActResult(
@@ -164,6 +184,7 @@ def score_act(
         model=model,
         checks=checks,
         technical=technical,
+        crashes=crashes,
     )
 
 
@@ -308,6 +329,11 @@ def report(results: list[ActResult], title: str, extra: list[str] | None = None)
     lines.append(f"- acts with no model answer: {sum(r.model is None for r in results)}")
     technical = sum(r.technical for r in results)
     lines.append(f"- of those, the provider failed (technical, may be rerun): {technical}")
+    crashed = sorted({c for r in results for c in r.crashes})
+    lines.append(
+        f"- acts where the code crashed (a bug; counted as wrong): "
+        f"{sum(bool(r.crashes) for r in results)}" + (f" ({', '.join(crashed)})" if crashed else "")
+    )
     return "\n".join(lines + (extra or []))
 
 
@@ -421,8 +447,22 @@ def _model(
         return None, e.status_code == 429 or e.status_code >= 500
     except ModelAPIError:  # the router cannot be reached: ask again later
         return None, True
-    except Exception:  # no answer, one that does not fit, or an act it cannot read: wrong
+    except (AgentRunError, ValueError):  # no answer, one that does not fit, an act it cannot read
         return None, False
+
+
+def _read(
+    celex: str, raw: bytes, offline: bool, cache: Path, *, exam: bool
+) -> tuple[ActExtraction | None, bool, list[str]]:
+    """
+    _model, with any other error caught: a bug, not an answer. Wrong, and counted as a crash.
+    """
+    try:
+        return *_model(celex, raw, offline, cache, exam=exam), []
+    except extract.MissingKey:
+        raise
+    except Exception as e:
+        return None, False, [f"model: {type(e).__name__}"]
 
 
 def practice(folder: Path = LABELS, offline: bool = False, cache: Path = extract.CACHE) -> int:
@@ -440,14 +480,14 @@ def practice(folder: Path = LABELS, offline: bool = False, cache: Path = extract
     for celex, by in sorted(found.items()):
         try:
             raw = open_act(celex)
-            model, technical = _model(celex, raw, offline, cache, exam=False)
+            model, technical, crashes = _read(celex, raw, offline, cache, exam=False)
         except NotOnPracticeList as e:
             print(f"{celex}: {e}; its label is left out")
             continue
         except extract.MissingKey as e:
             print(f"{e} Or score cached answers only: tdd eval run --offline")
             return 1
-        results.append(score_act(celex, raw, truth(by), model, technical))
+        results.append(score_act(celex, raw, truth(by), model, technical, crashes))
     title = "Practice set, tuned on. Not a result: the sealed exam is."
     print(report(results, title, agreement_lines(found)))
     return 0
@@ -578,8 +618,9 @@ def exam(
         title = f"Sealed exam, run {run_id}, at tag {FREEZE_TAG}."
     results = []
     for celex in celexes:
-        model, technical = _model(celex, raws[celex], False, cache, exam=not dry_run)
-        results.append(score_act(celex, raws[celex], truth(found[celex]), model, technical))
+        model, technical, crashes = _read(celex, raws[celex], False, cache, exam=not dry_run)
+        label = truth(found[celex])
+        results.append(score_act(celex, raws[celex], label, model, technical, crashes))
     text = report(results, title, agreement_lines({c: found[c] for c in celexes}))
     print(text)
     if not dry_run:

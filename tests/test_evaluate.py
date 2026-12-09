@@ -419,3 +419,34 @@ def test_the_exam_report_is_saved_next_to_the_labels(exam_room, capsys):
     saved = list(exam_room.glob("exam_report_*.md"))
     assert len(saved) == 1
     assert saved[0].read_text(encoding="utf-8").startswith("Sealed exam, run")
+
+
+def test_a_parser_bug_is_counted_as_a_crash(monkeypatch):
+    def broken(raw):
+        raise KeyError("oops")
+
+    monkeypatch.setattr(evaluate, "parse_duty_rows", broken)
+    result = score_act("32026R2393", load_sample("32026R2393"), ActLabel(**sample()), None)
+    assert not result.parser_right and result.crashes == ["parser: KeyError"]
+    out = report([result], "t")
+    assert "acts where the code crashed (a bug; counted as wrong): 1 (parser: KeyError)" in out
+
+
+def test_a_refusal_is_not_a_crash(monkeypatch):
+    def refuse(raw):
+        raise ValueError("odd table")
+
+    monkeypatch.setattr(evaluate, "parse_duty_rows", refuse)
+    result = score_act("32026R2393", load_sample("32026R2393"), ActLabel(**sample()), None)
+    assert result.crashes == []
+    assert "the code crashed (a bug; counted as wrong): 0" in report([result], "t")
+
+
+def test_a_model_bug_shows_in_the_exam_report(exam_room, monkeypatch, capsys):
+    def broken(*args, exam):
+        raise KeyError("oops")
+
+    monkeypatch.setattr(evaluate, "_model", broken)
+    assert evaluate.exam(exam_room / "acts.txt", exam_room / "labels") == 0
+    out = capsys.readouterr().out
+    assert "the code crashed (a bug; counted as wrong): 1 (model: KeyError)" in out
