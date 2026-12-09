@@ -1,0 +1,62 @@
+celex: 32026R1823
+act_type: definitive
+kind: AD
+date_document: 2026-07-27
+date_publication: 2026-07-28
+applicable_from_rule: day_after_publication
+
+product:
+  text_starts_with: "synthetic continuous filament yarns of aliphatic polyamides"
+  cn_codes:
+    - {code: "5402 31 00", ex: false, taric: null}
+    - {code: "5402 45 00", ex: false, taric: null}
+    - {code: "5402 51 00", ex: false, taric: null}
+    - {code: "5402 61 00", ex: false, taric: null}
+  exclusions: []
+
+origins: ["People's Republic of China"]
+duty_base: "net, free-at-Union-frontier price, before duty"
+
+company_rows:
+  - code: "88BB"
+    category: individual
+    rate: "60,0"
+    names:
+      - "Fujian Eversun Jinjiang Co., Ltd."
+      - "Fujian Jingfeng Technology Co., Ltd."
+      - "Fujian Xinchuang Nylon Industrial Co., Ltd."
+      - "Fujian Jinyi High Performance Material Co., Ltd."
+  - code: "88BC"
+    category: individual
+    rate: "67,6"
+    names:
+      - "Fujian Highsun Synthetic Fiber, Technology Co., Ltd."
+      - "Fuzhou Liyuan Polyamide Industry Co., Ltd."
+      - "Fujian Liheng Polyamide Industry Co., Ltd."
+      - "Xinhui Dehua Nylon Chips Co., Ltd."
+      - "Nanchong Meihua Nylon Co., Ltd."
+  - {code: "88BD", category: cooperating_not_sampled, rate: "62,2", names: ["Prutex Nylon Co., Ltd"]}
+  - {code: "88BE", category: cooperating_not_sampled, rate: "62,2", names: ["Fujian Jiayi Chemical Fiber Co., Ltd"]}
+  - {code: "88BF", category: cooperating_not_sampled, rate: "62,2", names: ["Nantong Zhongli Nylon Technology Co., Ltd"]}
+  - {code: "88BG", category: cooperating_not_sampled, rate: "62,2", names: ["Fujian Xinsen Synthetic Fiber Technology Co., Ltd", "Fujian Fengdi Polyamide Co., Ltd"]}
+  - {code: "88BH", category: cooperating_not_sampled, rate: "62,2", names: ["Fujian Kaibang Polyamide Technology Co., Ltd"]}
+  - {code: "88BI", category: cooperating_not_sampled, rate: "62,2", names: ["Fujian Wanhong Textile Co., Ltd"]}
+  - {code: "88BJ", category: cooperating_not_sampled, rate: "62,2", names: ["Nilit (Suzhou) Engineering Plastic Technologies Co., Ltd"]}
+  - {code: "88BK", category: cooperating_not_sampled, rate: "62,2", names: ["Zhejiang Jinqi New Material Tech. Co., Ltd"]}
+  - {code: "88BL", category: cooperating_not_sampled, rate: "62,2", names: ["Yiwu Huading Nylon Co., Ltd"]}
+  - {code: "88BM", category: cooperating_not_sampled, rate: "62,2", names: ["Zhejiang Huayou Color Spinning Technology Co., Ltd"]}
+  - {code: "8999", category: residual, rate: "67,6", names: []}
+
+conditions:
+  invoice_declaration_required: true
+  invoice_declaration_article: "1(3)"
+  invoice_declaration_text: null
+  provisional_amounts: "definitively collected; amounts in excess of the definitive rates released"
+  provisional_act: "2026/734"
+  retroactive_collection: false   # recitals in section 8.3
+  registration_act: "2025/1984"
+  new_exporter_clause: true       # Article 3
+
+labelled_by: lane_a
+labelled_from: act text only
+minutes_spent: 18
