@@ -1,0 +1,32 @@
+# Empty answer file ("label") for one act, in the format of `tdd labels check` (X-05, #92).
+# Save it as <celex>.<labeller>.yaml; the viewer's "Download YAML" does that for you.
+# Fill every field marked REQUIRED. Leave an optional field as null when the act does not
+# say it. Never guess. Copy numbers exactly as the act writes them, comma included ("39,8").
+
+celex: 32026R2409
+act_type: registration
+kind: AD
+date_document: 2026-11-05
+date_publication: 2026-11-06
+applicable_from_rule: day_after_publication
+
+product: null
+
+origins: ["People's Republic of China"]
+duty_base: null
+
+company_rows: []
+
+conditions:
+  invoice_declaration_required: null
+  invoice_declaration_article: null
+  invoice_declaration_text: null
+  provisional_amounts: null
+  provisional_act: null
+  retroactive_collection: null
+  registration_act: null
+  new_exporter_clause: null
+
+labelled_by: lane_b
+labelled_from: act text only
+minutes_spent: null
