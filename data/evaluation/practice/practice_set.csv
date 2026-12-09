@@ -1,0 +1,41 @@
+celex,act_type,labelled_by
+32026R2393,definitive,lane_a lane_c
+32026R2311,definitive_expiry_review,lane_c
+32025R1151,definitive,lane_a
+32025R1869,correction,lane_b
+32025R1288,provisional,lane_c
+32025R1748,definitive_expiry_review,lane_a
+32025R1573,amendment,lane_b
+32025R1342,definitive,lane_c
+32025R0261,definitive,lane_a lane_b
+32025R0329,exemption,lane_a
+32025R1739,provisional,lane_a lane_b
+32025R1139,provisional,lane_b
+32025R2490,registration,lane_c
+32025R0036,definitive,lane_a
+32026R0913R(02),correction,lane_b
+32025R1456,provisional,lane_a lane_c
+32025R0501,definitive,lane_c
+32025R2328,amendment,lane_a
+32026R2409,registration,lane_b
+32026R1925,initiation,lane_b lane_c
+32026R2023,registration,lane_c
+32026D0328,undertaking,lane_a
+32026R1929,provisional,lane_b
+32025R1883,correction,lane_c
+32026R0330,amendment,lane_a
+32026R1045,provisional,lane_b
+32025R0780,provisional,lane_c
+32026R1823,definitive,lane_a
+32026R0244,definitive,lane_b
+32026R0801,provisional,lane_c
+32025D1067,termination,lane_a
+32025R1985,correction,lane_b
+32025R2337,amendment,lane_b lane_c
+32025R1505,definitive,lane_a lane_b
+32026R0702,amendment,lane_a lane_b
+32025R0004,definitive,lane_c
+32026R0347,definitive_expiry_review,lane_a
+32026D2579,termination,lane_b lane_c
+32025R1501,amendment,lane_a lane_c
+32025R2333,definitive,lane_b
