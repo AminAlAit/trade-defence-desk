@@ -161,7 +161,8 @@ class MeasureRate(Contract):
     # company there, so the row itself may have no single code.
     taric_additional_code: str | None = Field(default=None, examples=["88CB"])
     rate_category: RateCategory
-    rate_pct: Decimal | None = Field(default=None, ge=0, le=100)
+    # No upper cap: real duties go above 100 % (2025/1151 has 131,1 %, 2026/1045 has 210,4 %).
+    rate_pct: Decimal | None = Field(default=None, ge=0)
     amount: Decimal | None = None
     unit: str | None = None
     currency: str | None = None

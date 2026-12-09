@@ -115,11 +115,11 @@ def test_an_empty_quote_is_not_found():
     assert quote_check(SECTIONS, "art_1.1", " ") == "the quote is empty"
 
 
-def test_a_rate_above_100_goes_to_a_person(tmp_path):
+def test_a_rate_above_100_is_a_rate(tmp_path):  # real: 2025/1151 has 131,1 %
     answer, _ = ask("32026R2393", SECTIONS, scripted([]), tmp_path, exam=False)
     answer["reading"]["duty_rows"][0]["rate_text"] = "150"
     row = to_extraction(answer).duty_rows[0]
-    assert (row.rate_pct, row.needs_review, row.formula_text) == (None, True, "150")
+    assert (row.rate_pct, row.needs_review) == (150, False)
 
 
 def test_no_key_no_call(tmp_path, monkeypatch):

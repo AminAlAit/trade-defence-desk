@@ -1,0 +1,8 @@
+id: B02
+by: lane_b
+celex: 32026R1063
+field: duty_rows[2].rate_text
+was: "50,0"
+now: "49,4"
+expect_caught: true
+why: "the all other imports rate was swapped with the other cooperating companies rate"

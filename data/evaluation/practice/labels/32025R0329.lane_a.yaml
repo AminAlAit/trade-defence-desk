@@ -1,0 +1,46 @@
+celex: 32025R0329
+act_type: exemption
+kind: AD
+date_document: 2025-02-19
+date_publication: 2025-02-20
+applicable_from_rule: day_after_publication   # but the revocation applies as of 7 October 2024 (Article 1(1))
+
+# Article 1(1): one line per TARIC code, so a CN code can appear more than once
+product:
+  text_starts_with: "essential bicycle parts"
+  cn_codes:
+    - {code: "8714 91 10", ex: true,  taric: "8714 91 10 31"}
+    - {code: "8714 91 10", ex: true,  taric: "8714 91 10 35"}
+    - {code: "8714 91 10", ex: true,  taric: "8714 91 10 39"}
+    - {code: "8714 91 30", ex: true,  taric: "8714 91 30 35"}
+    - {code: "8714 91 30", ex: true,  taric: "8714 91 30 39"}
+    - {code: "8714 99 50", ex: true,  taric: "8714 99 50 91"}
+    - {code: "8714 99 50", ex: true,  taric: "8714 99 50 99"}
+    - {code: "8714 96 30", ex: true,  taric: "8714 96 30 90"}
+    - {code: "8714 93 00", ex: true,  taric: "8714 93 00 19"}
+    - {code: "8714 94 20", ex: true,  taric: "8714 94 20 99"}
+    - {code: "8714 94 90", ex: true,  taric: "8714 94 90 19"}
+    - {code: "8714 99 90", ex: true,  taric: "8714 99 90 19"}
+    - {code: "8714 99 10", ex: true,  taric: "8714 99 10 89"}
+    - {code: "8714 99 10", ex: true,  taric: "8714 99 10 99"}
+  exclusions: []
+
+origins: ["People's Republic of China"]
+duty_base: null
+
+company_rows: []
+# revokes the exemption of Solo International Oy, TARIC additional code B940 (an importer, not a rate row)
+
+conditions:
+  invoice_declaration_required: null
+  invoice_declaration_article: null
+  invoice_declaration_text: null
+  provisional_amounts: null
+  provisional_act: null
+  retroactive_collection: false   # Article 1(2): duties not collected on registered imports
+  registration_act: "2024/2384"
+  new_exporter_clause: null
+
+labelled_by: lane_a
+labelled_from: act text only
+minutes_spent: 15
