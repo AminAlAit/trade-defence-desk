@@ -5,12 +5,14 @@ The end-to-end runs use the recorded model answers, as in the automatic checks.
 
 import json
 import shutil
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 import yaml
 
 from trade_defence_desk import evaluate
+from trade_defence_desk.contracts.lane_a import DutyRow
 from trade_defence_desk.evaluate import (
     LabelError,
     interval,
@@ -81,6 +83,53 @@ def test_one_wrong_row_makes_the_act_wrong():
     assert not result.accepted and not result.combined_right  # sent to a person
     assert result.rows["model"] == (8, 8, 7)
     assert result.fallback == {"parser": True, "model": True}
+
+
+def _rows(*rows: tuple[str | None, str, str, str]) -> list[DutyRow]:
+    return [
+        DutyRow(
+            taric_additional_code=code,
+            origin_country=country,
+            category=category,
+            rate_pct=Decimal(rate),
+            rate_text=f"{rate} %",
+            names=["Foo Co., Ltd"] if category == "individual" else [],
+            section_id="art_1.2",
+        )
+        for code, country, category, rate in rows
+    ]
+
+
+def test_two_countries_share_the_catch_all_code():
+    # Each country has its own 8999 row; the label can write 8999 only once.
+    label = ActLabel(
+        **sample()
+        | {
+            "company_rows": [
+                {"code": "8999", "category": "residual", "rate": "50,0"},
+                {"code": None, "category": "residual", "rate": "30,0"},
+            ]
+        }
+    )
+    rows = _rows(("8999", "CN", "residual", "50.0"), ("8999", "IN", "residual", "30.0"))
+    assert label_rows(label) == system_rows(rows)
+
+
+def test_a_company_row_still_needs_its_own_code():
+    label = ActLabel(
+        **sample()
+        | {
+            "company_rows": [
+                {
+                    "code": "C123",
+                    "category": "individual",
+                    "rate": "10,0",
+                    "names": ["Foo Co., Ltd"],
+                }
+            ]
+        }
+    )
+    assert label_rows(label) != system_rows(_rows(("C124", "CN", "individual", "10.0")))
 
 
 def test_a_crash_counts_as_wrong(monkeypatch):
