@@ -29,7 +29,8 @@ its own equals the hand-written table.
 - An act the parser cannot read, or that makes it crash in any way, counts as **wrong**,
   not as missing. An act the model gives no answer for, or an answer that does not fit the
   answer's shape, counts as wrong for the model and goes to a person in the combined system.
-- A rate the model reads above 100 % is not used as a number; that row goes to a person.
+- A rate above 100 % is a rate like any other: real duties go above it (2025/1151 has
+  131,1 %, 2026/1045 has 210,4 %).
 - When the provider fails on an act (a rate limit, an outage), that is a **technical
   failure**, counted apart from wrong answers. It is the only reason for a second run.
 - An act with no duty rows on either side (a registration, say) is accepted: there is no
@@ -150,3 +151,7 @@ a failure.
   not by their code (8999). Found while checking lane B's practice labels: an act with
   several countries has one 8999 row per country, a label can hold that code only once, so
   even a perfect reading was scored wrong. No exam result had been seen.
+- **Thu 10 Dec, before the tag:** a rate above 100 % is now read as a rate, by the parser and
+  the model. Until then the parser refused such an act and the model's rows went to a
+  person. Found in the practice
+  set, which has four acts with such rates. No exam result had been seen.
