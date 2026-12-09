@@ -153,5 +153,5 @@ a failure.
   even a perfect reading was scored wrong. No exam result had been seen.
 - **Thu 10 Dec, before the tag:** a rate above 100 % is now read as a rate, by the parser and
   the model. Until then the parser refused such an act and the model's rows went to a
-  person. Found in the practice
-  set, which has four acts with such rates. No exam result had been seen.
+  person. Found in the practice set, which has four acts with such rates. No exam result
+  had been seen.
