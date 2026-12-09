@@ -1,0 +1,60 @@
+# Empty answer file ("label") for one act, in the format of `tdd labels check` (X-05, #92).
+# Save it as <celex>.<labeller>.yaml; the viewer's "Download YAML" does that for you.
+# Fill every field marked REQUIRED. Leave an optional field as null when the act does not
+# say it. Never guess. Copy numbers exactly as the act writes them, comma included ("39,8").
+
+celex: 32026R1045
+act_type: provisional
+kind: AD
+date_document: 2026-05-12
+date_publication: 2026-05-13
+applicable_from_rule: day_after_publication
+
+product:
+  text_starts_with: "2-phosphonobutane-1,2,4-tricarboxylic acid and its sodium salt Tetrasodium hydrogen 2-phosphonatobutane-1,2,4-tricarboxylate"
+  cn_codes:
+    - {code: "2931 49 80", ex: false, taric: "2931 49 80 60"}
+  exclusions: []
+
+origins: ["People's Republic of China"]
+duty_base: "net, free-at-Union-frontier price, before duty"
+
+company_rows:
+  - code: "88CI"
+    category: individual
+    rate: "210,4"
+    names: ["Jiyuan Qingyuan Water Treatment Co., Ltd."]
+  - code: "88CJ"
+    category: individual
+    rate: "219,4"
+    names: ["Nantong Uniphos Chemicals Co., Ltd."]
+  - code: "88CK"
+    category: individual
+    rate: "182,9"
+    names: ["Shandong Taihe Technologies Co., Ltd."]
+  - code: "88CL"
+    category: cooperating_not_sampled
+    rate: "200,4"
+    names: ["SHANDONG GREEN TECHNOLOGIES IMPORT AND EXPORT CO., LTD"]
+  - code: "88CM"
+    category: cooperating_not_sampled
+    rate: "200,4"
+    names: ["HEBEI LONGKE WATER TREATMENT CO., LTD"]
+  - code: "8999"
+    category: residual
+    rate: "219,4"
+    names: []
+
+conditions:
+  invoice_declaration_required: true
+  invoice_declaration_article: "1(3)"
+  invoice_declaration_text: "I, the undersigned, certify that the (volume in unit we are using) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in country concerned. I declare that the information provided in this invoice is complete and correct."
+  provisional_amounts: "security deposit equivalent to the amount of the provisional duty (Article 1(4))"
+  provisional_act: null
+  retroactive_collection: false
+  registration_act: "2025/2385"
+  new_exporter_clause: false
+
+labelled_by: lane_b
+labelled_from: act text only
+minutes_spent: null
