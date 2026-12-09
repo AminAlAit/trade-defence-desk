@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 import yaml
 from pydantic_ai import ModelHTTPError
+from pydantic_ai.exceptions import ModelConnectionError
 
 from trade_defence_desk import evaluate, extract
 from trade_defence_desk.contracts.lane_a import DutyRow
@@ -402,3 +403,30 @@ def test_another_model_is_a_technical_failure(monkeypatch):
     monkeypatch.setattr(extract, "ask", other)
     raw = load_sample("32026R2393")
     assert evaluate._model("32026R2393", raw, False, Path("x"), exam=True) == (None, True)
+
+
+def test_an_act_nothing_can_read_does_not_end_the_exam(exam_room, monkeypatch, capsys):
+    def unreadable(raw, celex):
+        raise ValueError("no body in this XHTML")
+
+    monkeypatch.setattr(evaluate, "normalise", unreadable)
+    assert evaluate.exam(exam_room / "acts.txt", exam_room / "labels") == 0
+    assert "acts with no model answer: 1" in capsys.readouterr().out
+    lock = evaluate.RUN_ID.read_text(encoding="utf-8").splitlines()
+    assert lock[1].endswith("completed, 0 technical failures")
+
+
+def test_an_unreachable_router_is_a_technical_failure(monkeypatch):
+    def down(*args, **kwargs):
+        raise ModelConnectionError("glm-5.3", "Connection error.")
+
+    monkeypatch.setattr(extract, "ask", down)
+    raw = load_sample("32026R2393")
+    assert evaluate._model("32026R2393", raw, False, Path("x"), exam=True) == (None, True)
+
+
+def test_the_exam_report_is_saved_next_to_the_labels(exam_room, capsys):
+    assert evaluate.exam(exam_room / "acts.txt", exam_room / "labels") == 0
+    saved = list(exam_room.glob("exam_report_*.md"))
+    assert len(saved) == 1
+    assert saved[0].read_text(encoding="utf-8").startswith("Sealed exam, run")
