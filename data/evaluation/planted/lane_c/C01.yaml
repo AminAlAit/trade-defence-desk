@@ -1,0 +1,8 @@
+id: C01
+by: lane_c
+celex: 32026R2393
+field: origins[0].value
+was: "People’s Republic of China"
+now: "Republic of China"
+expect_caught: true
+why: "one word dropped from the country name"
