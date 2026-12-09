@@ -1,0 +1,63 @@
+name: daily
+
+# B-04: every morning, find what the EU published in the last 7 days, download the new
+# acts, triage them and store them in the online database. A missed day is caught the
+# next day, because the run looks back 7 days and skips what is stored.
+#
+# Needs one repository secret: DATABASE_URL, the online database on Render (lane A).
+# No exam key here: the acts a daily run finds are newer than the exam draw, and an
+# older act is stored hidden to be safe (see src/trade_defence_desk/pipeline.py).
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: "30 6 * * *" # 06:30 UTC, after the Official Journal of the morning is out
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "How many days to look back"
+        default: "7"
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      HAS_DB: ${{ secrets.DATABASE_URL != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Daily run
+        env:
+          DAYS: ${{ inputs.days || '7' }}
+        run: |
+          if [ "$HAS_DB" != "true" ]; then
+            echo "::error::The DATABASE_URL secret is not set. Add it under Settings, Secrets, Actions."
+            exit 1
+          fi
+          uv run tdd daily --days "$DAYS"
+
+      - name: What the run did
+        if: always() && env.HAS_DB == 'true'
+        run: uv run tdd replay --speed 0
