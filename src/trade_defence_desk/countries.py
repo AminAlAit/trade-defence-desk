@@ -8,11 +8,14 @@ here when that happens: the table grows with the acts we read.
 
 from __future__ import annotations
 
-from trade_defence_desk.normalise import name_key
+import re
+
+from trade_defence_desk.normalise import for_quote, name_key
 
 CODES = {
-    "CN": ("People's Republic of China", "China"),
+    "CN": ("People's Republic of China", "China", "PRC"),
     "KR": ("Republic of Korea", "Korea", "South Korea"),
+    "KP": ("Democratic People's Republic of Korea", "North Korea"),
     "IN": ("India", "Republic of India"),
     "ID": ("Indonesia", "Republic of Indonesia"),
     "MY": ("Malaysia",),
@@ -25,7 +28,7 @@ CODES = {
     "UA": ("Ukraine",),
     "EG": ("Egypt", "Arab Republic of Egypt"),
     "BR": ("Brazil", "Federative Republic of Brazil"),
-    "US": ("United States of America", "United States"),
+    "US": ("United States of America", "United States", "USA"),
     "JP": ("Japan",),
     "BA": ("Bosnia and Herzegovina",),
     "SA": ("Saudi Arabia", "Kingdom of Saudi Arabia"),
@@ -83,4 +86,18 @@ def country_code(name: str) -> str | None:
     """
     'the People's Republic of China' gives 'CN'. None for a name not in the table.
     """
-    return _BY_NAME.get(name_key(name))
+    # a backtick for the apostrophe: "People`s Republic of China" (2025/4)
+    return _BY_NAME.get(name_key(name.replace("`", "'")))
+
+
+def codes_in(text: str) -> set[str]:
+    """
+    The codes of every country a text names, like the line above a duty table. The longest
+    name wins, so "Democratic People's Republic of Korea" is not also read as Korea.
+    """
+    low, found = for_quote(text).lower(), set()
+    for name in sorted(_BY_NAME, key=len, reverse=True):
+        low, hits = re.subn(rf"\b{re.escape(name)}\b", " ", low)
+        if hits:
+            found.add(_BY_NAME[name])
+    return found

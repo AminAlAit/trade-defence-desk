@@ -30,7 +30,8 @@ are exactly the hand-written table: no row missing, no row extra, every row righ
 - An act the parser cannot read, or that makes it crash in any way, counts as **wrong**,
   not as missing. An act the model gives no answer for, or an answer that does not fit the
   answer's shape, counts as wrong for the model and goes to a person in the combined system.
-- A rate the model reads above 100 % is not used as a number; that row goes to a person.
+- A rate above 100 % is a rate like any other: real duties go above it (2025/1151 has
+  131,1 %, 2026/1045 has 210,4 %).
 - When the provider fails on an act (a rate limit, an outage), that is a **technical
   failure**, counted apart from wrong answers. It is the only reason for a second run.
 - An act with no duty rows on either side (a registration, say) is accepted: there is no
@@ -127,7 +128,7 @@ never reported as a result.
 | Provider | the team's AI Router, asked for the tier `hetzner-pro` |
 | Model | `glm-5.3` only. When another model answers, the act is asked again, up to three tries a minute apart; if another model still answers, the act counts as a technical failure. So the run uses one model |
 | Settings | temperature 0, at most 32000 output tokens, 600 s per call |
-| Calls per act | at most 6: quote checks, an answer and one retry. A busy router (HTTP 429) is waited out once, for 60 s |
+| Calls per act | at most 6 per try: quote checks, an answer and one retry, so at most 18 over the three tries. In each try a busy router (HTTP 429) is waited out once, for 60 s |
 | Prompt version | `v2-0d425a75` (`extract.PROMPT_VERSION`) |
 
 The token ceiling was 16000 until 9 Dec. A first dry run on 8 Dec (5 practice acts) showed the
@@ -152,6 +153,10 @@ a failure.
   not by their code (8999). Found while checking lane B's practice labels: an act with
   several countries has one 8999 row per country, a label can hold that code only once, so
   even a perfect reading was scored wrong. No exam result had been seen.
+- **Thu 10 Dec, before the tag:** a rate above 100 % is now read as a rate, by the parser and
+  the model. Until then the parser refused such an act and the model's rows went to a
+  person. Found in the practice set, which has four acts with such rates. No exam result
+  had been seen.
 - **Thu 10 Dec, before the tag:** when another model answers, the act is asked again, up to
   three tries a minute apart, before it counts as a technical failure. In a dry run on 21
   practice acts, 6 were technical failures, at least one because the router answered with

@@ -215,7 +215,7 @@ def scope_check(
     stand_in = _stand_in_scope(origins, codes)
     try:
         from trade_defence_desk.contracts.lane_b import MeasureProduct
-        from trade_defence_desk.matching import match_line  # ty: ignore[import-not-found]
+        from trade_defence_desk.matching import match_line
         from trade_defence_desk.store import build_act, build_measure
     except ImportError:
         return stand_in, Source("Product check", "stand-in: the rules of C-04", False)
