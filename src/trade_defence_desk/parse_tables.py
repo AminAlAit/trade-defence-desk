@@ -50,7 +50,7 @@ FOOTNOTE = re.compile(r"\s*(?:\(\*?\d*\)|\*+)$")
 # How a company name ends, so a cell with several paragraphs is read as several companies
 # only when each one ends like a company: an address line is not a name (review, 8 Dec).
 LEGAL_FORM = re.compile(
-    r"(?:co|ltd|limited|corp|corporation|company|inc|incorporated|llc|lp|plc|gmbh|ag|sa|sae|"
+    r"\b(?:co|ltd|limited|corp|corporation|company|inc|incorporated|llc|lp|plc|gmbh|ag|sa|sae|"
     r"spa|srl|bv|nv|jsc|pjsc|ojsc|tbk|bhd|pte|kft|oy|ab|as|group|industries|industry)\.?$",
     re.IGNORECASE,
 )
@@ -162,7 +162,8 @@ def _names(cell: etree._Element) -> list[str]:
     lines = [FOOTNOTE.sub("", text_of(p)) for p in cell.findall(f"{X}p")]
     paragraphs = [t for t in lines if t]
     if len(paragraphs) > 1:
-        if not all(LEGAL_FORM.search(p.rstrip(" ,;")) for p in paragraphs):
+        # Full stops are left out, so "S.A." reads as SA.
+        if not all(LEGAL_FORM.search(p.rstrip(" ,;").replace(".", "")) for p in paragraphs):
             raise ValueError(f"a cell with lines that are not all company names: {paragraphs}")
         return [p.rstrip(" ,;") for p in paragraphs]
     if paragraphs:

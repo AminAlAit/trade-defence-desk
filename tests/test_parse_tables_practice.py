@@ -228,6 +228,19 @@ def test_an_address_line_is_not_a_second_company():
         parse_duty_rows(act(table(COMPANY, [names, "12,0", "A001"])))
 
 
+@pytest.mark.parametrize("place", ["Monterrey, Mexico", "Jalisco", "Houston, Texas"])
+def test_a_place_that_ends_like_a_company_is_not_one(place):
+    names = f"<td><p>Foo Co., Ltd.</p><p>{place}</p></td>"
+    with pytest.raises(ValueError, match="not all company names"):
+        parse_duty_rows(act(table(COMPANY, [names, "12,0", "A001"])))
+
+
+def test_a_legal_form_written_with_full_stops():
+    names = "<td><p>Acerinox S.A.</p><p>Roldan S.p.A.</p></td>"
+    rows = parse_duty_rows(act(table(COMPANY, [names, "12,0", "A001"])))
+    assert rows[0].names == ["Acerinox S.A.", "Roldan S.p.A."]
+
+
 def test_a_footnote_line_is_not_a_name():
     names = "<td><p>Foo Ltd</p><p>(*)</p></td>"
     rows = parse_duty_rows(act(table(COMPANY, [names, "12,0", "A001"])))
