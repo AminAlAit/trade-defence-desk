@@ -1,0 +1,8 @@
+id: B09
+by: lane_b
+celex: 32025R2409
+field: product_text.quote
+was: "certain non-woven needle-punched sheets of polyester filaments, whether or not reinforced by glass fibres"
+now: "certain non-woven needle-punched sheets of polyester filaments, whether or not reinforced by carbon fibres"
+expect_caught: true
+why: "one word changed in the quote: glass became carbon"

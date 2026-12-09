@@ -127,7 +127,7 @@ never reported as a result.
 | Provider | the team's AI Router, asked for the tier `hetzner-pro` |
 | Model | `glm-5.3` only. When another model answers, the act is asked again, up to three tries a minute apart; if another model still answers, the act counts as a technical failure. So the run uses one model |
 | Settings | temperature 0, at most 32000 output tokens, 600 s per call |
-| Calls per act | at most 6: quote checks, an answer and one retry. A busy router (HTTP 429) is waited out once, for 60 s |
+| Calls per act | at most 6 per try: quote checks, an answer and one retry, so at most 18 over the three tries. In each try a busy router (HTTP 429) is waited out once, for 60 s |
 | Prompt version | `v2-0d425a75` (`extract.PROMPT_VERSION`) |
 
 The token ceiling was 16000 until 9 Dec. A first dry run on 8 Dec (5 practice acts) showed the
