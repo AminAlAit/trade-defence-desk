@@ -1,0 +1,32 @@
+# Empty answer file ("label") for one act, in the format of `tdd labels check` (X-05, #92).
+# Save it as <celex>.<labeller>.yaml; the viewer's "Download YAML" does that for you.
+# Fill every field marked REQUIRED. Leave an optional field as null when the act does not
+# say it. Never guess. Copy numbers exactly as the act writes them, comma included ("39,8").
+
+celex: 32025R1985
+act_type: correction
+kind: CVD                    # corrects CVD Regulation 2025/1135; also amends AD Regulation 2024/3014
+date_document: 2025-10-02
+date_publication: 2025-10-03
+applicable_from_rule: fixed_date   # Article 3: "It shall apply as of 12 June 2025."
+
+product: null
+
+origins: []
+duty_base: null
+
+company_rows: []
+
+conditions:
+  invoice_declaration_required: null
+  invoice_declaration_article: null
+  invoice_declaration_text: null
+  provisional_amounts: null
+  provisional_act: null
+  retroactive_collection: null
+  registration_act: null
+  new_exporter_clause: null
+
+labelled_by: lane_b
+labelled_from: act text only
+minutes_spent: null
