@@ -6,6 +6,30 @@ It runs from Mon 23 Nov to Fri 18 Dec 2026.
 This repository is the team's shared memory. Right now it holds the plan, not the code.
 The code arrives during week 1, in this same repository.
 
+## Results
+
+Empty until the sealed exam runs once, on Fri 11 Dec. How it is scored is written down
+before the run, in `docs/10_EVALUATION.md` and `docs/18_WRITTEN_PROMISE.md`.
+
+```
+Sealed exam: 25 acts (n = .. with company tables), labelled blind, split by case,
+run once at tag holdout-freeze (2026-12-11), provider and model: .. .
+
+Main number: company tables fully correct among accepted acts
+| System      | Correct  | Coverage | 95 % interval |
+| Parser only | .. of .. | 100 %    |               |
+| Model only  | .. of .. | 100 %    |               |
+| Combined    | .. of .. | .. %     |               |
+
+For information: product codes .., dates .., origins .., quote gate .. %,
+planted errors caught .. of 20. Model-written numbers outside quotes: 0.
+Cost per act .. EUR, slowest 5 % of acts above .. s.
+Name matcher: .. right when deciding alone (baseline ..), .. % sent to a person, n = .. pairs.
+Scope judge: .. of .. correct, .. missed, .. not sure, n = .. pairs from .. acts.
+```
+
+Every ".." is empty on purpose: there are no results yet.
+
 ## The idea in five sentences
 
 1. The EU sometimes puts an extra duty on a product from one country, for example a polyester fleece from China.

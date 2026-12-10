@@ -1,0 +1,7 @@
+id: B04
+by: lane_b
+celex: 32026R2393
+field: duty_rows[5]
+remove: true
+expect_caught: true
+why: "the annex row for Hubei Bushi Nonwovens (88CF) is missing"

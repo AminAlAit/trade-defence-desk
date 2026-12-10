@@ -1,0 +1,8 @@
+id: B07
+by: lane_b
+celex: 32026R1063
+field: duty_rows[5].taric_additional_code
+was: "88CF"
+now: "88FC"
+expect_caught: true
+why: "two letters swapped in the TARIC additional code for Hubei Bushi Nonwovens"

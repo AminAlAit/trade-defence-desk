@@ -1,0 +1,65 @@
+{
+  "celex": "32026R2311",
+  "provider": "ai-router",
+  "model": "glm-5.3",
+  "served": [
+    "glm-5.3"
+  ],
+  "prompt_version": "v2-0d425a75",
+  "reading": {
+    "stage": {
+      "value": "definitive",
+      "quote": "imposing a definitive anti-dumping duty on imports of certain heavyweight thermal paper originating in the Republic of Korea",
+      "section_id": "tit"
+    },
+    "origins": [
+      {
+        "value": "Republic of Korea",
+        "quote": "originating in the Republic of Korea",
+        "section_id": "art_1.1"
+      }
+    ],
+    "product_text": {
+      "value": "certain heavyweight thermal paper",
+      "quote": "certain heavyweight thermal paper, defined as thermal paper which weighs more than 65 g/m2",
+      "section_id": "art_1.1"
+    },
+    "cn_codes": [
+      {
+        "value": "ex 4809 90 00",
+        "quote": "currently falling under CN codes ex 4809 90 00 , ex 4811 59 00 and ex 4811 90 00 (TARIC codes 4809 90 00 20, 4811 59 00 20 and 4811 90 00 20)",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "ex 4811 59 00",
+        "quote": "currently falling under CN codes ex 4809 90 00 , ex 4811 59 00 and ex 4811 90 00 (TARIC codes 4809 90 00 20, 4811 59 00 20 and 4811 90 00 20)",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "ex 4811 90 00",
+        "quote": "currently falling under CN codes ex 4809 90 00 , ex 4811 59 00 and ex 4811 90 00 (TARIC codes 4809 90 00 20, 4811 59 00 20 and 4811 90 00 20)",
+        "section_id": "art_1.1"
+      }
+    ],
+    "applies_from_rule": {
+      "value": "the day following that of its publication",
+      "quote": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+      "section_id": "art_2.1"
+    },
+    "previous_act": null,
+    "duty_rows": [
+      {
+        "taric_additional_code": null,
+        "category": "country_wide",
+        "rate_text": "15,8",
+        "names": [],
+        "section_id": "art_1.2"
+      }
+    ],
+    "conditions": null
+  },
+  "tokens_in": 10084,
+  "tokens_out": 6368,
+  "requests": 2,
+  "latency_ms": 59589
+}

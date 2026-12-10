@@ -1,0 +1,8 @@
+id: B03
+by: lane_b
+celex: 32026R2393
+field: duty_rows[4].names[0]
+was: "Hebei Saikefu Nonwovens Co., Ltd."
+now: "Hubei Bushi Nonwovens Co., Ltd."
+expect_caught: true
+why: "the annex was read one row off, so code 88CE carries the name of the producer listed under 88CF"

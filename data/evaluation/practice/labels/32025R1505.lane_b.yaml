@@ -1,0 +1,91 @@
+# Empty answer file ("label") for one act, in the format of `tdd labels check` (X-05, #92).
+# Save it as <celex>.<labeller>.yaml; the viewer's "Download YAML" does that for you.
+# Fill every field marked REQUIRED. Leave an optional field as null when the act does not
+# say it. Never guess. Copy numbers exactly as the act writes them, comma included ("39,8").
+
+celex: 32025R1505
+act_type: definitive
+kind: AD
+date_document: 2025-07-25
+date_publication: 2025-07-28
+applicable_from_rule: day_after_publication
+
+product:
+  text_starts_with: "products containing more than 35 % by weight of epoxy resins, also known as epoxide resins or polyepoxides"
+  cn_codes:
+    - {code: "2910 90 00", ex: true, taric: "2910 90 00 05"}
+    - {code: "3824 99 92", ex: true, taric: "3824 99 92 96"}
+    - {code: "3824 99 93", ex: true, taric: "3824 99 93 10"}
+    - {code: "3907 30 00", ex: true, taric: "3907 30 00 05"}
+    - {code: "3907 30 00", ex: true, taric: "3907 30 00 20"}
+    - {code: "3907 30 00", ex: true, taric: "3907 30 00 80"}
+  exclusions:
+    - "Certain paint and coating products, which are blends, mixtures, or other formulations of epoxy resin, curing agent, and pigment, in any form, packaged in one or more containers, wherein (1) the pigment represents a minimum of 10 percent of the total weight of the product; (2) the epoxy resin represents a maximum of 80 percent of the total weight of the product; and (3) the curing agent represents 5 to 40 percent of the total weight of the product."
+    - "Pre-impregnated fabrics or fibres, often referred to as ‘pre-pregs’, which are composite materials consisting of fabrics or fibres (typically carbon or glass) impregnated with epoxy resin."
+    - "Blends of epoxy resins with other materials, currently classified under CN codes other than 2910 90 00, 3824 99 92, 3824 99 93, and 3907 30 00."
+
+origins: ["People's Republic of China", "Taiwan", "Thailand"]
+duty_base: "net, free-at-Union-frontier price, before duty"
+
+company_rows:
+  # China
+  - code: "89LO"
+    category: individual
+    rate: "17,3"
+    names: ["Jiangsu Sanmu Group Co., Ltd."]
+  - code: "89LP"
+    category: individual
+    rate: "33,0"
+    names:                   # grouped cell headed "Sinochem group:"
+      - "Jiangsu Ruiheng New Material Technology Co., Ltd."
+      - "Nantong Xingchen Synthetic Material Co., Ltd."
+      - "Jiangsu Kumho Yangnong Chemical Co., Ltd"
+  - {code: "89LT", category: cooperating_not_sampled, rate: "23,0", names: ["Allnex Resins (China) Co., Ltd."]}
+  - {code: "89LU", category: cooperating_not_sampled, rate: "23,0", names: ["Chang Chun Chemical (JiangSu) Co., Ltd."]}
+  - {code: "89LV", category: cooperating_not_sampled, rate: "23,0", names: ["Chang Chun Chemical (Panjin) Co. Ltd."]}
+  - {code: "89LW", category: cooperating_not_sampled, rate: "23,0", names: ["Dalian Qihua New Material Co., Ltd."]}
+  - {code: "89LX", category: cooperating_not_sampled, rate: "23,0", names: ["Dongying Hebang Chemical Co., Ltd."]}
+  - {code: "89LY", category: cooperating_not_sampled, rate: "23,0", names: ["Fujian Huanyang New Material Co., Ltd."]}
+  - {code: "89LZ", category: cooperating_not_sampled, rate: "23,0", names: ["Sinopec Hunan Petrochemical Co., Ltd."]}
+  - {code: "89M0", category: cooperating_not_sampled, rate: "23,0", names: ["Techstorm Advanced Material Corporation Limited"]}
+  - {code: "89M1", category: cooperating_not_sampled, rate: "23,0", names: ["Zhuhai Epoxy Base Electronic Material Co., Ltd."]}
+  - code: "8999"             # China
+    category: residual
+    rate: "33,0"
+    names: []
+  # Taiwan
+  - code: "89LQ"
+    category: individual
+    rate: "10,8"
+    names: ["Chang Chun Plastics Co"]
+  - code: "89LR"
+    category: individual
+    rate: "11,0"
+    names: ["Nan Ya Plastics Corporation"]
+  - code: null             # Taiwan; act gives 8999, same code as the China row (format allows a code once)
+    category: residual
+    rate: "11,0"
+    names: []
+  # Thailand
+  - code: "89LS"
+    category: individual
+    rate: "29,9"
+    names: ["Aditya Birla Chemicals (Thailand) Limited"]
+  - code: null             # Thailand; act gives 8999, same code as the China row (format allows a code once)
+    category: residual
+    rate: "29,9"
+    names: []
+
+conditions:
+  invoice_declaration_required: true
+  invoice_declaration_article: "1(3)"
+  invoice_declaration_text: "I, the undersigned, certify that the (volume in unit we are using) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in [country concerned]. I declare that the information provided in this invoice is complete and correct."
+  provisional_amounts: "definitively collected; amounts in excess of the definitive rates released"
+  provisional_act: "2025/393"
+  retroactive_collection: false
+  registration_act: "2024/2714"
+  new_exporter_clause: true      # Article 3
+
+labelled_by: lane_b
+labelled_from: act text only
+minutes_spent: null

@@ -2,20 +2,42 @@
 The `tdd` command: one entry point for the team's tools.
 
     tdd labels check data/evaluation/practice/labels
+    tdd labels draft
     tdd practice pick
     tdd backfill --months 24
     tdd daily --days 7
     tdd replay --speed 10
+    tdd model read
+    tdd model combine
+    tdd model cost
+    tdd eval run
+    tdd demo
 """
 
 from __future__ import annotations
 
 import argparse
+import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from trade_defence_desk import ingest, labels, pipeline, practice
+from trade_defence_desk import drafts, ingest, labels, pipeline, practice
 from trade_defence_desk.db import database_url
+
+
+def _demo(port: int) -> int:
+    """
+    The demo page, on this laptop only (localhost): the AI Router is reached over Tailscale.
+    """
+    from trade_defence_desk import demo
+
+    demo.load_env()
+    page = Path(demo.__file__).with_name("demo_app.py")  # a page script: run it, never import it
+    command = [sys.executable, "-m", "streamlit", "run", str(page)]
+    command += ["--server.address", "localhost", "--server.port", str(port)]
+    command += ["--browser.gatherUsageStats", "false", "--server.headless", "false"]
+    return subprocess.call(command, cwd=demo.REPO)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -26,6 +48,9 @@ def main(argv: list[str] | None = None) -> int:
     label_commands = label_group.add_subparsers(dest="command", required=True)
     check = label_commands.add_parser("check", help="check the shape of label files")
     check.add_argument("paths", nargs="+", type=Path, help="label files or folders")
+    draft = label_commands.add_parser("draft", help="write parser drafts for practice acts")
+    draft.add_argument("celexes", nargs="*", help="acts to draft; none means the practice set")
+    draft.add_argument("--labeller", choices=labels.LABELLERS, help="who the draft is for")
 
     practice_group = groups.add_parser("practice", help="the practice set")
     practice_commands = practice_group.add_subparsers(dest="command", required=True)
@@ -43,6 +68,38 @@ def main(argv: list[str] | None = None) -> int:
     replay = groups.add_parser("replay", help="play back the stored steps of a run")
     replay.add_argument("--run", default=None, help="run id; the last run if left out")
     replay.add_argument("--speed", type=float, default=10.0, help="0 prints at once")
+
+    model_group = groups.add_parser("model", help="the model's reading of acts")
+    model_commands = model_group.add_subparsers(dest="command", required=True)
+    model_read = model_commands.add_parser("read", help="ask the model, or its cache")
+    model_read.add_argument("celexes", nargs="*", help="acts to read; none means the practice set")
+    model_combine = model_commands.add_parser("combine", help="parser rows checked by the model")
+    model_combine.add_argument("celexes", nargs="*", help="acts; none means the practice set")
+    model_commands.add_parser("cost", help="cost per act and the slow end of the timing")
+
+    eval_group = groups.add_parser("eval", help="score the desk against the labels")
+    eval_commands = eval_group.add_subparsers(dest="command", required=True)
+    eval_run = eval_commands.add_parser("run", help="the practice set (a dry run)")
+    eval_run.add_argument("--labels", type=Path, help="label folder; default: the practice set's")
+    eval_run.add_argument("--offline", action="store_true", help="cached model answers only")
+    eval_exam = eval_commands.add_parser("exam", help="the sealed exam, once, at holdout-freeze")
+    eval_exam.add_argument("--acts", type=Path, required=True, help="file with the exam act ids")
+    eval_exam.add_argument("--labels", type=Path, required=True, help="the exam label folder")
+    eval_exam.add_argument("--after-failure", help="a second run only after a technical failure")
+    eval_exam.add_argument(
+        "--dry-run", action="store_true", help="the practice set, before the tag"
+    )
+    eval_planted = eval_commands.add_parser("planted", help="count the planted errors caught")
+    eval_planted.add_argument(
+        "folder", nargs="?", type=Path, default=Path("data/evaluation/planted"), help="plant files"
+    )
+    eval_planted.add_argument(
+        "--show", metavar="CELEX", help="list an answer's fields to plant into"
+    )
+    eval_planted.add_argument("--check", action="store_true", help="check the plant files only")
+
+    demo_group = groups.add_parser("demo", help="the M2 demo page, on this laptop")
+    demo_group.add_argument("--port", type=int, default=8501, help="the page's port")
 
     args = parser.parse_args(argv)
     if args.group == "backfill":
@@ -62,8 +119,30 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.group == "replay":
         return pipeline.replay(pipeline.PostgresSink(database_url()).events(args.run), args.speed)
+    if args.group == "demo":
+        return _demo(args.port)
+    if args.group == "eval":
+        from trade_defence_desk import evaluate, planted
+
+        if args.command == "planted":
+            if args.show:
+                return planted.show(args.show)
+            return planted.run(args.folder, args.check)
+        if args.command == "exam":
+            return evaluate.exam(args.acts, args.labels, args.after_failure, args.dry_run)
+        return evaluate.practice(args.labels or evaluate.LABELS, args.offline)
+    if args.group == "model":
+        # loads the model library only when needed
+        from trade_defence_desk import acts, combine, extract, traces
+
+        if args.command == "cost":
+            return traces.report(extract.CACHE)
+        celexes = args.celexes or sorted(acts.practice_list())
+        return (extract.run if args.command == "read" else combine.run)(celexes)
     if args.group == "labels" and args.command == "check":
         return labels.check(args.paths)
+    if args.group == "labels" and args.command == "draft":
+        return drafts.run(args.celexes, args.labeller)
     if args.group == "practice" and args.command == "pick":
         return practice.run(practice.ACTS, practice.FINGERPRINTS, practice.PRACTICE_SET)
     return 2

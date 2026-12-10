@@ -1,0 +1,148 @@
+{
+  "celex": "32026R1063",
+  "provider": "ai-router",
+  "model": "glm-5.3",
+  "served": [
+    "glm-5.3"
+  ],
+  "prompt_version": "v2-0d425a75",
+  "reading": {
+    "stage": {
+      "value": "provisional",
+      "quote": "imposing a provisional anti-dumping duty on imports of PET Spunbond",
+      "section_id": "tit"
+    },
+    "origins": [
+      {
+        "value": "People’s Republic of China",
+        "quote": "originating in the People’s Republic of China.",
+        "section_id": "art_1.1"
+      }
+    ],
+    "product_text": {
+      "value": "certain non-woven needle-punched sheets of polyester filaments",
+      "quote": "certain non-woven needle-punched sheets of polyester filaments",
+      "section_id": "art_1.1"
+    },
+    "cn_codes": [
+      {
+        "value": "ex 5603 13 90",
+        "quote": "currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "5603 14 20",
+        "quote": "currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
+        "section_id": "art_1.1"
+      },
+      {
+        "value": "ex 5603 14 80",
+        "quote": "currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
+        "section_id": "art_1.1"
+      }
+    ],
+    "applies_from_rule": {
+      "value": "the day following that of its publication in the Official Journal of the European Union",
+      "quote": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+      "section_id": "art_4.1"
+    },
+    "previous_act": null,
+    "duty_rows": [
+      {
+        "taric_additional_code": "88CB",
+        "category": "individual",
+        "rate_text": "45,6",
+        "names": [
+          "Hubei Unibon nonwovens Co Ltd"
+        ],
+        "section_id": "art_1.2"
+      },
+      {
+        "taric_additional_code": "88CC",
+        "category": "individual",
+        "rate_text": "50,0",
+        "names": [
+          "Changde Tiandingfeng Nonwovens Co Ltd",
+          "Tiandingfeng Nonwovens Co Ltd"
+        ],
+        "section_id": "art_1.2"
+      },
+      {
+        "taric_additional_code": "8999",
+        "category": "residual",
+        "rate_text": "50,0",
+        "names": [],
+        "section_id": "art_1.2"
+      },
+      {
+        "taric_additional_code": "88CD",
+        "category": "cooperating_not_sampled",
+        "rate_text": "49,4",
+        "names": [
+          "Hebei Jinliu Chemical Fiber Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CE",
+        "category": "cooperating_not_sampled",
+        "rate_text": "49,4",
+        "names": [
+          "Hebei Saikefu Nonwovens Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CF",
+        "category": "cooperating_not_sampled",
+        "rate_text": "49,4",
+        "names": [
+          "Hubei Bushi Nonwovens Co., Ltd"
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CG",
+        "category": "cooperating_not_sampled",
+        "rate_text": "49,4",
+        "names": [
+          "Shouguang Fada Cloth Co., Ltd"
+        ],
+        "section_id": "anx_1.2"
+      },
+      {
+        "taric_additional_code": "88CH",
+        "category": "cooperating_not_sampled",
+        "rate_text": "49,4",
+        "names": [
+          "Jiangyin Huasicheng Nonwoven Co., Ltd."
+        ],
+        "section_id": "anx_1.2"
+      }
+    ],
+    "conditions": {
+      "invoice_declaration_required": true,
+      "invoice_declaration": {
+        "value": "conditional upon presentation to the Member States’ customs authorities of a valid commercial invoice",
+        "quote": "shall be conditional upon presentation to the Member States’ customs authorities of a valid commercial invoice",
+        "section_id": "art_1.3"
+      },
+      "provisional_collection": {
+        "value": "subject to the provision of a security deposit equivalent to the amount of the provisional duty",
+        "quote": "The release for free circulation in the Union of the product referred to in paragraph 1 shall be subject to the provision of a security deposit equivalent to the amount of the provisional duty.",
+        "section_id": "art_1.4"
+      },
+      "retroactive_collection": null,
+      "new_exporter_clause": null,
+      "registration_celex": {
+        "value": "2025/2409",
+        "quote": "Implementing Regulation (EU) 2025/2409",
+        "section_id": "art_3.1"
+      }
+    }
+  },
+  "tokens_in": 19126,
+  "tokens_out": 14595,
+  "requests": 2,
+  "latency_ms": 139902
+}

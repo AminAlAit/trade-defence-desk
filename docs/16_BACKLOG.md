@@ -64,7 +64,7 @@ The three model pieces are never cut: A-03 with A-06, B-10 with B-11, C-07 with 
 | [A-07](https://github.com/AminAlAit/trade-defence-desk/issues/25) | Planted-error test | Must | S | M3 | The 20 plants are written by the owners of lanes B and C without reading the verifier code; the share caught is reported. |
 | [A-08](https://github.com/AminAlAit/trade-defence-desk/issues/26) | Traces, cost and speed (Langfuse) | Must | S | M2 | One trace per act; cost per act and the slow end of the timing come from one query. |
 | [A-09](https://github.com/AminAlAit/trade-defence-desk/issues/27) | Automatic checks on every pull request | Must | S | M1 | Lint, types, tests, engine checks and a cached evaluation subset are required for merging to `main`; the exam answers never enter the checks or their secrets. |
-| [A-10](https://github.com/AminAlAit/trade-defence-desk/issues/28) | Online deploy on Render, with a check after each deploy | Must | S | M3 | The online desk passes `/health`, `/acts` and one case page after every deploy. |
+| [A-10](https://github.com/AminAlAit/trade-defence-desk/issues/28) | Online deploy on Streamlit Community Cloud, with a check after each deploy (D-26) | Must | S | M3 | After every deploy, `scripts/check_online.py` passes on the online page. |
 | [A-11](https://github.com/AminAlAit/trade-defence-desk/issues/29) | Model reads what an amendment changes | Could | M | after M3 | The change is extracted, or the act goes to a person. |
 | [A-13](https://github.com/AminAlAit/trade-defence-desk/issues/30) | Experiment: operative part against the whole act | Should | S | M3 | Tokens, cost and accuracy for both, on the practice set, in the report. |
 

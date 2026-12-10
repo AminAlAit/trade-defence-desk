@@ -149,8 +149,8 @@ The commands: `tdd backfill`, `tdd daily`, `tdd replay`.
 
 - **On a laptop:** Docker Compose with two services, `api` (which also serves the screens)
   and `postgres`.
-- **Online:** Render, with one web service and one managed database. The daily job runs in
-  GitHub Actions. The free-tier limits are `[VERIFY]`.
-- **After every deploy:** a check calls `/health`, `/acts` and one case page. If one
-  breaks, the release fails.
+- **Online:** the demo page on Streamlit Community Cloud (D-26). The daily job runs in
+  GitHub Actions.
+- **After every deploy:** `scripts/check_online.py` opens the online page and checks the
+  numbers, who made each step, the euro range and that nothing failed. See DEMO.md.
 - **Data:** public acts and a synthetic importer. Nothing else is ever uploaded.

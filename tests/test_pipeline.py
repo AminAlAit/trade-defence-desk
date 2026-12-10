@@ -242,10 +242,15 @@ def test_daily_and_replay_against_postgres(tmp_path):
     sink.create_tables()
     sink.conn.execute("DELETE FROM act_section WHERE celex = '32026R9999'")
     sink.conn.execute("DELETE FROM act WHERE celex = '32026R9999'")
+    # the fixed clock gives the same run id every time: remove an earlier run of this test
+    run_id = f"daily-{clock()():%Y%m%dT%H%M%S%fZ}"
+    sink.conn.execute("DELETE FROM run_event WHERE run_id = %s", [run_id])
+    sink.conn.execute("DELETE FROM run WHERE run_id = %s", [run_id])
     run = run_daily(
         sink, [binding("32026R9999", "2026-12-08", TITLE)], {"32026R9999": RAW}, tmp_path
     )
 
+    assert run.run_id == run_id
     assert "32026R9999" in sink.known()
     assert [e.step for e in sink.events(run.run_id)][-1] == "store_act"
     assert sink.events(None)[0].run_id == run.run_id

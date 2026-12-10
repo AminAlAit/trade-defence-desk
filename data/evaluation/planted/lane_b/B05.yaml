@@ -1,0 +1,8 @@
+id: B05
+by: lane_b
+celex: 32026R2311
+field: duty_rows[0].rate_text
+was: "15,8"
+now: "11,4"
+expect_caught: true
+why: "the dumping margin from recital 35 was taken for the duty rate"

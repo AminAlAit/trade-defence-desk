@@ -1,0 +1,8 @@
+id: B10
+by: lane_b
+celex: 32026R2393
+field: conditions.provisional_collection.value
+was: "shall be definitively collected"
+now: "shall be released"
+expect_caught: false
+why: "the model read the second sentence of Article 2 and got the opposite answer, and the wrong words are still inside the quote"

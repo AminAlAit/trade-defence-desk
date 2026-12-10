@@ -1,0 +1,8 @@
+id: B06
+by: lane_b
+celex: 32026R2311
+field: cn_codes[1].value
+was: "ex 4811 59 00"
+now: "4811 59 00 20"
+expect_caught: false
+why: "the ten digit TARIC code from the brackets was taken for the CN code, and it is still inside the quote"

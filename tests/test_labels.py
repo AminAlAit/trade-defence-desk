@@ -112,3 +112,10 @@ def test_the_command_passes_good_files(tmp_path, capsys):
     write(tmp_path, sample())
     assert main(["labels", "check", str(tmp_path)]) == 0
     assert "1 of 1 label files are fine" in capsys.readouterr().out
+
+
+def test_a_missing_path_is_reported_not_raised(tmp_path, capsys):
+    missing = tmp_path / "32026R2393.lane_b.yaml"
+    assert check_file(missing) == ["no such file"]
+    assert main(["labels", "check", str(missing)]) == 1
+    assert "no such file" in capsys.readouterr().out
