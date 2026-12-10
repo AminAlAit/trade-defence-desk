@@ -102,7 +102,7 @@ class PostgresSink:
     """Writes to the tables `act`, `act_section`, `run` and `run_event`."""
 
     def __init__(self, url: str) -> None:
-        self.conn = psycopg.connect(url, autocommit=True)
+        self.conn = psycopg.connect(url, autocommit=True, connect_timeout=3)
 
     def create_tables(self, folder: Path = SQL_DIR) -> None:
         """Run sql/*.sql in name order. Every file uses IF NOT EXISTS, so this is safe."""
