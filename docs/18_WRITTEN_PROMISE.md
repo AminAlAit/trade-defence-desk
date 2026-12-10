@@ -136,11 +136,25 @@ model using all 16000 on one act without writing an answer, and 15297 on another
 was raised to 32000, on practice acts only. The saved answers for the four sample acts were
 kept: each fitted inside the old ceiling.
 
-### Still to add on Thu 10 Dec
+### The dry run (Thu 10 Dec)
 
-- the result of one dry run of the exact exam command on the practice set, with `--dry-run`,
-  which needs no tag and writes no lock;
-- then the commit is tagged `holdout-freeze`.
+One run of the exact exam command on the practice set, with `--dry-run`, on commit `89bd958`
+of main: 21 practice acts, 10 of them with a company table, 45 minutes. Practice acts were
+tuned on, so this shows that the run works, not how good the system is.
+
+| System | Correct | Coverage |
+|---|---|---|
+| Parser only | 8 of 10 | 100 % |
+| Model only | 7 of 10 | 100 % |
+| Combined | 5 of 6 | 60 % |
+
+- Every answer came from `glm-5.3`; no act was a technical failure, and the code crashed on none.
+- 2 acts have no model answer, both counted as wrong.
+- The quote gate passed 210 of 210 quotes.
+- The day before, the same 21 acts gave 6 technical failures; the retry when another model
+  answers (see "Changes after the commit") came in between.
+
+Then the commit is tagged `holdout-freeze`.
 
 ## Step 3, Fri 11 Dec
 
