@@ -75,7 +75,12 @@ Filled in after the B-11 run, from the results table (`docs/10_EVALUATION.md`) a
 `reports/b11_name_matcher.md`:
 
 ```
-Name matcher: .. right when deciding alone (baseline ..), 95 % interval .. to .. %.
-Sent to a person: .. % (baseline .. %). True matches found: .. % (baseline .. %).
-n = .. pairs scored, of 301 (A and C agree on .. pairs).
+Name matcher: 99.1 % right when deciding alone, 106 of 107 (baseline 99.1 %, 107 of 108),
+95 % interval 94.9 to 99.8 % (baseline the same).
+Sent to a person: 39.2 % (baseline 60.1 %). True matches found alone: 97.2 % (baseline
+98.2 %); with a person: 100 % (baseline 100 %). True matches lost to no_match: 0 (baseline 0).
+n = 291 pairs scored, of 301 (A and C agree on 292 pairs; 1 of them both marked unsure).
 ```
+
+`[MEASURED 2026-12-11]`, the one B-11 run (#124). These are test results, not validation
+numbers: the test pairs were not used to set the cut-offs.
