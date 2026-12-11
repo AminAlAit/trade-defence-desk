@@ -1,7 +1,7 @@
 # Card: B-10, the name matcher
 
 One page on the model piece of lane B, as `docs/10_EVALUATION.md` asks ("After the exam",
-Cards). The number at the bottom stays empty until the B-11 evaluation has run once.
+Cards). The number at the bottom comes from the one B-11 run (#124).
 
 ## What it is
 
@@ -77,8 +77,11 @@ Filled in after the B-11 run, from the results table (`docs/10_EVALUATION.md`) a
 ```
 Name matcher: 99.1 % right when deciding alone, 106 of 107 (baseline 99.1 %, 107 of 108),
 95 % interval 94.9 to 99.8 % (baseline the same).
+Worst case, left-out pairs accepted alone counted as wrong: 98.1 %, 93.5 to 99.5 %
+(baseline 98.2 %, 93.6 to 99.5 %).
 Sent to a person: 39.2 % (baseline 60.1 %). True matches found alone: 97.2 % (baseline
-98.2 %); with a person: 100 % (baseline 100 %). True matches lost to no_match: 0 (baseline 0).
+98.2 %); with a person: 100 % (baseline 100 %). True matches lost to no_match: 0 of 109
+(95 % upper bound 3.3 %; baseline the same).
 n = 291 pairs scored, of 301 (A and C agree on 292 pairs; 1 of them both marked unsure).
 ```
 
