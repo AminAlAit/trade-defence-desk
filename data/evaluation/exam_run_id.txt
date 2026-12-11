@@ -1,0 +1,4 @@
+59a802c1d661 c413f19ab2cfb644b49077d001a258b72df9bb2c v2-0d425a75
+59a802c1d661 completed, 5 technical failures
+968ad051fcb9 started again after: run 59a802c1d661: 5 acts with no answer from glm-5.3 (provider failure); second run agreed with lane A
+968ad051fcb9 completed, 1 technical failures
