@@ -168,6 +168,9 @@ def compare_rows(
             )
         if len(twins) == 1:
             names, model_names = row.names, twins[0].names
+            # "all other imports" has no company; the model sometimes writes that label there
+            if row.category == "residual" and not names:
+                model_names = []
             agree = same_names(names, model_names)
             check(f"duty_rows[{i}].names", agree, f"parser {names}, model {model_names}")
 
