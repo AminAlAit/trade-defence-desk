@@ -91,7 +91,7 @@ ACTS = {
     ]
 }
 ALLOWED = frozenset(ACTS)
-ORIGINS = {"CN": "China", "KR": "Korea"}
+ORIGINS = {"CN": "China", "KR": "Korea", "PK": "Pakistan"}
 
 
 def guard(celex: str) -> StageAct:

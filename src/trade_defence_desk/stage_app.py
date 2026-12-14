@@ -55,103 +55,233 @@ AI_STEP = {
 }
 FRESH = 3  # seconds a landing stays highlighted
 
-st.set_page_config(
-    page_title="Trade Defence Desk", layout="wide", initial_sidebar_state="collapsed"
-)
-demo.load_env()
-
-st.markdown(
-    """
-<style>
+# one palette per mode; the CSS below only names these
+LIGHT = {
+    "paper": "#F6F4EE",
+    "ink": "#172033",
+    "muted": "#4B5563",
+    "faint": "#6B7588",
+    "line": "#E2DED3",
+    "rule": "#172033",
+    "goods": "#3A4458",
+    "tag": "#FFFFFF",
+    "card": "transparent",
+    "card-line": "#17203333",
+    "card-hover": "#FFFFFF",
+    "card-hover-line": "#172033",
+    "shadow": "#17203333",
+    "button": "transparent",
+    "button-line": "#17203333",
+    "hover": "#9C4F0E",
+    "primary": "#172033",
+    "primary-ink": "#FFFFFF",
+    "board": "#172033",
+    "board-edge": "#172033",
+    "board-line": "#2A3550",
+    "board-row": "#22304A",
+    "board-mine": "#2A3A5C",
+    "board-muted": "#9AA5B8",
+    "amber": "#F2A541",
+    "green": "#2E7D4F",
+    "red": "#B3261E",
+    "wash": "#FCE2B0",
+    "quote": "#FDFCF9",
+    "mark": "#FCE2B0",
+    "mark-ink": "#172033",
+}
+DARK = {
+    **LIGHT,
+    "paper": "#0D1220",
+    "ink": "#E6EAF2",
+    "muted": "#A7B1C2",
+    "faint": "#66728A",
+    "line": "#2C3650",
+    "rule": "#8D9AB3",
+    "goods": "#C5CEDC",
+    "tag": "#151C2C",
+    "card": "#121928",
+    "card-line": "#2C3650",
+    "card-hover": "#18213A",
+    "card-hover-line": "#F2A541",
+    "shadow": "#00000066",
+    "button": "#151C2C",
+    "button-line": "#3A4766",
+    "hover": "#F2A541",
+    "primary": "#F2A541",
+    "primary-ink": "#172033",
+    "board": "#18233A",
+    "board-edge": "#34446A",
+    "green": "#3FA36B",
+    "red": "#E0574F",
+    "wash": "#4A3A1C",
+    "quote": "#121A2A",
+    "mark": "#5C4520",
+    "mark-ink": "#FFF1D6",
+}
+CSS = """
 #MainMenu, footer, header[data-testid="stHeader"], [data-testid="stToolbar"],
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {display: none !important;}
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {background: var(--paper);
+  color: var(--ink);}
 .block-container {padding-top: 1.6rem; max-width: 1560px;}
 .stMarkdown p, .stMarkdown div, .stMarkdown td, .stMarkdown th, .stMarkdown span,
 .stButton button p, summary p {font-family: Arial, sans-serif;}
-.stMarkdown p, .stMarkdown div, .stMarkdown td, .stMarkdown th {font-size: 22px; line-height: 1.4;}
-.stButton button p {font-size: 22px; font-weight: 700;}
-.stButton button:disabled {opacity: 0.35;}
-.stButton button[kind="primary"] {background: #172033; border-color: #172033;}
-.stButton button[kind="primary"] p {color: #FFFFFF;}
-[data-testid="stExpander"] summary p {font-size: 20px;}
-.tdd-title {font-family: Georgia, serif !important; font-size: 48px !important; font-weight: 700;}
-.tdd-company {font-family: Georgia, serif !important; font-size: 40px !important; font-weight: 700;}
-[class*="st-key-card-"] {position: relative; padding-bottom: 14px !important;
+.stMarkdown p, .stMarkdown div, .stMarkdown td, .stMarkdown th {font-size: 22px; line-height: 1.4;
+  color: var(--ink);}
+
+/* Streamlit's own widgets */
+.stButton button {background: var(--button); border: 1px solid var(--button-line);}
+.stButton button p {font-size: 22px; font-weight: 700; color: var(--ink);}
+.stButton button:hover:not(:disabled) {border-color: var(--hover);}
+.stButton button:hover:not(:disabled) p {color: var(--hover);}
+.stButton button:disabled {opacity: 0.4; background: var(--button);
+  border: 1px solid var(--button-line);}
+.stButton button[kind="primary"], .stButton button[kind="primary"]:hover {
+  background: var(--primary); border-color: var(--primary) !important;}
+.stButton button[kind="primary"] p, .stButton button[kind="primary"]:hover p {
+  color: var(--primary-ink);}
+[data-testid="stExpander"] details {border-color: var(--line); background: transparent;}
+[data-testid="stExpander"] summary, [data-testid="stExpander"] details[open] > summary,
+[data-testid="stExpander"] summary:hover {background: var(--card) !important;}
+[data-testid="stExpander"] summary p {font-size: 20px; color: var(--ink);}
+[data-testid="stExpander"] summary svg {color: var(--ink); fill: var(--ink);}
+[data-testid="stExpander"] summary:hover p, [data-testid="stExpander"] summary:hover svg {
+  color: var(--hover); fill: var(--hover);}
+.stApp label p {color: var(--ink); font-size: 18px; font-family: Arial, sans-serif;}
+
+/* roles: one look per kind of information, on paper and on the dark boards */
+.stMarkdown .tdd-title {font-family: Georgia, serif; font-size: 48px; font-weight: 700;
+  line-height: 1.15;}
+.stMarkdown .tdd-lead {font-size: 26px; color: var(--muted); margin: 4px 0 14px;}
+.stMarkdown .tdd-company {font-family: Georgia, serif; font-size: 40px; font-weight: 700;
+  line-height: 1.2;}
+.stMarkdown .tdd-head {font-family: Georgia, serif; font-size: 28px; margin: 26px 0 8px;}
+.stMarkdown .r-goods {font-family: Georgia, serif; font-style: italic; color: var(--goods);}
+.stMarkdown .tdd-company .r-goods {font-weight: 400;}
+.stMarkdown .tdd-company.page {margin-top: 20px;}
+.stMarkdown .r-act {font-family: "Courier New", monospace; font-weight: 700; font-size: 0.9em;
+  letter-spacing: 0.02em; color: var(--ink); background: var(--tag); border: 1.5px solid
+  var(--rule); border-radius: 4px; padding: 0 0.35em; white-space: nowrap;}
+.stMarkdown .r-origin {font-family: Arial, sans-serif; font-weight: 700; font-size: 0.72em;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);}
+.stMarkdown td.r-origin {font-size: 16px; padding-top: 10px;}
+.stMarkdown .r-date {font-family: "Courier New", monospace; font-size: 19px; color: var(--muted);}
+.stMarkdown .tdd-small {font-size: 18px; color: var(--muted); font-variant-numeric: tabular-nums;}
+.stMarkdown .r-money {font-family: Georgia, serif; font-weight: 700;}
+.stMarkdown td.code {font-family: "Courier New", monospace; font-weight: 700; white-space: nowrap;}
+.stMarkdown .tdd-foot {font-size: 16px; color: var(--muted); border-top: 1px solid var(--line);
+  margin-top: 36px; padding-top: 10px;}
+.stMarkdown .tdd-foot b, .stMarkdown .tdd-hand td:first-child {color: var(--ink);
+  font-weight: 700;}
+
+/* company cards: the whole card is the click */
+[class*="st-key-card-"] {position: relative; padding-bottom: 18px !important;
+  background: var(--card); border-color: var(--card-line) !important;
   transition: border-color .15s, box-shadow .15s, background .15s;}
-[class*="st-key-card-"]:hover {border-color: #172033 !important; background: #FFFFFF;
-  box-shadow: 0 3px 14px #17203333;}
+[class*="st-key-card-"]:hover {border-color: var(--card-hover-line) !important;
+  background: var(--card-hover); box-shadow: 0 3px 14px var(--shadow);}
 [class*="st-key-open-"] {position: absolute !important; inset: 0; z-index: 2; margin: 0 !important;}
 [class*="st-key-open-"] div, [class*="st-key-open-"] button {width: 100% !important;
   height: 100% !important;}
 [class*="st-key-open-"] button {opacity: 0; cursor: pointer;}
-.tdd-head {font-family: Georgia, serif !important; font-size: 28px !important; margin: 26px 0 8px;}
-.tdd-lead {font-size: 26px !important; color: #4A5568;}
-.tdd-small {font-size: 18px !important; color: #4B5563;}
-.tdd-foot {font-size: 16px !important; color: #4B5563; border-top: 1px solid #E2DED3;
-  margin-top: 36px; padding-top: 10px;}
-.tdd-board {background: #172033; color: #FFFFFF; border-radius: 10px; padding: 12px 22px;
-  margin-bottom: 14px;}
-.tdd-board .top {display: flex; justify-content: space-between; color: #F2A541;
-  font-weight: 700; letter-spacing: 0.08em;}
+.stMarkdown .card-goods {margin: 2px 0 12px;}
+.stMarkdown .card-acts {display: flex; flex-wrap: wrap; gap: 6px 26px;}
+.stMarkdown .card-acts span.r-origin {margin-right: 8px;}
+
+/* the dark boards */
+.tdd-board, .tdd-strip, .tdd-euro {background: var(--board); border: 1px solid var(--board-edge);
+  border-radius: 10px;}
+.tdd-board {padding: 12px 22px; margin-bottom: 14px;}
+.stMarkdown .tdd-board .top, .stMarkdown .tdd-strip .top {display: flex;
+  justify-content: space-between; color: var(--amber); font-weight: 700; letter-spacing: 0.08em;}
+.stMarkdown .tdd-board .top span {color: var(--amber);}
 .tdd-board table {width: 100%; border-collapse: collapse;}
-.tdd-board th {color: #9AA5B8; font-size: 16px !important; text-align: left; padding: 4px 8px;}
-.tdd-board td {border-top: 1px solid #2A3550; padding: 6px 8px;
-  font-family: "Courier New", monospace !important; color: #FFFFFF;}
-.tdd-board tr.mine td {background: #22304A;}
-.tdd-board .st, .tdd-strip .st {display: inline-block; padding: 1px 10px; border-radius: 6px;
-  font-weight: 700; font-family: Arial, sans-serif; font-size: 20px;}
-.tdd-strip {background: #172033; border-radius: 10px; padding: 8px 18px;
-  font-size: 18px !important;}
-.tdd-strip span, .tdd-strip div {color: #FFFFFF;}
-.tdd-strip .top {color: #F2A541; font-weight: 700; letter-spacing: 0.08em; margin-bottom: 4px;}
-.tdd-strip .line {display: grid; grid-template-columns: 110px 160px auto; align-items: center;
-  padding: 2px 6px; border-radius: 6px;}
-.tdd-strip .line > span:last-child {justify-self: start;}
-.tdd-strip .mine {background: #2A3A5C;}
-.tdd-strip .st {font-size: 18px;}
-.tdd-strip .st-reading {color: #F2A541;}
-.st-reading {color: #F2A541;}
-.st-accepted {background: #2E7D4F; color: #FFFFFF;}
-.st-to_person {background: #F2A541; color: #172033;}
-.st-registered {border: 2px solid #FFFFFF; color: #FFFFFF;}
-.st-failed {background: #B3261E; color: #FFFFFF;}
+.stMarkdown .tdd-board th {color: var(--board-muted); font-size: 16px; text-align: left;
+  padding: 4px 8px; border: none;}
+.stMarkdown .tdd-board td {border: none; border-top: 1px solid var(--board-line); padding: 6px 8px;
+  color: #FFFFFF; font-family: "Courier New", monospace;}
+.tdd-board tr.mine td {background: var(--board-row);}
+.stMarkdown .tdd-board .r-goods, .stMarkdown .tdd-strip .r-goods {font-family: "Courier New",
+  monospace; font-style: normal; color: #FFFFFF;}
+.stMarkdown .tdd-board .r-act, .stMarkdown .tdd-strip .r-act {color: var(--amber);
+  background: transparent; border-color: #F2A54180;}
+.stMarkdown .tdd-board .r-origin, .stMarkdown .tdd-strip .r-origin {color: var(--board-muted);}
+.stMarkdown .tdd-board .r-company, .stMarkdown .tdd-strip .r-company {font-family: "Courier New",
+  monospace; font-weight: 700; color: #FFFFFF;}
+.stMarkdown .tdd-strip {padding: 8px 18px;}
+.stMarkdown .tdd-strip .top {margin-bottom: 4px; font-size: 20px;}
+.stMarkdown .tdd-strip .line {display: grid; grid-template-columns: 8em 10em 1fr;
+  align-items: center; padding: 3px 6px; border-radius: 6px; font-size: 20px;}
+.tdd-strip .line > span {justify-self: start;}
+.tdd-strip .mine {background: var(--board-mine);}
+
+/* status chips: the same box for every state, so they line up */
+.stMarkdown span.st {display: inline-block; padding: 0 10px; border-radius: 6px;
+  border: 2px solid transparent; font-weight: 700; font-family: Arial, sans-serif;
+  font-size: 18px; line-height: 1.5; white-space: nowrap;}
+.stMarkdown span.st-reading {color: var(--amber); background: #F2A5411F;}
+.stMarkdown span.st-accepted {background: #2E7D4F; color: #FFFFFF;}
+.stMarkdown span.st-to_person {background: var(--amber); color: #172033;}
+.stMarkdown span.st-registered {border-color: #FFFFFF; color: #FFFFFF;}
+.stMarkdown span.st-failed {background: #B3261E; color: #FFFFFF;}
 .flip {animation: tdd-flip 0.9s ease-out;}
 @keyframes tdd-flip {from {background: #F2A541; color: #172033;}}
-.dot {color: #F2A541; animation: tdd-pulse 1.6s ease-in-out infinite;}
+.dot {color: var(--amber); animation: tdd-pulse 1.6s ease-in-out infinite;}
 @keyframes tdd-pulse {50% {opacity: 0.3;}}
 .landed {animation: tdd-land 1.5s ease-out;}
-@keyframes tdd-land {from {background: #FCE2B0;} to {background: transparent;}}
-.tdd-act {border-left: 6px solid #F2A541; padding-left: 20px; margin-top: 30px;}
+@keyframes tdd-land {from {background: var(--wash);} to {background: transparent;}}
+
+/* one act on a company page */
+.tdd-act {border-left: 6px solid var(--amber); padding-left: 20px; margin: 34px 0 10px;}
+.stMarkdown .tdd-act .tdd-head {margin-top: 0;}
+.stMarkdown .act-title {font-weight: 700;}
+.stMarkdown .tdd-note {margin: 10px 0 6px;}
 .tdd-table {width: 100%; border-collapse: collapse; margin: 10px 0;}
-.tdd-table th {text-align: left; border-bottom: 2px solid #172033; padding: 6px 10px;}
-.tdd-table td {border-bottom: 1px solid #E2DED3; padding: 6px 10px; vertical-align: top;}
+.stMarkdown .tdd-table th, .stMarkdown .tdd-table td {border: 1px solid var(--line);
+  padding: 6px 10px; text-align: left;}
+.stMarkdown .tdd-table th {border-bottom: 2px solid var(--rule); vertical-align: bottom;}
+.stMarkdown .tdd-table td {vertical-align: top;}
+.tdd-steps {margin-top: 8px;}
 .tdd-steps div {margin: 2px 0;}
-.tdd-steps .muted {color: #9AA5B8;}
-.tdd-band {border: 3px solid #172033; border-radius: 10px; padding: 14px 22px; margin: 14px 0 6px;
-  min-height: 132px; box-sizing: border-box;}
-.band-reading {border-color: #F2A541;}
-.band-accepted {border-color: #2E7D4F;}
-.band-to_person {background: #F2A541; border-color: #F2A541;}
-.band-failed {border-color: #B3261E;}
+.tdd-steps .ic {display: inline-block; width: 1.3em; text-align: center;}
+.stMarkdown .tdd-steps .muted {color: var(--faint);}
+.tdd-band {border: 3px solid var(--ink); border-radius: 10px; padding: 14px 22px;
+  margin: 14px 0 6px; min-height: 132px; box-sizing: border-box;}
+.band-reading {border-color: var(--amber) !important;}
+.band-accepted {border-color: var(--green) !important;}
+.band-to_person {background: var(--amber); border-color: var(--amber) !important;}
+.stMarkdown .band-to_person div, .stMarkdown .band-to_person b {color: #172033;}
+.band-failed {border-color: var(--red) !important;}
 .tdd-band b {font-size: 26px;}
-.tdd-euro {background: #172033; color: #FFFFFF; border-radius: 10px; padding: 16px 24px;
-  min-height: 206px; box-sizing: border-box;}
+.tdd-euro {padding: 16px 24px; min-height: 206px; box-sizing: border-box;}
 .tdd-euro.landed {animation: tdd-euro-land 1.5s ease-out;}
-@keyframes tdd-euro-land {from {background: #F2A541;} to {background: #172033;}}
-.tdd-euro div {color: #FFFFFF;}
-.tdd-euro .big {font-family: Georgia, serif !important; font-size: 72px !important;
-  line-height: 1.1;}
-.tdd-quote {background: #FDFCF9; border: 1px solid #E2DED3; border-left: 5px solid #F2A541;
-  border-radius: 10px; padding: 16px 20px; line-height: 1.65;}
-.tdd-quote mark {background: #FCE2B0; color: #172033; padding: 1px 3px; border-radius: 4px;}
+@keyframes tdd-euro-land {from {background: #F2A541;} to {background: var(--board);}}
+.stMarkdown .tdd-euro div {color: #FFFFFF;}
+.stMarkdown .tdd-euro .kicker {color: var(--amber); font-weight: 700; font-size: 20px;
+  letter-spacing: 0.04em;}
+.stMarkdown .tdd-euro .big {font-family: Georgia, serif; font-weight: 700; font-size: 68px;
+  line-height: 1.15; margin: 4px 0;}
+.stMarkdown .tdd-euro .none {color: #C3CBD8; margin-top: 6px;}
+.tdd-euro:has(.none) {display: flex; flex-direction: column;}
+.stMarkdown .tdd-euro:has(.none) .none {margin: auto 0; font-size: 22px;}
+.tdd-quote {background: var(--quote); border: 1px solid var(--line);
+  border-left: 5px solid var(--amber); border-radius: 10px; padding: 16px 20px; line-height: 1.65;}
+.tdd-quote mark {background: var(--mark); color: var(--mark-ink); padding: 1px 3px;
+  border-radius: 4px;}
+.stMarkdown .tdd-hand td:first-child {width: 220px;}
 @media (max-width: 1500px) {
   .stButton button {padding-left: 10px; padding-right: 10px;}
   .stButton button p {font-size: 18px;}
+  .stMarkdown .tdd-board td {font-size: 19px;}
+  .stMarkdown .tdd-lines td {font-size: 19px;}
+  .stMarkdown .tdd-lines th {font-size: 18px;}
 }
-</style>
-""",
-    unsafe_allow_html=True,
+"""
+
+st.set_page_config(
+    page_title="Trade Defence Desk", layout="wide", initial_sidebar_state="collapsed"
 )
+demo.load_env()
 
 
 # ------------------------------------------------------------------ shared pieces
@@ -198,8 +328,35 @@ def _between(low, high) -> str:
     return f"{_money(low)} to {_money(high)}\u00a0euros"
 
 
+def _act_tag(number: str) -> str:
+    return f'<span class="r-act">{_e(number)}</span>'
+
+
+def _origin(code: str) -> str:
+    return f'<span class="r-origin">{_e(stage.ORIGINS.get(code, code))}</span>'
+
+
 def _go(**params) -> None:
+    if _dark():  # the mode rides along, so a refresh keeps it
+        params["theme"] = "dark"
     st.query_params.from_dict(params)
+
+
+def _dark() -> bool:
+    return st.query_params.get("theme") == "dark"  # the URL is the one place the mode lives
+
+
+def _flip_dark() -> None:
+    if st.session_state["dark-toggle"]:
+        st.query_params["theme"] = "dark"
+    elif "theme" in st.query_params:
+        del st.query_params["theme"]
+
+
+def _style() -> None:
+    colours = DARK if _dark() else LIGHT
+    palette = ":root {" + " ".join(f"--{k}: {v};" for k, v in colours.items()) + "}"
+    _html(f"<style>{palette}{CSS}</style>")
 
 
 def _start_country(code: str) -> None:
@@ -247,15 +404,17 @@ def _foot(sources: list | None = None) -> None:
         return " ✓" if mine and all(s.real for s in mine) else " (stand-in)"
 
     _html(
-        f'<div class="tdd-foot">Reading and checks: Amin{" ✓" if sources else ""} · '
-        f"Purchase lines and name check: Suma{mark('Suma')} · "
-        f"Row and product checks: Shiar{mark('Shiar')}</div>"
+        f'<div class="tdd-foot">Reading and checks: <b>Amin</b>{" ✓" if sources else ""} · '
+        f"Purchase lines and name check: <b>Suma</b>{mark('Suma')} · "
+        f"Row and product checks: <b>Shiar</b>{mark('Shiar')}</div>"
     )
 
 
 def _rehearsal() -> None:
-    with st.expander("For rehearsals"):
+    left, right = st.columns([6, 1], vertical_alignment="center")
+    with left.expander("For rehearsals"):
         st.button("Start over", key="start-over", on_click=_start_over)
+    right.toggle("Dark mode", value=_dark(), key="dark-toggle", on_change=_flip_dark)
 
 
 def _footer() -> None:
@@ -291,14 +450,15 @@ def _arrivals(acts: tuple[str, ...]) -> None:
         act, read = stage.ACTS[celex], reads.get(celex)
         status, icon, label = _status(read)
         flip = " flip" if _fresh(read) else ""
-        chip = f'<span class="st st-{status}{flip}">{icon} {_e(SHORT.get(status, label))}</span>'
-        who = stage.company(act.company).name
+        short = _e(SHORT.get(status, label))
+        chip = f'<span class="st st-{status}{flip}" title="{_e(label)}">{icon} {short}</span>'
+        full = f'<span class="st st-{status}{flip}">{icon} {_e(label)}</span>'
+        who = f'<span class="r-company">{_e(stage.company(act.company).name)}</span>'
         mine = "mine" if celex in acts else ""
-        cols = f"<span>{act.number}</span><span>{_e(who)}</span>{chip}"
-        strip += f'<div class="line {mine}">{cols}</div>'
-        cells = [act.number, act.product, stage.ORIGINS[act.origin], who]
-        rows += f'<tr class="{mine}">' + "".join(f"<td>{_e(c)}</td>" for c in cells)
-        rows += f'<td><span class="st st-{status}{flip}">{icon} {_e(label)}</span></td></tr>'
+        strip += f'<div class="line {mine}">{_act_tag(act.number)}{who}{chip}</div>'
+        goods = f'<span class="r-goods">{_e(act.product)}</span>'
+        cells = [_act_tag(act.number), goods, _origin(act.origin), who, full]
+        rows += f'<tr class="{mine}">' + "".join(f"<td>{c}</td>" for c in cells) + "</tr>"
     if acts:
         top = f'<div class="top">ARRIVALS · {_e(board.summary())}</div>'
         _html(f'<div class="tdd-strip">{top}{strip}</div>')
@@ -347,7 +507,7 @@ def _steps(read: stage_reads.Read | None) -> str:
     for icon, text, note in steps:
         muted = ' class="muted"' if icon == "○" else ""
         small = f' <span class="tdd-small">{_e(note)}</span>' if note else ""
-        out += f"<div{muted}>{icon} {_e(text)}{small}</div>"
+        out += f'<div{muted}><span class="ic">{icon}</span> {_e(text)}{small}</div>'
     return f'<div class="tdd-steps">{out}</div>'
 
 
@@ -430,10 +590,9 @@ def _euros(key: str, read: stage_reads.Read | None) -> str:
             f'<div class="big">{_e(_between(v.low, v.high))}</div><div>For {lines}.{_e(why)}</div>'
         )
     else:
-        middle = f"<div>{_e(_no_euros(key, read))}</div>"
-    return (
-        f'<div class="tdd-euro{fresh}"><div>Would cost, at last year\'s volumes</div>{middle}</div>'
-    )
+        middle = f'<div class="none">{_e(_no_euros(key, read))}</div>'
+    kicker = '<div class="kicker">Would cost, at last year\'s volumes</div>'
+    return f'<div class="tdd-euro{fresh}">{kicker}{middle}</div>'
 
 
 def _quote(act: demo.Act, views: list[demo.RowView], view: demo.RowView) -> str:
@@ -483,15 +642,18 @@ def _act(celex: str, key: str) -> None:
     act = stage.ACTS[celex]
     f = read.fetched if read else None
     heading = f.heading if f else f"Regulation (EU) {act.number}"
-    date = f'<div class="tdd-small">of {_e(f.date)}</div>' if f and f.date else ""
+    number = re.escape(_e(act.number))
+    title = re.sub(rf" {number}\b", lambda _: " " + _act_tag(act.number), _e(heading), count=1)
+    date = f'<div class="r-date">of {_e(f.date)}</div>' if f and f.date else ""
     _html(
         f'<div class="tdd-act"><div class="tdd-head">From {stage.ORIGINS[act.origin]}</div>'
-        f"<div><b>{_e(heading)}</b></div>{date}</div>"
+        f'<div class="act-title">{title}</div>{date}</div>'
     )
     if f is not None and f.refusal:
-        _html(f"<div>Python could not read the table: {_e(f.refusal)}</div>")
+        _html(f'<div class="tdd-note">Python could not read the table: {_e(f.refusal)}</div>')
     elif f is not None and not f.rows:
-        _html(f"<div>{REGISTERS if f.registration else 'This act sets no duty rate.'}</div>")
+        note = REGISTERS if f.registration else "This act sets no duty rate."
+        _html(f'<div class="tdd-note">{note}</div>')
     elif f is not None and read is not None:
         cls = "landed" if read.verdict and _fresh(read) else ""
         rows = []
@@ -538,7 +700,7 @@ def _name(c: stage.LineCheck, f: stage.Fetched) -> str:
     return "no name in the act to compare"
 
 
-def _cost(read: stage_reads.Read, line_id: str) -> str:
+def _cost(read: stage_reads.Read, line_id: str) -> str | tuple[str, str]:
     verdict = read.verdict
     if verdict is None:
         return "no answer yet" if read.status == "failed" else "waits for both reads"
@@ -548,7 +710,7 @@ def _cost(read: stage_reads.Read, line_id: str) -> str:
         return "nothing summed: a person reads the act"
     stake = next(s for s in verdict.stakes if s.line.line_id == line_id)
     money = _between(stake.low, stake.high)
-    return money if stake.counted and money else stake.note
+    return (money, "r-money") if stake.counted and money else stake.note
 
 
 @st.fragment(run_every=1)
@@ -578,9 +740,9 @@ def _line_table(company: stage.Company, checks: list[stage.Checks], reads: dict)
         for c in found.covered:
             rows.append(
                 [
-                    c.line.line_id,
-                    c.line.description,
-                    stage.ORIGINS.get(c.line.origin, c.line.origin),
+                    (c.line.line_id, "code"),
+                    (c.line.description, "r-goods"),
+                    (stage.ORIGINS.get(c.line.origin, c.line.origin), "r-origin"),
                     c.line.producer_name,
                     _name(c, read.fetched),
                     _product(c.scope),
@@ -596,7 +758,8 @@ def _line_table(company: stage.Company, checks: list[stage.Checks], reads: dict)
         "Product covered? (Shiar)",
         "Would cost",
     ]
-    _html(_table(head, rows) if rows else "<div>No line is covered by these acts.</div>")
+    lines = _table(head, rows, "tdd-table tdd-lines")
+    _html(lines if rows else "<div>No line is covered by these acts.</div>")
     if len(checks) == len(company.acts):
         others = stage.not_covered(checks)
         with st.expander(f"Lines these acts do not cover ({len(others)})"):
@@ -604,9 +767,14 @@ def _line_table(company: stage.Company, checks: list[stage.Checks], reads: dict)
                 _table(
                     ["Line", "Goods", "Made in"],
                     [
-                        [o.line_id, o.description, stage.ORIGINS.get(o.origin, o.origin)]
+                        [
+                            (o.line_id, "code"),
+                            (o.description, "r-goods"),
+                            (stage.ORIGINS.get(o.origin, o.origin), "r-origin"),
+                        ]
                         for o in others
                     ],
+                    "tdd-table tdd-lines",
                 )
             )
     if problems:
@@ -659,18 +827,18 @@ def country_screen(code: str) -> None:
         f"{NUMBERS[len(acts)]} recent acts.</div>"
     )
     _arrivals(())
-    most = max(len(c.acts) for c in found)  # same height for every card, buttons in one line
     for pair in [found[i : i + 2] for i in range(0, len(found), 2)]:
         for col, company in zip(st.columns(2), pair, strict=False):
             with col.container(border=True, key=f"card-{company.key}"):
-                lines = "".join(
-                    f"<div>{stage.ORIGINS[stage.ACTS[c].origin]} {stage.ACTS[c].number}</div>"
+                # the acts sit in one row, so every card has the same height
+                acts = "".join(
+                    f"<span>{_origin(stage.ACTS[c].origin)}{_act_tag(stage.ACTS[c].number)}</span>"
                     for c in company.acts
                 )
-                lines += "<div>&nbsp;</div>" * (most - len(company.acts))
                 _html(
                     f'<div class="tdd-company">{_e(company.name)}</div>'
-                    f"<div>{_e(company.imports)}</div>{lines}"
+                    f'<div class="r-goods card-goods">{_e(company.imports)}</div>'
+                    f'<div class="card-acts">{acts}</div>'
                 )
                 # an invisible button over the whole card: the card itself is the click
                 st.button(
@@ -689,7 +857,7 @@ def company_screen(code: str, key: str) -> None:
     st.session_state["started"] = bool(reads)
     others = stage.companies(code)
     cols = st.columns([1.2, *[max(1.0, len(o.name) / 8) for o in others], 1.8])
-    cols[0].button("← Germany", key="back", on_click=_go, kwargs={"country": code})
+    cols[0].button("← Germany", key="back", on_click=_go, kwargs={"country": code}, width="stretch")
     for col, other in zip(cols[1:], others, strict=False):
         col.button(
             other.name,
@@ -697,15 +865,18 @@ def company_screen(code: str, key: str) -> None:
             on_click=_go,
             type="primary" if other.key == key else "secondary",
             kwargs={"country": code, "company": other.key},
+            width="stretch",
         )
     cols[-1].button(
         "Next: Suma and Shiar",
         key="next",
         on_click=_go,
         kwargs={"screen": "next", "country": code, "company": key},
+        width="stretch",
     )
     _arrivals(company.acts)
-    _html(f'<div class="tdd-company">{_e(company.name)} · {_e(company.imports.lower())}</div>')
+    goods = f'<span class="r-goods">· {_e(company.imports.lower())}</span>'
+    _html(f'<div class="tdd-company page">{_e(company.name)} {goods}</div>')
     if not reads:
         st.button("Start the reads", key="start-reads", on_click=_start_here)
     for celex in company.acts:
@@ -724,11 +895,13 @@ def handover_screen(back: dict) -> None:
                 ["Suma", "the purchase lines and the name matcher"],
                 ["Shiar", "the row check and the product check"],
             ],
+            "tdd-table tdd-hand",
         )
     )
     _footer()
 
 
+_style()
 params = st.query_params
 active = {c.code for c in stage.COUNTRIES if c.active}
 if params.get("screen") == "next":

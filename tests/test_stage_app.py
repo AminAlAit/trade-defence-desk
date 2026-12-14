@@ -175,7 +175,7 @@ def test_a_company_while_reading(monkeypatch):
     assert not at.exception
     shown = text(at)
     assert "From China" in shown and "From Korea" in shown
-    assert "Commission Implementing Regulation (EU) 2026/2656" in shown
+    assert "Commission Implementing Regulation (EU) 2026/2656" in flat(at)
     row = stage.python_table(fetched("32026R2656"))[0]
     assert row["company"] in shown and row["rate"] in shown
     assert "The AI model is reading the act." in shown and "reading now" in shown
@@ -286,11 +286,34 @@ def test_start_over_and_the_hand_over(monkeypatch):
     assert "Suma" in shown and "the purchase lines and the name matcher" in shown
     assert "Shiar" in shown and "the row check and the product check" in shown
     at.button(key="back").click().run()
-    assert "BMW · car tyres" in text(at)
+    assert "BMW · car tyres" in flat(at)
     at.button(key="next").click().run()
     at.button(key="start-over").click().run()
     assert board.resets == 1
     assert "Choose a country" in text(at)
+
+
+def test_dark_mode_stays_on(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="lidl")
+    assert "--paper: #F6F4EE" in at.markdown[0].value
+    at.toggle(key="dark-toggle").set_value(True).run()
+    assert not at.exception
+    assert at.query_params["theme"] in ("dark", ["dark"])
+    at.button(key="bar-bmw").click().run()
+    assert not at.exception
+    assert at.query_params["theme"] in ("dark", ["dark"])
+    assert "--paper: #0D1220" in at.markdown[0].value
+    assert "BMW · car tyres" in flat(at)
+    at.toggle(key="dark-toggle").set_value(False).run()
+    assert "theme" not in at.query_params
+    assert "--paper: #F6F4EE" in at.markdown[0].value
+
+
+def test_a_refresh_in_dark_mode_stays_dark(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="basf", theme="dark")
+    assert not at.exception
+    assert "--paper: #0D1220" in at.markdown[0].value
+    assert at.toggle(key="dark-toggle").value is True
 
 
 SCREENS = [
