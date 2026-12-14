@@ -136,7 +136,7 @@ def test_the_limit_from_the_environment(monkeypatch):
     monkeypatch.setenv("STAGE_READ_LIMIT", "20")
     assert stage_reads.Board(answer, fake_fetch).limit == 20
     monkeypatch.delenv("STAGE_READ_LIMIT")
-    assert stage_reads.Board(answer, fake_fetch).limit == 210
+    assert stage_reads.Board(answer, fake_fetch).limit == 600
 
 
 def test_a_late_answer_never_overwrites_a_retry():
@@ -280,3 +280,24 @@ def test_reset_forgets_and_ignores_old_threads():
     reads = board.state()
     assert all(r.attempt > 5 and r.stage == "done" for r in reads.values())
     assert reads["32026R2656"].status == "accepted"
+
+
+def test_a_slow_read_says_so_and_keeps_reading():
+    go = threading.Event()
+
+    def slow(fetched):
+        go.wait(5)
+        return answer(fetched)
+
+    board = stage_reads.Board(slow, fake_fetch, limit=5, slow=0.2)
+    board.start()
+    time.sleep(0.5)
+    read = board.get("32026R2656")
+    assert read.status == "reading" and read.slow
+    assert not board.retry("32026R2656")
+    go.set()
+    for _ in range(100):
+        if board.landed():
+            break
+        time.sleep(0.05)
+    assert board.get("32026R2656").stage == "done"

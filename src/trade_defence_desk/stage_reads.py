@@ -15,7 +15,8 @@ from dataclasses import dataclass, replace
 
 from trade_defence_desk import demo, stage
 
-LIMIT = 210.0  # seconds; design section 8
+SLOW = 210.0  # seconds; after this the board says the read is taking longer
+LIMIT = 600.0  # seconds; the router's own lane 1 limit, after this the read has failed
 READING = ("waiting", "fetched", "python_read", "ai_reading")
 
 
@@ -30,6 +31,7 @@ class Read:
     verdict: stage.Verdict | None = None
     reason: str = ""  # why it failed, in plain words
     finished: float | None = None
+    slow: bool = False  # still reading, past SLOW
 
     @property
     def status(self) -> str:
@@ -56,6 +58,10 @@ def _limit() -> float:
     return float(os.environ.get("STAGE_READ_LIMIT", LIMIT))
 
 
+def _slow() -> float:
+    return float(os.environ.get("STAGE_SLOW_AFTER", SLOW))
+
+
 def too_slow(limit: float) -> str:
     wait = f"{limit / 60:g} minutes" if limit >= 60 else f"{limit:g} seconds"
     return f"The AI Router gave no answer within {wait}."
@@ -74,10 +80,12 @@ class Board:
         read: Callable[[stage.Fetched], dict] = read_now,
         fetch: Callable[[str], bytes] = stage.fetch,
         limit: float | None = None,
+        slow: float | None = None,
     ):
         self.read = read
         self.fetch = fetch
         self.limit = _limit() if limit is None else limit
+        self.slow = _slow() if slow is None else slow
         self._lock = threading.Lock()
         self._verdict_lock = threading.Lock()  # the name matcher loads once, not five times
         self._reads: dict[str, Read] = {}
@@ -128,14 +136,17 @@ class Board:
         return bool(reads) and all(r.stage in ("done", "failed") for r in reads)
 
     def _now(self, read: Read) -> Read:
-        if read.stage in READING and time.time() - read.started > self.limit:
+        if read.stage not in READING:
+            return read
+        waited = time.time() - read.started
+        if waited > self.limit:
             return replace(
                 read,
                 stage="failed",
                 reason=too_slow(self.limit),
                 finished=read.started + self.limit,
             )
-        return read
+        return replace(read, slow=waited > self.slow)
 
     def _begin(self, celex: str) -> None:
         key = stage.guard(celex).company

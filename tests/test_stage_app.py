@@ -2,6 +2,7 @@
 The stage page, clicked through with Streamlit's AppTest and a fake board: no fetch, no router.
 """
 
+import dataclasses
 import gzip
 import re
 import time
@@ -183,6 +184,18 @@ def test_a_company_while_reading(monkeypatch):
     assert "very likely the same" in shown and "Name check (Suma)" in shown
     assert "Product covered? (Shiar)" in shown and "Row check (Shiar): 0 rejected" in shown
     assert "Lines these acts do not cover (1)" in shown
+
+
+def test_a_slow_read_is_taking_longer_not_failed(monkeypatch):
+    board = FakeBoard(MIXED)
+    slow = dataclasses.replace(board.reads["32026R2656"], stage="ai_reading", slow=True)
+    board.reads["32026R2656"] = slow
+    at = page(monkeypatch, board, country="DE", company="lidl")
+    assert not at.exception
+    shown = text(at)
+    assert "Taking longer, still reading" in shown
+    assert "This read is taking longer than usual." in shown
+    assert "did not come back" not in shown and "Read it again" not in shown
 
 
 def flat(at: AppTest) -> str:

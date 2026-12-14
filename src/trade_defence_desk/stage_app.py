@@ -254,6 +254,8 @@ def _status(read: stage_reads.Read | None) -> tuple[str, str, str]:
     if read is None:
         return "reading", "", "Not started"
     if read.status == "reading":
+        if read.slow:
+            return "reading", "◔", "Taking longer, still reading"
         return "reading", "●", STEP[read.stage]
     icon, label = STATUS[read.status]
     return read.status, icon, label
@@ -344,6 +346,8 @@ def _band(read: stage_reads.Read | None) -> str:
         return f'<div class="tdd-band band-reading">{body}</div>'
     if read.status == "reading":
         ready = "Python's table is ready." if read.fetched else "The act is on its way."
+        if read.slow:
+            ready = "This read is taking longer than usual. " + ready
         body = f"<b>● The AI model is reading the act.</b><div>{ready}</div>"
         return f'<div class="tdd-band band-reading">{body}</div>'
     if read.status == "failed":
