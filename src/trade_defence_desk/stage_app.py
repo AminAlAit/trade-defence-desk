@@ -646,8 +646,8 @@ def country_screen(code: str) -> None:
     else:
         right.button("Start the reads", key="start-reads", on_click=_start_country, args=(code,))
     _html(
-        f'<div class="tdd-lead">{NUMBERS[len(found)]} importers. {NUMBERS[len(acts)]} acts '
-        "from December 2026.</div>"
+        f'<div class="tdd-lead">{NUMBERS[len(found)]} importers. '
+        f"{NUMBERS[len(acts)]} recent acts.</div>"
     )
     _arrivals(())
     for pair in [found[i : i + 2] for i in range(0, len(found), 2)]:

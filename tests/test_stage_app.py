@@ -148,7 +148,7 @@ def test_the_germany_click_starts_the_board_once(monkeypatch):
     at.run()  # F5 on Germany starts nothing
     assert board.started == 1
     shown = text(at)
-    assert "Four importers. Five acts" in shown
+    assert "Four importers. Five recent acts." in shown
     for company in stage.companies("DE"):
         assert company.name in shown and company.imports in shown
 
