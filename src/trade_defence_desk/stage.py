@@ -7,9 +7,11 @@ Acts come only from ALLOWED. The page never reads data/.
 
 from __future__ import annotations
 
+import html
+import re
 import time
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from functools import cache
 from pathlib import Path
 
@@ -59,6 +61,9 @@ class StageAct:
     product: str
     origin: str  # from the catalogue, never from the model
     company: str
+    before: Decimal | None = None  # the same kind of duty in force last year, in %
+    before_text: str = ""  # where that comes from, in the act's own words
+    note: str = ""  # what the euro box must also say about this act
 
     @property
     def number(self) -> str:
@@ -83,10 +88,32 @@ COMPANIES = {
 ACTS = {
     a.celex: a
     for a in [
-        StageAct("32026R2656", "Lightweight thermal paper", "CN", "lidl"),
-        StageAct("32026R2311", "Heavyweight thermal paper", "KR", "lidl"),
+        StageAct(
+            "32026R2656",
+            "Lightweight thermal paper",
+            "CN",
+            "lidl",
+            Decimal(0),
+            "none in 2025; a provisional duty followed in 2026",
+            "This act also applies the duty to registered imports from 10 May 2026.",
+        ),
+        StageAct(
+            "32026R2311",
+            "Heavyweight thermal paper",
+            "KR",
+            "lidl",
+            Decimal("15.8"),
+            "already in force, and this act keeps it",
+        ),
         StageAct("32026R2647", "Furfuryl alcohol", "CN", "basf"),
-        StageAct("32026R2393", "Needle-punched polyester sheet", "CN", "jack_wolfskin"),
+        StageAct(
+            "32026R2393",
+            "Needle-punched polyester sheet",
+            "CN",
+            "jack_wolfskin",
+            Decimal(0),
+            "none in 2025; a provisional duty followed in May 2026",
+        ),
         StageAct("32026R2650", "Car tyres", "CN", "bmw"),
     ]
 }
@@ -116,6 +143,21 @@ def all_acts() -> list[str]:
     The five acts in stage order: company by company.
     """
     return [celex for c in companies("DE") for celex in c.acts]
+
+
+KEY_WORDS = re.compile(
+    r"subject to registration|shall be registered|\bregist(?:er|ered|ers|ration)\b"
+    r"|definitive (?:anti-dumping|countervailing) duty|(?:anti-dumping|countervailing) dut(?:y|ies)"
+    r"|\b\d{4} \d{2} \d{2}(?: \d{2})?\b|\b\d{1,3}(?:,\d+)? ?%",
+    re.I,
+)
+
+
+def mark_key(text: str) -> str:
+    """
+    An act's text as safe HTML, with what matters marked: what it does, product codes, rates.
+    """
+    return KEY_WORDS.sub(lambda m: f"<mark>{m.group(0)}</mark>", html.escape(text))
 
 
 # ------------------------------------------------------------------ the act, fetched now
@@ -319,6 +361,21 @@ DIFFER = (
 NO_ANSWER = (
     "The AI answer could not be used. A person reads this act. No euros are summed until then."
 )
+
+
+def before_cost(celex: str, stakes: list[demo.Stake]) -> Decimal:
+    """
+    The counted lines at last year's volumes and last year's rate of the same kind of duty.
+    """
+    rate = ACTS[celex].before or Decimal(0)
+    return sum(
+        (
+            (s.line.annual_customs_value_eur * rate / 100).quantize(Decimal(1), ROUND_HALF_UP)
+            for s in stakes
+            if s.counted
+        ),
+        Decimal(0),
+    )
 
 
 def verdict(key: str, fetched: Fetched, answer: dict | None) -> Verdict:

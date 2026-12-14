@@ -4,6 +4,7 @@ The stage page, clicked through with Streamlit's AppTest and a fake board: no fe
 
 import dataclasses
 import gzip
+import html
 import re
 import time
 from pathlib import Path
@@ -125,7 +126,19 @@ def text(at: AppTest) -> str:
     parts = [m.value for m in at.markdown]
     parts += [b.label for b in at.button] + [e.label for e in at.expander]
     joined = re.sub(r"<style>.*?</style>", " ", "\n".join(parts), flags=re.S)
-    return re.sub(r"<[^>]+>", " ", joined)
+    return html.unescape(re.sub(r"<[^>]+>", " ", joined))
+
+
+def ours(at: AppTest) -> str:
+    """
+    The screen without the act's own words: those are quoted as published.
+    """
+    parts = [
+        re.sub(r'<div class="tdd-quote">.*?</div>', " ", m.value, flags=re.S) for m in at.markdown
+    ]
+    parts += [b.label for b in at.button] + [e.label for e in at.expander]
+    joined = re.sub(r"<style>.*?</style>", " ", "\n".join(parts), flags=re.S)
+    return html.unescape(re.sub(r"<[^>]+>", " ", joined))
 
 
 def test_start_shows_five_countries_and_only_germany_opens(monkeypatch):
@@ -134,7 +147,7 @@ def test_start_shows_five_countries_and_only_germany_opens(monkeypatch):
     countries = {b.label: b.disabled for b in at.button if b.key.startswith("country-")}
     assert countries == {c.name: not c.active for c in stage.COUNTRIES}
     assert [name for name, off in countries.items() if not off] == ["Germany"]
-    assert text(at).count("Not yet") == 4
+    assert "Not yet" not in text(at)
     assert "Trade Defence Desk" in text(at)
 
 
@@ -157,7 +170,7 @@ def test_the_arrivals_board_in_mixed_states(monkeypatch):
     at = page(monkeypatch, FakeBoard(MIXED), country="DE")
     assert not at.exception
     shown = text(at)
-    assert "ARRIVALS" in shown and "2 of 5 read" in shown
+    assert "WATCHLIST" in shown and "2 of 5 read" in shown
     for label in [
         "AI reading",
         "Accepted",
@@ -174,15 +187,18 @@ def test_a_company_while_reading(monkeypatch):
     at = page(monkeypatch, FakeBoard(MIXED), country="DE", company="lidl")
     assert not at.exception
     shown = text(at)
-    assert "From China" in shown and "From Korea" in shown
+    assert "China" in shown and "Korea" in shown
+    assert "How the desk read this act" in shown and "The duty table, read twice" in shown
+    assert "What it would cost" in shown and "Lidl's purchase lines" in shown
     assert "Commission Implementing Regulation (EU) 2026/2656" in flat(at)
     row = stage.python_table(fetched("32026R2656"))[0]
     assert row["company"] in shown and row["rate"] in shown
     assert "The AI model is reading the act." in shown and "reading now" in shown
     assert "waits for both reads" in shown
     assert "Guangdong Guanhao Hi-Tech Co., Ltd." in shown
-    assert "very likely the same" in shown and "Name check (Suma)" in shown
-    assert "Product covered? (Shiar)" in shown and "Row check (Shiar): 0 rejected" in shown
+    assert "very likely the same" in shown and "Name check" in shown
+    assert "Product covered?" in shown
+    assert "4 lines on file. 3 may be covered by these acts and are listed here" in flat(at)
     assert "Lines these acts do not cover (1)" in shown
 
 
@@ -203,7 +219,9 @@ def test_a_name_inside_another_name_is_still_found(monkeypatch):
     assert not at.exception
     shown = text(at)
     assert "Changde Tiandingfeng Nonwovens Co Ltd / Tiandingfeng Nonwovens Co Ltd" in shown
-    assert "found" in shown and "not found" not in shown
+    assert "✓ yes" in shown and "not found" not in shown
+    assert "In short: 39,8 %: Hubei Unibon nonwovens Co Ltd." in flat(at) and "Ltd.." not in shown
+    assert "Striped part: J01: the invoice names Hubei Unibon Non-Woven Fabric Co." in flat(at)
 
 
 def flat(at: AppTest) -> str:
@@ -215,10 +233,17 @@ def test_accepted_with_euros(monkeypatch):
     shown = flat(at)
     assert "Accepted" in shown and "2 of 2 rows agree" in shown and "1 of 1 row agrees" in shown
     assert "Would cost, at last year's volumes" in shown
-    assert "984 000 to 1 755 450 euros" in shown and "66 360 euros" in shown
-    assert "984,000" not in shown
-    assert "A range until the supplier confirms the invoice declaration." in shown
-    assert "28,8 %, agrees found" in shown and "15,8 %, agrees found" in shown
+    assert "984,000 to 1,755,450 euros" in shown and "66,360 euros" in shown
+    assert "984 000" not in shown
+    assert "Extra a year, compared with last year: 984,000 to 1,755,450 euros" in shown
+    assert "No change from last year: 0 euros more a year" in shown
+    assert "at least 984,000 euros up to 1,755,450 euros" in shown
+    assert "Last year 0 %: none in 2025" in shown and "15,8 %: already in force" in shown
+    assert "With this act 28,8 % to 70,5 %" in shown
+    assert "registered imports from 10 May 2026" in shown
+    assert "On 2 purchase lines worth 2,490,000 euros last year." in shown
+    assert "Striped part: L01: 28,8 % needs a signed declaration on the invoice" in shown
+    assert "28,8 %, agrees ✓ yes" in shown and "15,8 %, agrees ✓ yes" in shown
     assert "New read, glm-5.3, 50 s" in shown
     assert "The act's own words" in shown
 
@@ -228,6 +253,7 @@ def test_bmw_goes_to_a_person(monkeypatch):
     at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="bmw")
     shown = flat(at)
     assert "! To a person " + TWO_RATES in shown
+    assert "Compare the two reads skipped: Python had no table" in shown
     assert "Python could not read the table" in shown
     assert "Shandong Linglong Tyre Co., Ltd. a person reads the act" in shown
     assert "one rate for the whole country" not in shown
@@ -241,6 +267,12 @@ def test_basf_is_registered(monkeypatch):
     assert "Both reads agree: no duty rows. No euros summed." in shown
     assert "This act registers imports. It sets no duty rate yet." in shown
     assert "Producer in the act" not in shown
+    assert "The act's own words" in shown and "Article 1 of the act, as published." in shown
+    marked = " ".join(m.value for m in at.markdown if "tdd-quote" in m.value)
+    assert (
+        "<mark>registration</mark>" in marked.lower()
+        or "<mark>subject to registration</mark>" in marked.lower()
+    )
     assert "Qingyun Furan Materials Co. no duty rate yet" in " ".join(shown.split())
     assert "one rate for the whole country" not in shown
 
@@ -278,19 +310,32 @@ def test_a_company_before_the_reads_start(monkeypatch):
     assert board.started == 1
 
 
-def test_start_over_and_the_hand_over(monkeypatch):
+@pytest.mark.parametrize("params", [{}, {"country": "DE"}, {"country": "DE", "company": "bmw"}])
+def test_start_over_is_on_every_screen(monkeypatch, params):
     board = FakeBoard(LANDED)
-    at = page(monkeypatch, board, country="DE", company="bmw")
-    at.button(key="next").click().run()
-    shown = text(at)
-    assert "Suma" in shown and "the purchase lines and the name matcher" in shown
-    assert "Shiar" in shown and "the row check and the product check" in shown
-    at.button(key="back").click().run()
-    assert "BMW · car tyres" in flat(at)
-    at.button(key="next").click().run()
+    at = page(monkeypatch, board, **params)
+    assert at.toggle(key="dark-toggle") is not None
     at.button(key="start-over").click().run()
     assert board.resets == 1
     assert "Choose a country" in text(at)
+
+
+def test_the_old_hand_over_address_opens_the_start(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED), screen="next")
+    assert not at.exception and "Choose a country" in text(at)
+
+
+def test_every_act_links_to_eur_lex(monkeypatch):
+    for params in ({"country": "DE"}, {"country": "DE", "company": "lidl"}):
+        page_html = " ".join(
+            m.value for m in page(monkeypatch, FakeBoard(LANDED), **params).markdown
+        )
+        celexes = stage.all_acts() if "company" not in params else stage.company("lidl").acts
+        for celex in celexes:
+            assert (
+                f'href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:{celex}"'
+                in page_html
+            )
 
 
 def test_dark_mode_stays_on(monkeypatch):
@@ -332,7 +377,9 @@ SCREENS = [
 def test_no_forbidden_words(monkeypatch, params, states):
     at = page(monkeypatch, FakeBoard(states), **params)
     assert not at.exception
-    shown = text(at)
+    shown = ours(at)
+    for name in ["Amin", "Suma", "Shiar"]:
+        assert name not in text(at), name
     for word in ["live", "tax", "exempt", "final", "will cost", "recorded", "simulated"]:
         assert not re.search(rf"\b{word}\b", shown, re.I), word
     assert not any(dash in shown for dash in (chr(0x2014), chr(0x2013), " -" + "- "))
@@ -349,3 +396,15 @@ def test_tdd_demo_opens_the_stage_page_by_default(monkeypatch):
     assert started["c"][started["c"].index("--server.address") + 1] == "localhost"
     assert cli.main(["demo", "--page", "m2"]) == 0
     assert Path(started["c"][4]).name == "demo_app.py"
+
+
+def test_the_key_words_of_an_act_are_marked_and_kept_safe():
+    marks = stage.mark_key
+    assert marks("shall be registered") == "<mark>shall be registered</mark>"
+    assert marks("unregistered imports") == "unregistered imports"
+    assert (
+        marks("CN code 4811 90 00 and 15,8 %")
+        == "CN code <mark>4811 90 00</mark> and <mark>15,8 %</mark>"
+    )
+    assert marks("in 2024 12 producers") == "in 2024 12 producers"
+    assert marks("O'Brien & <Co>") == "O&#x27;Brien &amp; &lt;Co&gt;"
