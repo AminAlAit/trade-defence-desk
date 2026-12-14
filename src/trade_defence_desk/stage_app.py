@@ -8,6 +8,7 @@ reads in stage_reads.py; this file only draws them.
 from __future__ import annotations
 
 import html
+import re
 import time
 
 import streamlit as st
@@ -90,11 +91,14 @@ st.markdown(
 .tdd-board tr.mine td {background: #22304A;}
 .tdd-board .st, .tdd-strip .st {display: inline-block; padding: 1px 10px; border-radius: 6px;
   font-weight: 700; font-family: Arial, sans-serif; font-size: 20px;}
-.tdd-strip {display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
-  background: #172033; border-radius: 10px; padding: 8px 18px; font-size: 18px !important;}
-.tdd-strip span {color: #FFFFFF;}
-.tdd-strip .top {color: #F2A541; font-weight: 700; letter-spacing: 0.08em;}
-.tdd-strip .mine {background: #2A3A5C; border-radius: 6px; padding: 2px 6px;}
+.tdd-strip {background: #172033; border-radius: 10px; padding: 8px 18px;
+  font-size: 18px !important;}
+.tdd-strip span, .tdd-strip div {color: #FFFFFF;}
+.tdd-strip .top {color: #F2A541; font-weight: 700; letter-spacing: 0.08em; margin-bottom: 4px;}
+.tdd-strip .line {display: grid; grid-template-columns: 110px 160px auto; align-items: center;
+  padding: 2px 6px; border-radius: 6px;}
+.tdd-strip .line > span:last-child {justify-self: start;}
+.tdd-strip .mine {background: #2A3A5C;}
 .tdd-strip .st {font-size: 18px;}
 .tdd-strip .st-reading {color: #F2A541;}
 .st-reading {color: #F2A541;}
@@ -281,12 +285,13 @@ def _arrivals(acts: tuple[str, ...]) -> None:
         chip = f'<span class="st st-{status}{flip}">{icon} {_e(SHORT.get(status, label))}</span>'
         who = stage.company(act.company).name
         mine = "mine" if celex in acts else ""
-        strip += f'<span class="{mine}">{act.number} {_e(who)} {chip}</span>'
+        cols = f"<span>{act.number}</span><span>{_e(who)}</span>{chip}"
+        strip += f'<div class="line {mine}">{cols}</div>'
         cells = [act.number, act.product, stage.ORIGINS[act.origin], who]
         rows += f'<tr class="{mine}">' + "".join(f"<td>{_e(c)}</td>" for c in cells)
         rows += f'<td><span class="st st-{status}{flip}">{icon} {_e(label)}</span></td></tr>'
     if acts:
-        top = f'<span class="top">ARRIVALS · {_e(board.summary())}</span>'
+        top = f'<div class="top">ARRIVALS · {_e(board.summary())}</div>'
         _html(f'<div class="tdd-strip">{top}{strip}</div>')
         return
     head = "".join(f"<th>{h}</th>" for h in ["Act", "Goods", "From", "Company", "Status"])
@@ -427,8 +432,10 @@ def _quote(act: demo.Act, views: list[demo.RowView], view: demo.RowView) -> str:
     Found when the row's names and rate stand word for word in the act's own text.
     """
     marked = " ".join(line for _, lines in demo.quotes(act, views, view) for line in lines)
-    needles = [n for n in [*view.names, view.rate_text] if n]
-    found = all(f"<mark>{html.escape(n)}</mark>" in marked for n in needles)
+    # one name can sit inside another ("Changde X Co" and "X Co"): its marks nest
+    spans = [re.sub(r"</?mark>", "", m) for m in re.findall(r"<mark>(.*?)</mark>", marked)]
+    needles = [html.escape(n) for n in [*view.names, view.rate_text] if n]
+    found = all(any(n in span for span in spans) for n in needles)
     return "found" if found else "not found"
 
 

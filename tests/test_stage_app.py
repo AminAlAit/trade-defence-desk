@@ -198,6 +198,14 @@ def test_a_slow_read_is_taking_longer_not_failed(monkeypatch):
     assert "did not come back" not in shown and "Read it again" not in shown
 
 
+def test_a_name_inside_another_name_is_still_found(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="jack_wolfskin")
+    assert not at.exception
+    shown = text(at)
+    assert "Changde Tiandingfeng Nonwovens Co Ltd / Tiandingfeng Nonwovens Co Ltd" in shown
+    assert "found" in shown and "not found" not in shown
+
+
 def flat(at: AppTest) -> str:
     return " ".join(text(at).split())  # a no-break space counts as a space
 
