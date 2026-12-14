@@ -2,7 +2,6 @@
 The stage page, clicked through with Streamlit's AppTest and a fake board: no fetch, no router.
 """
 
-import dataclasses
 import gzip
 import re
 import time
@@ -23,8 +22,7 @@ TWO_RATES = (
 
 
 def fetched(celex: str) -> stage.Fetched:
-    saved = celex if celex != "32026R2650" else "32026R2656"  # no copy of the tyres act
-    raw = gzip.decompress((ACTS / f"{saved}.xhtml.gz").read_bytes())
+    raw = gzip.decompress((ACTS / f"{celex}.xhtml.gz").read_bytes())
     return stage.prepare(celex, raw, 0.6)
 
 
@@ -60,18 +58,12 @@ def read(celex: str, now: str) -> stage_reads.Read:
     if now in ("waiting",):
         return stage_reads.Read(celex, key, now, started, 1)
     f = fetched(celex)
-    if celex == "32026R2650":
-        f = dataclasses.replace(f, rows=[], refusal="one TARIC additional code with two rates")
     if now == "failed":
         reason = "The AI Router gave no answer within 3.5 minutes."
         return stage_reads.Read(celex, key, now, started, 1, f, None, reason, started + 50)
     if now != "done":
         return stage_reads.Read(celex, key, now, started, 1, f)
-    if celex == "32026R2650":
-        verdict = stage.verdict(key, fetched(celex), None)
-        verdict = dataclasses.replace(verdict, reason=TWO_RATES)
-    else:
-        verdict = stage.verdict(key, f, answer(f))
+    verdict = stage.verdict(key, f, answer(f))
     return stage_reads.Read(celex, key, now, started, 1, f, verdict, "", started + 50)
 
 
@@ -193,23 +185,32 @@ def test_a_company_while_reading(monkeypatch):
     assert "Lines these acts do not cover (1)" in shown
 
 
+def flat(at: AppTest) -> str:
+    return " ".join(text(at).split())  # a no-break space counts as a space
+
+
 def test_accepted_with_euros(monkeypatch):
     at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="lidl")
-    shown = text(at)
-    verdict = read("32026R2656", "done").verdict
-    assert "Accepted" in shown and "2 of 2 rows agree" in shown
+    shown = flat(at)
+    assert "Accepted" in shown and "2 of 2 rows agree" in shown and "1 of 1 row agrees" in shown
     assert "Would cost, at last year's volumes" in shown
-    assert verdict.euros in shown
+    assert "984 000 to 1 755 450 euros" in shown and "66 360 euros" in shown
+    assert "984,000" not in shown
+    assert "A range until the supplier confirms the invoice declaration." in shown
+    assert "28,8 %, agrees found" in shown and "15,8 %, agrees found" in shown
     assert "New read, glm-5.3, 50 s" in shown
     assert "The act's own words" in shown
 
 
 def test_bmw_goes_to_a_person(monkeypatch):
+    assert fetched("32026R2650").refusal  # the real tyres act: the parser refuses its table
     at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="bmw")
-    shown = text(at)
-    assert "To a person" in shown and TWO_RATES in shown
+    shown = flat(at)
+    assert "! To a person " + TWO_RATES in shown
     assert "Python could not read the table" in shown
-    assert "euros" not in shown.replace("No euros are summed", "")
+    assert "Shandong Linglong Tyre Co., Ltd. a person reads the act" in shown
+    assert "one rate for the whole country" not in shown
+    assert "euros" not in shown.replace("No euros are summed", "").replace("No euros summed", "")
 
 
 def test_basf_is_registered(monkeypatch):
@@ -217,6 +218,10 @@ def test_basf_is_registered(monkeypatch):
     shown = text(at)
     assert "Registered: duty may be collected later" in shown
     assert "Both reads agree: no duty rows. No euros summed." in shown
+    assert "This act registers imports. It sets no duty rate yet." in shown
+    assert "Producer in the act" not in shown
+    assert "Qingyun Furan Materials Co. no duty rate yet" in " ".join(shown.split())
+    assert "one rate for the whole country" not in shown
 
 
 def test_a_failed_read_can_be_read_again(monkeypatch):
@@ -227,8 +232,29 @@ def test_a_failed_read_can_be_read_again(monkeypatch):
     assert "The AI Router gave no answer within 3.5 minutes." in shown
     again = [b for b in at.button if b.label == "Read it again"]
     assert len(again) == 1
+    assert "no answer yet" in shown and "waits for both reads" not in shown
     again[0].click().run()
     assert board.retried == ["32026R2650"]
+
+
+def test_a_failed_fetch_says_why(monkeypatch):
+    board = FakeBoard()
+    why = "The act could not be fetched (ConnectError)."
+    board.reads = {
+        "32026R2650": stage_reads.Read("32026R2650", "bmw", "failed", 0, 1, None, None, why, 1)
+    }
+    shown = text(page(monkeypatch, board, country="DE", company="bmw"))
+    assert why in shown and "Fetch it again" in shown
+
+
+def test_a_company_before_the_reads_start(monkeypatch):
+    board = FakeBoard()
+    at = page(monkeypatch, board, country="DE", company="lidl")
+    shown = text(at)
+    assert "Not started" in shown and "The AI model is reading the act" not in shown
+    assert "reading now" not in shown
+    at.button(key="start-reads").click().run()
+    assert board.started == 1
 
 
 def test_start_over_and_the_hand_over(monkeypatch):
@@ -238,6 +264,9 @@ def test_start_over_and_the_hand_over(monkeypatch):
     shown = text(at)
     assert "Suma" in shown and "the purchase lines and the name matcher" in shown
     assert "Shiar" in shown and "the row check and the product check" in shown
+    at.button(key="back").click().run()
+    assert "BMW · car tyres" in text(at)
+    at.button(key="next").click().run()
     at.button(key="start-over").click().run()
     assert board.resets == 1
     assert "Choose a country" in text(at)

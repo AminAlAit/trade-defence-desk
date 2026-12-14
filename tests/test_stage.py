@@ -126,6 +126,22 @@ def test_a_parser_refusal_keeps_its_reason(monkeypatch):
     assert f.rows == [] and f.refusal == TWO_RATES
 
 
+def test_a_parser_crash_is_a_refusal_too(monkeypatch):
+    def crash(raw):
+        raise KeyError("rate")
+
+    monkeypatch.setattr(stage, "parse_duty_rows", crash)
+    f = fetched("32026R2656")
+    assert f.rows == [] and f.refusal == "KeyError('rate')"
+
+
+def test_the_tyres_act_is_refused_by_the_parser():
+    f = fetched("32026R2650")
+    assert f.rows == [] and f.refusal == TWO_RATES
+    v = stage.verdict("bmw", f, None)
+    assert v.status == "to_person" and v.reason.startswith("The parser could not read the table")
+
+
 @pytest.mark.parametrize("key", ["lidl", "basf", "jack_wolfskin", "bmw"])
 def test_each_company_has_a_few_clean_lines(key):
     lines, problems, _ = demo_parts.check_rows(stage.purchases(key), key)
@@ -217,6 +233,9 @@ def test_a_parser_refusal_says_the_parsers_reason(monkeypatch):
 def test_no_answer_goes_to_a_person():
     v = stage.verdict("lidl", fetched("32026R2656"), None)
     assert v.status == "to_person" and v.low is None
+    assert v.reason == (
+        "The AI answer could not be used. A person reads this act. No euros are summed until then."
+    )
 
 
 def test_why_not_summed_keeps_no_sums_otherwise():

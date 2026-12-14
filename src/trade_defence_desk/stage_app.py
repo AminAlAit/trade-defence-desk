@@ -43,8 +43,11 @@ PRODUCT = {
 }
 PYTHON_HELP = "the duty rate for the producer, on the net, free-at-Union-frontier price"
 NUMBERS = {1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six"}
-WAIT = "The euros wait for both reads."
+SHORT = {"registered": "Registered", "failed": "Read failed"}
+REGISTERS = "This act registers imports. It sets no duty rate yet."
+WAITING = "Euros appear when both reads agree."
 AI_STEP = {
+    "waiting": "The AI model reads the act",
     "reading": "The AI model is reading the act",
     "landed": "The AI model read the act",
     "failed": "The AI model gave no answer",
@@ -74,8 +77,8 @@ st.markdown(
 .tdd-company {font-family: Georgia, serif !important; font-size: 40px !important; font-weight: 700;}
 .tdd-head {font-family: Georgia, serif !important; font-size: 28px !important; margin: 26px 0 8px;}
 .tdd-lead {font-size: 26px !important; color: #4A5568;}
-.tdd-small {font-size: 18px !important; color: #6B7280;}
-.tdd-foot {font-size: 16px !important; color: #6B7280; border-top: 1px solid #E2DED3;
+.tdd-small {font-size: 18px !important; color: #4B5563;}
+.tdd-foot {font-size: 16px !important; color: #4B5563; border-top: 1px solid #E2DED3;
   margin-top: 36px; padding-top: 10px;}
 .tdd-board {background: #172033; color: #FFFFFF; border-radius: 10px; padding: 12px 22px;}
 .tdd-board .top {display: flex; justify-content: space-between; color: #F2A541;
@@ -85,15 +88,22 @@ st.markdown(
 .tdd-board td {border-top: 1px solid #2A3550; padding: 6px 8px;
   font-family: "Courier New", monospace !important; color: #FFFFFF;}
 .tdd-board tr.mine td {background: #22304A;}
-.tdd-board .st {display: inline-block; padding: 1px 10px; border-radius: 6px; font-weight: 700;
-  font-family: Arial, sans-serif; font-size: 20px;}
+.tdd-board .st, .tdd-strip .st {display: inline-block; padding: 1px 10px; border-radius: 6px;
+  font-weight: 700; font-family: Arial, sans-serif; font-size: 20px;}
+.tdd-strip {display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
+  background: #172033; border-radius: 10px; padding: 8px 18px; font-size: 18px !important;}
+.tdd-strip span {color: #FFFFFF;}
+.tdd-strip .top {color: #F2A541; font-weight: 700; letter-spacing: 0.08em;}
+.tdd-strip .mine {background: #2A3A5C; border-radius: 6px; padding: 2px 6px;}
+.tdd-strip .st {font-size: 18px;}
+.tdd-strip .st-reading {color: #F2A541;}
 .st-reading {color: #F2A541;}
 .st-accepted {background: #2E7D4F; color: #FFFFFF;}
 .st-to_person {background: #F2A541; color: #172033;}
 .st-registered {border: 2px solid #FFFFFF; color: #FFFFFF;}
 .st-failed {background: #B3261E; color: #FFFFFF;}
 .flip {animation: tdd-flip 0.9s ease-out;}
-@keyframes tdd-flip {0% {transform: rotateX(90deg); background: #F2A541;} 100% {transform: none;}}
+@keyframes tdd-flip {from {background: #F2A541; color: #172033;}}
 .dot {color: #F2A541; animation: tdd-pulse 1.6s ease-in-out infinite;}
 @keyframes tdd-pulse {50% {opacity: 0.3;}}
 .landed {animation: tdd-land 1.5s ease-out;}
@@ -104,19 +114,27 @@ st.markdown(
 .tdd-table td {border-bottom: 1px solid #E2DED3; padding: 6px 10px; vertical-align: top;}
 .tdd-steps div {margin: 2px 0;}
 .tdd-steps .muted {color: #9AA5B8;}
-.tdd-band {border: 3px solid #172033; border-radius: 10px; padding: 14px 22px; margin: 14px 0 6px;}
+.tdd-band {border: 3px solid #172033; border-radius: 10px; padding: 14px 22px; margin: 14px 0 6px;
+  min-height: 132px; box-sizing: border-box;}
 .band-reading {border-color: #F2A541;}
 .band-accepted {border-color: #2E7D4F;}
 .band-to_person {background: #F2A541; border-color: #F2A541;}
 .band-failed {border-color: #B3261E;}
 .tdd-band b {font-size: 26px;}
-.tdd-euro {background: #172033; color: #FFFFFF; border-radius: 10px; padding: 16px 24px;}
+.tdd-euro {background: #172033; color: #FFFFFF; border-radius: 10px; padding: 16px 24px;
+  min-height: 206px; box-sizing: border-box;}
+.tdd-euro.landed {animation: tdd-euro-land 1.5s ease-out;}
+@keyframes tdd-euro-land {from {background: #F2A541;} to {background: #172033;}}
 .tdd-euro div {color: #FFFFFF;}
 .tdd-euro .big {font-family: Georgia, serif !important; font-size: 72px !important;
   line-height: 1.1;}
 .tdd-quote {background: #FDFCF9; border: 1px solid #E2DED3; border-left: 5px solid #F2A541;
   border-radius: 10px; padding: 16px 20px; line-height: 1.65;}
 .tdd-quote mark {background: #FCE2B0; color: #172033; padding: 1px 3px; border-radius: 4px;}
+@media (max-width: 1500px) {
+  .stButton button {padding-left: 10px; padding-right: 10px;}
+  .stButton button p {font-size: 18px;}
+}
 </style>
 """,
     unsafe_allow_html=True,
@@ -152,6 +170,21 @@ def _count(n: int, word: str) -> str:
     return f"{n} {word}" + ("" if n == 1 else "s")
 
 
+def _money(amount) -> str:
+    return f"{amount:,.0f}".replace(",", "\u00a0")
+
+
+def _between(low, high) -> str:
+    """
+    Euros with a space between thousands: 66 360 euros, next to rates like 28,8 %.
+    """
+    if low is None or high is None:
+        return ""
+    if low == high:
+        return f"{_money(low)}\u00a0euros"
+    return f"{_money(low)} to {_money(high)}\u00a0euros"
+
+
 def _go(**params) -> None:
     st.query_params.from_dict(params)
 
@@ -159,6 +192,10 @@ def _go(**params) -> None:
 def _start_country(code: str) -> None:
     _board().start()
     _go(country=code)
+
+
+def _start_here() -> None:
+    _board().start()
 
 
 def _start_over() -> None:
@@ -189,7 +226,7 @@ def _table(head: list, rows: list[list], cls: str = "tdd-table") -> str:
     return f'<table class="{cls}"><tr>{ths}</tr>{trs}</table>'
 
 
-def _footer(sources: list | None = None) -> None:
+def _foot(sources: list | None = None) -> None:
     def mark(name: str) -> str:
         if not sources:
             return ""
@@ -201,22 +238,16 @@ def _footer(sources: list | None = None) -> None:
         f"Purchase lines and name check: Suma{mark('Suma')} · "
         f"Row and product checks: Shiar{mark('Shiar')}</div>"
     )
+
+
+def _rehearsal() -> None:
     with st.expander("For rehearsals"):
         st.button("Start over", key="start-over", on_click=_start_over)
 
 
-def _signature(reads: dict, acts) -> tuple:
-    """
-    What the tables of this screen depend on. When it changes, the whole screen is drawn again.
-    """
-    out = []
-    for celex in acts:
-        r = reads.get(celex)
-        if r is None:
-            out.append((celex,))
-        else:
-            out.append((celex, r.attempt, r.fetched is not None, r.stage in ("done", "failed")))
-    return tuple(out)
+def _footer() -> None:
+    _foot()
+    _rehearsal()
 
 
 def _status(read: stage_reads.Read | None) -> tuple[str, str, str]:
@@ -233,24 +264,29 @@ def _status(read: stage_reads.Read | None) -> tuple[str, str, str]:
 
 @st.fragment(run_every=1)
 def _arrivals(acts: tuple[str, ...]) -> None:
+    """
+    The full board on the Germany screen, one short strip on a company page.
+    """
     board = _board()
     reads = board.state()
-    if acts and _signature(reads, acts) != st.session_state.get("drawn"):
-        st.rerun()
-    rows = ""
+    if bool(reads) != st.session_state.get("started", False):
+        st.rerun()  # started or reset in another tab: draw the screen again
+    rows = strip = ""
     for celex in stage.all_acts():
         act, read = stage.ACTS[celex], reads.get(celex)
         status, icon, label = _status(read)
         flip = " flip" if _fresh(read) else ""
-        cells = [
-            act.number,
-            act.product,
-            stage.ORIGINS[act.origin],
-            stage.company(act.company).name,
-        ]
-        rows += f'<tr class="{"mine" if celex in acts else ""}">'
-        rows += "".join(f"<td>{_e(c)}</td>" for c in cells)
+        chip = f'<span class="st st-{status}{flip}">{icon} {_e(SHORT.get(status, label))}</span>'
+        who = stage.company(act.company).name
+        mine = "mine" if celex in acts else ""
+        strip += f'<span class="{mine}">{act.number} {_e(who)} {chip}</span>'
+        cells = [act.number, act.product, stage.ORIGINS[act.origin], who]
+        rows += f'<tr class="{mine}">' + "".join(f"<td>{_e(c)}</td>" for c in cells)
         rows += f'<td><span class="st st-{status}{flip}">{icon} {_e(label)}</span></td></tr>'
+    if acts:
+        top = f'<span class="top">ARRIVALS · {_e(board.summary())}</span>'
+        _html(f'<div class="tdd-strip">{top}{strip}</div>')
+        return
     head = "".join(f"<th>{h}</th>" for h in ["Act", "Goods", "From", "Company", "Status"])
     _html(
         f'<div class="tdd-board"><div class="top"><span>ARRIVALS</span>'
@@ -267,6 +303,9 @@ def _steps(read: stage_reads.Read | None) -> str:
     landed = read is not None and read.verdict is not None
     failed = read is not None and read.stage == "failed"
     ai = "✗" if failed else ("✓" if landed else '<span class="dot">●</span>')
+    now = "landed" if landed else "failed" if failed else "reading"
+    if read is None:
+        ai, now = "○", "waiting"
     if f is None:
         python = ("○", "Python reads the duty table", "")
     elif f.refusal:
@@ -282,8 +321,8 @@ def _steps(read: stage_reads.Read | None) -> str:
         python,
         (
             ai,
-            AI_STEP["landed" if landed else "failed" if failed else "reading"],
-            "" if landed or failed else "reading now",
+            AI_STEP[now],
+            "reading now" if now == "reading" else "",
         ),
         ("✓" if landed else "○", "Compare the two reads", ""),
         ("✓" if landed else "○", "Find every quote in the act", ""),
@@ -296,20 +335,21 @@ def _steps(read: stage_reads.Read | None) -> str:
     return f'<div class="tdd-steps">{out}</div>'
 
 
-def _band(key: str, read: stage_reads.Read | None) -> str:
+def _band(read: stage_reads.Read | None) -> str:
     fresh = " landed" if _fresh(read) and read.stage in ("done", "failed") else ""
-    if read is None or read.status == "reading":
-        ready = "Python's table is ready." if read and read.fetched else "The act is on its way."
-        body = f"<b>● The AI model is reading the act.</b><div>{ready} {WAIT}</div>"
+    if read is None:
+        body = (
+            "<b>○ Not started</b><div>Start the reads to fetch the act and ask the AI model.</div>"
+        )
+        return f'<div class="tdd-band band-reading">{body}</div>'
+    if read.status == "reading":
+        ready = "Python's table is ready." if read.fetched else "The act is on its way."
+        body = f"<b>● The AI model is reading the act.</b><div>{ready}</div>"
         return f'<div class="tdd-band band-reading">{body}</div>'
     if read.status == "failed":
-        if read.fetched is None:
-            body = "<b>✗ The act could not be fetched from the EU Publications Office.</b>"
-        else:
-            body = (
-                f"<b>✗ This read did not come back</b><div>{_e(read.reason)}</div>"
-                "<div>Nothing from this read is shown.</div>"
-            )
+        body = f"<b>✗ This read did not come back</b><div>{_e(read.reason)}</div>"
+        if read.fetched is not None:
+            body += "<div>Nothing from this read is shown.</div>"
         return f'<div class="tdd-band band-failed{fresh}">{body}</div>'
     v = read.verdict
     model = getattr(v.outcome.extraction, "model", None)
@@ -325,55 +365,77 @@ def _band(key: str, read: stage_reads.Read | None) -> str:
         body = f"<b>! To a person</b><div>{_e(v.reason)}</div>"
     else:
         t = v.tally
+        agree = "agrees" if t.rows == 1 else "agree"
         quotes = f" · {t.quotes_found} of {t.quotes} quotes found word for word" if t.quotes else ""
         body = (
-            f"<b>✓ Accepted</b><div>{t.rows_agree} of {_count(t.rows, 'row')} agree{quotes}</div>"
+            f"<b>✓ Accepted</b><div>{t.rows_agree} of {_count(t.rows, 'row')} {agree}{quotes}</div>"
         )
-    out = f'<div class="tdd-band band-{v.status}{fresh}">{body}{by}</div>'
-    return out + (_euros(key, v, fresh) if v.status == "accepted" else "")
+    return f'<div class="tdd-band band-{v.status}{fresh}">{body}{by}</div>'
 
 
-def _euros(key: str, v: stage.Verdict, fresh: str) -> str:
-    if v.low is None:
-        why = v.reason or f"No purchase line of {stage.company(key).name} is covered by this act."
-        middle = f"<div>No euros summed. {_e(why)}</div>"
-    else:
-        notes = sorted({s.note for s in v.stakes if s.counted and s.low != s.high})
-        why = f" A range until a person settles: {' '.join(notes)}" if notes else ""
+def _until(note: str) -> str:
+    if note.startswith("Ask the supplier"):
+        return "the supplier confirms the invoice declaration"
+    if note.startswith("Is "):
+        return "a person confirms the producer's name"
+    return "a person settles the invoice declaration"
+
+
+def _no_euros(key: str, read: stage_reads.Read | None) -> str:
+    if read is None or read.status == "reading":
+        return WAITING
+    if read.status == "failed":
+        return "No euros summed: the AI model gave no answer yet."
+    v = read.verdict
+    if v.status == "registered":
+        return "No euros summed: this act sets no duty rate yet."
+    if v.status == "to_person":
+        return "No euros summed until a person reads this act."
+    return "No euros summed. " + (
+        v.reason or f"No purchase line of {stage.company(key).name} is covered by this act."
+    )
+
+
+def _euros(key: str, read: stage_reads.Read | None) -> str:
+    """
+    The euro box, drawn from the start so the page does not move when a read lands.
+    """
+    v = read.verdict if read else None
+    fresh = " landed" if v and _fresh(read) else ""
+    if v is not None and v.status == "accepted" and v.low is not None:
+        notes = sorted({_until(s.note) for s in v.stakes if s.counted and s.low != s.high})
+        why = f" A range until {' and '.join(notes)}." if notes else ""
         lines = _count(v.counted, "line")
-        middle = f'<div class="big">{_e(v.euros)}</div><div>For {lines}.{_e(why)}</div>'
+        middle = (
+            f'<div class="big">{_e(_between(v.low, v.high))}</div><div>For {lines}.{_e(why)}</div>'
+        )
+    else:
+        middle = f"<div>{_e(_no_euros(key, read))}</div>"
     return (
         f'<div class="tdd-euro{fresh}"><div>Would cost, at last year\'s volumes</div>{middle}</div>'
     )
 
 
-@st.fragment(run_every=1)
-def _progress(key: str, celex: str) -> None:
-    board = _board()
-    read = board.get(celex)
-    _html(_steps(read) + _band(key, read))
-    if read is not None and read.status == "failed":
-        label = "Read it again" if read.fetched else "Fetch it again"
-        if st.button(label, key=f"again-{celex}-{read.attempt}"):
-            board.retry(celex)
-            st.rerun()
+def _quote(act: demo.Act, views: list[demo.RowView], view: demo.RowView) -> str:
+    """
+    Found when the row's names and rate stand word for word in the act's own text.
+    """
+    marked = " ".join(line for _, lines in demo.quotes(act, views, view) for line in lines)
+    needles = [n for n in [*view.names, view.rate_text] if n]
+    found = all(f"<mark>{html.escape(n)}</mark>" in marked for n in needles)
+    return "found" if found else "not found"
 
 
 def _ai_cells(read: stage_reads.Read, row: dict) -> tuple[str, str]:
     if read.verdict is None:
         return ("reading", "") if read.status == "reading" else ("no answer", "")
-    views = [v for v in read.verdict.rows if (v.code, v.company) == (row["code"], row["company"])]
-    if not views:
+    views = read.verdict.rows
+    same = [v for v in views if (v.code, v.company) == (row["code"], row["company"])]
+    if not same:
         return "not in the AI read", ""
-    view = views[0]
-    quoted = [
-        c
-        for c in read.verdict.outcome.checks
-        if c.quote and c.field_path.startswith(f"duty_rows[{view.index}].")
-    ]
-    found = all(c.status == "quote_found" for c in quoted)
-    quote = ("found" if found else "not found") if quoted else ""
-    return f"{view.rate}, {'agrees' if view.accepted else 'differs'}", quote
+    view = same[0]
+    ai = f"{view.rate}, agrees" if view.accepted else "differs"
+    return ai, _quote(read.fetched.act, views, view)
 
 
 def _words(act: demo.Act, views: list[demo.RowView]) -> dict[str, list[str]]:
@@ -388,7 +450,13 @@ def _words(act: demo.Act, views: list[demo.RowView]) -> dict[str, list[str]]:
     return out
 
 
-def _act(read: stage_reads.Read | None, celex: str, key: str) -> None:
+@st.fragment(run_every=1)
+def _act(celex: str, key: str) -> None:
+    """
+    One act: it redraws itself every second, so a landing never moves the rest of the page.
+    """
+    board = _board()
+    read = board.get(celex)
     act = stage.ACTS[celex]
     f = read.fetched if read else None
     heading = f.heading if f else f"Regulation (EU) {act.number}"
@@ -399,6 +467,8 @@ def _act(read: stage_reads.Read | None, celex: str, key: str) -> None:
     )
     if f is not None and f.refusal:
         _html(f"<div>Python could not read the table: {_e(f.refusal)}</div>")
+    elif f is not None and not f.rows:
+        _html(f"<div>{REGISTERS if f.registration else 'This act sets no duty rate.'}</div>")
     elif f is not None:
         cls = "landed" if read.verdict and _fresh(read) else ""
         rows = []
@@ -407,14 +477,22 @@ def _act(read: stage_reads.Read | None, celex: str, key: str) -> None:
             rows.append([row["company"], row["rate"], (ai, cls), (quote, cls)])
         head = ["Producer in the act", ("Python", PYTHON_HELP), "AI model", "Quote"]
         _html(_table(head, rows))
-    _progress(key, celex)
-    if f is not None and read.verdict and read.verdict.rows:
+    _html(_steps(read) + _band(read) + _euros(key, read))
+    if read is not None and read.status == "failed":
+        label = "Read it again" if read.fetched else "Fetch it again"
+        if st.button(label, key=f"again-{celex}-{read.attempt}"):
+            board.retry(celex)
+            st.rerun()
+    if f is not None and f.rows:
         with st.expander("The act's own words"):
-            for section_id, lines in _words(f.act, read.verdict.rows).items():
-                _html(
-                    f'<div class="tdd-small">{_e(f.act.place(section_id))}</div>'
-                    f'<div class="tdd-quote">{"<br>".join(lines)}</div>'
-                )
+            if not (read.verdict and read.verdict.rows):
+                _html('<div class="tdd-small">Marked once both reads are in.</div>')
+            else:
+                for section_id, lines in _words(f.act, read.verdict.rows).items():
+                    _html(
+                        f'<div class="tdd-small">{_e(f.act.place(section_id))}</div>'
+                        f'<div class="tdd-quote">{"<br>".join(lines)}</div>'
+                    )
 
 
 # ------------------------------------------------------------------ the purchase lines
@@ -425,20 +503,46 @@ def _product(scope) -> str:
     return PRODUCT.get(scope.reason) or by_status.get(scope.status, "? a person decides")
 
 
-def _cost(verdict: stage.Verdict | None, line_id: str) -> str:
+def _name(c: stage.LineCheck, f: stage.Fetched) -> str:
+    if c.match:
+        return TIER[c.match.tier]
+    if f.refusal:
+        return "a person reads the act"
+    if not f.rows:
+        return "no duty rate yet"
+    if any(r.category == "country_wide" for r in f.rows):
+        return "one rate for the whole country"
+    return "no name in the act to compare"
+
+
+def _cost(read: stage_reads.Read, line_id: str) -> str:
+    verdict = read.verdict
     if verdict is None:
-        return "waits for both reads"
+        return "no answer yet" if read.status == "failed" else "waits for both reads"
     if verdict.status == "registered":
         return "no duty rate yet"
     if verdict.status == "to_person":
         return "nothing summed: a person reads the act"
     stake = next(s for s in verdict.stakes if s.line.line_id == line_id)
-    return demo.span(stake) if stake.counted and demo.span(stake) else stake.note
+    money = _between(stake.low, stake.high)
+    return money if stake.counted and money else stake.note
 
 
-def _lines(company: stage.Company, checks: list[stage.Checks], reads: dict) -> None:
-    if not checks:
-        return
+@st.fragment(run_every=1)
+def _lines(key: str) -> None:
+    company = stage.company(key)
+    reads = _board().state()
+    checks = [
+        _checks(key, celex, reads[celex].attempt, reads[celex].fetched)
+        for celex in company.acts
+        if celex in reads and reads[celex].fetched is not None
+    ]
+    if checks:
+        _line_table(company, checks, reads)
+    _foot(checks[0].sources if checks else None)
+
+
+def _line_table(company: stage.Company, checks: list[stage.Checks], reads: dict) -> None:
     problems = checks[0].problems
     _html(
         f'<div class="tdd-head">{_e(company.name)}\'s purchase lines these acts may cover</div>'
@@ -447,20 +551,17 @@ def _lines(company: stage.Company, checks: list[stage.Checks], reads: dict) -> N
     )
     rows = []
     for found in checks:
-        verdict = reads[found.celex].verdict
+        read = reads[found.celex]
         for c in found.covered:
-            name = TIER[c.match.tier] if c.match else "one rate for the whole country"
-            made_in = stage.ORIGINS.get(c.line.origin, c.line.origin)
-            cost = _cost(verdict, c.line.line_id)
             rows.append(
                 [
                     c.line.line_id,
                     c.line.description,
-                    made_in,
+                    stage.ORIGINS.get(c.line.origin, c.line.origin),
                     c.line.producer_name,
-                    name,
+                    _name(c, read.fetched),
                     _product(c.scope),
-                    cost,
+                    _cost(read, c.line.line_id),
                 ]
             )
     head = [
@@ -517,6 +618,7 @@ def start_screen() -> None:
 def country_screen(code: str) -> None:
     board = _board()
     reads = board.state()
+    st.session_state["started"] = bool(reads)
     found = stage.companies(code)
     acts = [celex for c in found for celex in c.acts]
     name = next(c.name for c in stage.COUNTRIES if c.code == code)
@@ -533,7 +635,6 @@ def country_screen(code: str) -> None:
         f'<div class="tdd-lead">{NUMBERS[len(found)]} importers. {NUMBERS[len(acts)]} acts '
         "from December 2026.</div>"
     )
-    st.session_state["drawn"] = ()
     _arrivals(())
     for pair in [found[i : i + 2] for i in range(0, len(found), 2)]:
         for col, company in zip(st.columns(2), pair, strict=False):
@@ -558,9 +659,9 @@ def country_screen(code: str) -> None:
 def company_screen(code: str, key: str) -> None:
     company = stage.company(key)
     reads = _board().state()
-    st.session_state["drawn"] = _signature(reads, company.acts)
+    st.session_state["started"] = bool(reads)
     others = stage.companies(code)
-    cols = st.columns([1.2, *[1] * len(others), 1.6])
+    cols = st.columns([1.2, *[max(1.0, len(o.name) / 8) for o in others], 1.8])
     cols[0].button("← Germany", key="back", on_click=_go, kwargs={"country": code})
     for col, other in zip(cols[1:], others, strict=False):
         col.button(
@@ -570,20 +671,24 @@ def company_screen(code: str, key: str) -> None:
             type="primary" if other.key == key else "secondary",
             kwargs={"country": code, "company": other.key},
         )
-    cols[-1].button("Next: Suma and Shiar", key="next", on_click=_go, kwargs={"screen": "next"})
+    cols[-1].button(
+        "Next: Suma and Shiar",
+        key="next",
+        on_click=_go,
+        kwargs={"screen": "next", "country": code, "company": key},
+    )
     _arrivals(company.acts)
     _html(f'<div class="tdd-company">{_e(company.name)} · {_e(company.imports.lower())}</div>')
-    checks = []
+    if not reads:
+        st.button("Start the reads", key="start-reads", on_click=_start_here)
     for celex in company.acts:
-        read = reads.get(celex)
-        _act(read, celex, key)
-        if read is not None and read.fetched is not None:
-            checks.append(_checks(key, celex, read.attempt, read.fetched))
-    _lines(company, checks, reads)
-    _footer(checks[0].sources if checks else None)
+        _act(celex, key)
+    _lines(key)
+    _rehearsal()
 
 
-def handover_screen() -> None:
+def handover_screen(back: dict) -> None:
+    st.button("← Back", key="back", on_click=_go, kwargs=back)
     _html(
         '<div class="tdd-title">Next</div>'
         + _table(
@@ -600,7 +705,9 @@ def handover_screen() -> None:
 params = st.query_params
 active = {c.code for c in stage.COUNTRIES if c.active}
 if params.get("screen") == "next":
-    handover_screen()
+    handover_screen(
+        {k: params[k] for k in ("country", "company") if k in params} or {"country": "DE"}
+    )
 elif params.get("country") in active and params.get("company") in {
     c.key for c in stage.companies(params["country"])
 }:

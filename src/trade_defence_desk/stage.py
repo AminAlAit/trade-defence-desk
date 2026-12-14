@@ -168,8 +168,8 @@ def prepare(celex: str, raw: bytes, seconds: float = 0.0) -> Fetched:
     heading, date = _heading(title)
     try:
         rows, refusal = parse_duty_rows(raw), None
-    except ValueError as e:  # the parser's own words, kept for the page
-        rows, refusal = [], str(e)
+    except Exception as e:  # any crash: a person reads the table, as in combine.py
+        rows, refusal = [], str(e) if isinstance(e, ValueError) else repr(e)
     return Fetched(demo.Act(celex, raw, sections), title, heading, date, rows, refusal, seconds)
 
 
@@ -316,6 +316,9 @@ DIFFER = (
     "The two reads do not agree on the duty table. A person reads this act. "
     "No euros are summed until then."
 )
+NO_ANSWER = (
+    "The AI answer could not be used. A person reads this act. No euros are summed until then."
+)
 
 
 def verdict(key: str, fetched: Fetched, answer: dict | None) -> Verdict:
@@ -331,6 +334,9 @@ def verdict(key: str, fetched: Fetched, answer: dict | None) -> Verdict:
     elif outcome.accepted:
         status, reason, no_rows = "accepted", why or "", "This act sets no duty rate."
     else:
+        refused = any(r.startswith(demo.REFUSED) for r in outcome.reasons)
+        if outcome.extraction is None and not refused:
+            why = NO_ANSWER
         status, reason = "to_person", why or DIFFER
         no_rows = "A person reads this act: no euros are summed."
 

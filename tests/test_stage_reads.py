@@ -249,18 +249,34 @@ def test_the_real_read_is_fresh(monkeypatch):
 
 
 def test_reset_forgets_and_ignores_old_threads():
-    go = threading.Event()
+    go, second = threading.Event(), threading.Event()
+    waiting, writes = [], []
 
-    def slow(f):
+    def read(f):
+        if second.is_set():
+            return answer(f)
+        waiting.append(f.celex)
         go.wait(10)
-        return answer(f)
+        return answer(f, "99,9") if f.rows else answer(f)
 
-    board = stage_reads.Board(slow, fake_fetch)
+    class Watched(stage_reads.Board):
+        def _set(self, read, **changes):
+            ok = super()._set(read, **changes)
+            writes.append((read.attempt, changes.get("stage"), ok))
+            return ok
+
+    board = Watched(read, fake_fetch)
     board.start()
+    wait_for(lambda: len(waiting) == 5)
     board.reset()
     assert board.state() == {} and board.summary() == "0 of 5 read"
-    go.set()
-    time.sleep(0.3)
-    assert board.state() == {}
+    second.set()
     assert board.start()
     wait_for(board.landed)
+    go.set()
+    wait_for(lambda: len([w for w in writes if w[0] <= 5 and w[1] in ("done", "failed")]) == 5)
+    old = [w for w in writes if w[0] <= 5 and w[1] in ("done", "failed")]
+    assert not any(ok for _, _, ok in old)
+    reads = board.state()
+    assert all(r.attempt > 5 and r.stage == "done" for r in reads.values())
+    assert reads["32026R2656"].status == "accepted"
