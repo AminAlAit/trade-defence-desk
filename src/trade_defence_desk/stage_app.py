@@ -338,7 +338,7 @@ def _steps(read: stage_reads.Read | None) -> str:
 
 
 def _band(read: stage_reads.Read | None) -> str:
-    fresh = " landed" if _fresh(read) and read.stage in ("done", "failed") else ""
+    fresh = " landed" if read and _fresh(read) and read.stage in ("done", "failed") else ""
     if read is None:
         body = (
             "<b>○ Not started</b><div>Start the reads to fetch the act and ask the AI model.</div>"
@@ -356,6 +356,7 @@ def _band(read: stage_reads.Read | None) -> str:
             body += "<div>Nothing from this read is shown.</div>"
         return f'<div class="tdd-band band-failed{fresh}">{body}</div>'
     v = read.verdict
+    assert v is not None
     model = getattr(v.outcome.extraction, "model", None)
     by = ", ".join(["New read", *([model] if model else []), f"{read.seconds:.0f} s"])
     by = f'<div class="tdd-small">{_e(by)}</div>'
@@ -391,6 +392,7 @@ def _no_euros(key: str, read: stage_reads.Read | None) -> str:
     if read.status == "failed":
         return "No euros summed: the AI model gave no answer yet."
     v = read.verdict
+    assert v is not None
     if v.status == "registered":
         return "No euros summed: this act sets no duty rate yet."
     if v.status == "to_person":
@@ -439,6 +441,7 @@ def _ai_cells(read: stage_reads.Read, row: dict) -> tuple[str, str]:
         return "not in the AI read", ""
     view = same[0]
     ai = f"{view.rate}, agrees" if view.accepted else "differs"
+    assert read.fetched is not None
     return ai, _quote(read.fetched.act, views, view)
 
 
@@ -473,7 +476,7 @@ def _act(celex: str, key: str) -> None:
         _html(f"<div>Python could not read the table: {_e(f.refusal)}</div>")
     elif f is not None and not f.rows:
         _html(f"<div>{REGISTERS if f.registration else 'This act sets no duty rate.'}</div>")
-    elif f is not None:
+    elif f is not None and read is not None:
         cls = "landed" if read.verdict and _fresh(read) else ""
         rows = []
         for row in stage.python_table(f):
@@ -489,7 +492,7 @@ def _act(celex: str, key: str) -> None:
             st.rerun()
     if f is not None and f.rows:
         with st.expander("The act's own words"):
-            if not (read.verdict and read.verdict.rows):
+            if read is None or not (read.verdict and read.verdict.rows):
                 _html('<div class="tdd-small">Marked once both reads are in.</div>')
             else:
                 for section_id, lines in _words(f.act, read.verdict.rows).items():
@@ -536,11 +539,11 @@ def _cost(read: stage_reads.Read, line_id: str) -> str:
 def _lines(key: str) -> None:
     company = stage.company(key)
     reads = _board().state()
-    checks = [
-        _checks(key, celex, reads[celex].attempt, reads[celex].fetched)
-        for celex in company.acts
-        if celex in reads and reads[celex].fetched is not None
-    ]
+    checks = []
+    for celex in company.acts:
+        read = reads.get(celex)
+        if read is not None and read.fetched is not None:
+            checks.append(_checks(key, celex, read.attempt, read.fetched))
     if checks:
         _line_table(company, checks, reads)
     _foot(checks[0].sources if checks else None)
