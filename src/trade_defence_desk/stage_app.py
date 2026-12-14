@@ -76,12 +76,21 @@ st.markdown(
 [data-testid="stExpander"] summary p {font-size: 20px;}
 .tdd-title {font-family: Georgia, serif !important; font-size: 48px !important; font-weight: 700;}
 .tdd-company {font-family: Georgia, serif !important; font-size: 40px !important; font-weight: 700;}
+[class*="st-key-card-"] {position: relative; padding-bottom: 14px !important;
+  transition: border-color .15s, box-shadow .15s, background .15s;}
+[class*="st-key-card-"]:hover {border-color: #172033 !important; background: #FFFFFF;
+  box-shadow: 0 3px 14px #17203333;}
+[class*="st-key-open-"] {position: absolute !important; inset: 0; z-index: 2; margin: 0 !important;}
+[class*="st-key-open-"] div, [class*="st-key-open-"] button {width: 100% !important;
+  height: 100% !important;}
+[class*="st-key-open-"] button {opacity: 0; cursor: pointer;}
 .tdd-head {font-family: Georgia, serif !important; font-size: 28px !important; margin: 26px 0 8px;}
 .tdd-lead {font-size: 26px !important; color: #4A5568;}
 .tdd-small {font-size: 18px !important; color: #4B5563;}
 .tdd-foot {font-size: 16px !important; color: #4B5563; border-top: 1px solid #E2DED3;
   margin-top: 36px; padding-top: 10px;}
-.tdd-board {background: #172033; color: #FFFFFF; border-radius: 10px; padding: 12px 22px;}
+.tdd-board {background: #172033; color: #FFFFFF; border-radius: 10px; padding: 12px 22px;
+  margin-bottom: 14px;}
 .tdd-board .top {display: flex; justify-content: space-between; color: #F2A541;
   font-weight: 700; letter-spacing: 0.08em;}
 .tdd-board table {width: 100%; border-collapse: collapse;}
@@ -650,22 +659,26 @@ def country_screen(code: str) -> None:
         f"{NUMBERS[len(acts)]} recent acts.</div>"
     )
     _arrivals(())
+    most = max(len(c.acts) for c in found)  # same height for every card, buttons in one line
     for pair in [found[i : i + 2] for i in range(0, len(found), 2)]:
         for col, company in zip(st.columns(2), pair, strict=False):
-            with col.container(border=True):
+            with col.container(border=True, key=f"card-{company.key}"):
                 lines = "".join(
                     f"<div>{stage.ORIGINS[stage.ACTS[c].origin]} {stage.ACTS[c].number}</div>"
                     for c in company.acts
                 )
+                lines += "<div>&nbsp;</div>" * (most - len(company.acts))
                 _html(
                     f'<div class="tdd-company">{_e(company.name)}</div>'
                     f"<div>{_e(company.imports)}</div>{lines}"
                 )
+                # an invisible button over the whole card: the card itself is the click
                 st.button(
                     f"Open {company.name}",
                     key=f"open-{company.key}",
                     on_click=_go,
                     kwargs={"country": code, "company": company.key},
+                    width="stretch",
                 )
     _footer()
 
