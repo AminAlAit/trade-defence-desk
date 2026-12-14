@@ -74,9 +74,9 @@ COUNTRIES = [
 ]
 COMPANIES = {
     "DE": [
-        Company("lidl", "Lidl", "Thermal paper receipt rolls", ("32026R2656", "32026R2311")),
+        Company("lidl", "Lidl", "Thermal paper jumbo rolls", ("32026R2656", "32026R2311")),
         Company("basf", "BASF", "Furfuryl alcohol", ("32026R2647",)),
-        Company("jack_wolfskin", "Jack Wolfskin", "Fleece", ("32026R2393",)),
+        Company("jack_wolfskin", "Jack Wolfskin", "Polyester stiffener sheet", ("32026R2393",)),
         Company("bmw", "BMW", "Car tyres", ("32026R2650",)),
     ]
 }
@@ -86,7 +86,7 @@ ACTS = {
         StageAct("32026R2656", "Lightweight thermal paper", "CN", "lidl"),
         StageAct("32026R2311", "Heavyweight thermal paper", "KR", "lidl"),
         StageAct("32026R2647", "Furfuryl alcohol", "CN", "basf"),
-        StageAct("32026R2393", "PET spunbond", "CN", "jack_wolfskin"),
+        StageAct("32026R2393", "Needle-punched polyester sheet", "CN", "jack_wolfskin"),
         StageAct("32026R2650", "Car tyres", "CN", "bmw"),
     ]
 }

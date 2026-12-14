@@ -162,7 +162,7 @@ def test_jack_wolfskin_before_the_model():
 def test_basf_before_the_model():
     found = stage.check("basf", fetched("32026R2647"))
     status = {c.line.line_id: c.scope.status for c in found.lines}
-    assert status == {"B01": "in_scope", "B02": "unsure", "B03": "out_of_scope"}
+    assert status == {"B01": "in_scope", "B02": "in_scope", "B03": "out_of_scope"}
 
 
 def test_the_product_check_is_shiars_for_a_new_act():

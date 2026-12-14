@@ -1,5 +1,5 @@
 line_id,description,cn_code,taric_code,supplier_name,supplier_country,producer_name,origin,country_of_dispatch,invoice_declaration_present,annual_customs_value_eur,in_transit_value_eur,incoterm
-M01,"Car tyres, summer, 225/45 R18 95Y",40111000,,"Shandong Linglong Tyre Co., Ltd.",CN,"Shandong Linglong Tyre Co., Ltd.",CN,CN,yes,3200000,260000,CIF
-M02,"Car tyres, all season, 205/55 R16 91H",40111000,,"Jiangsu Hankook Tire Co., Ltd.",CN,"Jiangsu Hankook Tire Co., Ltd.",CN,CN,yes,1750000,0,CIF
-M03,"Car tyres, winter, 245/40 R19 98V",40111000,,"Shandong Linglong Tyre Co., Ltd.",CN,"Shandong Linglong Tyre Co., Ltd.",CN,CN,no,980000,0,CIF
-M04,"Motorcycle tyres, 120/70 ZR17",40114000,,Xiamen Lianhe Moto Tyre Co.,CN,Xiamen Lianhe Moto Tyre Co.,CN,CN,no,420000,0,CIF
+M01,"Car tyres, summer, 225/45 R18 95Y XL, star marked, for BMW complete summer wheel sets",40111000,,"Shandong Linglong Tyre Co., Ltd.",CN,"Shandong Linglong Tyre Co., Ltd.",CN,CN,yes,3200000,260000,CIF
+M02,"Car tyres, winter, 225/55 R18 102V XL, star marked, for BMW complete winter wheel sets",40111000,,"Jiangsu Hankook Tire Co., Ltd.",CN,"Jiangsu Hankook Tire Co., Ltd.",CN,CN,yes,1750000,0,CIF
+M03,"Car tyres, winter, 205/60 R16 96H XL, for BMW complete winter wheel sets",40111000,,"Shandong Linglong Tyre Co., Ltd.",CN,"Shandong Linglong Tyre Co., Ltd.",CN,CN,no,980000,0,CIF
+M04,"Motorcycle tyres, 120/70 ZR17, for BMW Motorrad accessories",40114000,,Xiamen Lianhe Moto Tyre Co.,CN,Xiamen Lianhe Moto Tyre Co.,CN,CN,no,420000,0,CIF
