@@ -1,0 +1,5 @@
+line_id,description,cn_code,taric_code,supplier_name,supplier_country,producer_name,origin,country_of_dispatch,invoice_declaration_present,annual_customs_value_eur,in_transit_value_eur,incoterm
+J01,"PET spunbond fleece, 120 g/m2, jacket interlining",56031480,5603148070,Hubei Unibon Non-Woven Fabric Co.,CN,Hubei Unibon Non-Woven Fabric Co.,CN,CN,yes,480000,40000,FOB
+J02,"PET spunbond fleece, 50 g/m2, backpack lining",56031420,,"Changde Tiandingfeng Nonwovens Co., Ltd.",CN,"Changde Tiandingfeng Nonwovens Co., Ltd.",CN,CN,yes,260000,0,FOB
+J03,"PET spunbond fleece, 90 g/m2, sleeping bag shell lining",56031480,5603148070,Quanzhou Lianfa Synthetic Fabrics Co.,CN,Quanzhou Lianfa Synthetic Fabrics Co.,CN,CN,no,150000,0,FOB
+J04,"Polyester fleece fabric, knitted, 280 g/m2",60019200,,Quanzhou Lianfa Synthetic Fabrics Co.,CN,Quanzhou Lianfa Synthetic Fabrics Co.,CN,CN,no,900000,60000,FOB

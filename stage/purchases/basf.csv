@@ -1,0 +1,4 @@
+line_id,description,cn_code,taric_code,supplier_name,supplier_country,producer_name,origin,country_of_dispatch,invoice_declaration_present,annual_customs_value_eur,in_transit_value_eur,incoterm
+B01,"Furfuryl alcohol, technical grade, min. 98 %",29321300,2932130030,Qingyun Furan Materials Co.,CN,Qingyun Furan Materials Co.,CN,CN,no,2400000,210000,CIF
+B02,"Furfuryl alcohol, 99,5 %, in drums",29321300,,Qingyun Furan Materials Co.,CN,Qingyun Furan Materials Co.,CN,CN,no,900000,0,CIF
+B03,"Tetrahydrofuran, 99,9 %",29321100,,Qingyun Furan Materials Co.,CN,Qingyun Furan Materials Co.,CN,CN,no,1100000,0,CIF

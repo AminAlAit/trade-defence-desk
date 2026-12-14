@@ -1,0 +1,5 @@
+line_id,description,cn_code,taric_code,supplier_name,supplier_country,producer_name,origin,country_of_dispatch,invoice_declaration_present,annual_customs_value_eur,in_transit_value_eur,incoterm
+L01,"Thermal paper till rolls, 80 mm x 80 m, 48 g/m2",48119000,4811900010,"Guangdong Guanhao Hi-Tech Co., Ltd.",CN,"Guangdong Guanhao Hi-Tech Co., Ltd.",CN,CN,no,1850000,140000,FOB
+L02,"Thermal paper jumbo rolls for slitting, 55 g/m2",48099000,4809900010,Jiangsu Hengfeng Thermal Paper Co.,CN,Jiangsu Hengfeng Thermal Paper Co.,CN,CN,no,640000,0,FOB
+L03,"Thermal label paper for scales, 75 g/m2, in rolls",48115900,4811590020,"Daehan Thermal Paper Co., Ltd.",KR,"Daehan Thermal Paper Co., Ltd.",KR,KR,no,420000,35000,CIF
+L04,"Paper napkins, 3-ply, 33 x 33 cm",48183000,,Papiernia Wisla Sp. z o.o.,PL,Papiernia Wisla Sp. z o.o.,PL,PL,no,310000,0,DAP

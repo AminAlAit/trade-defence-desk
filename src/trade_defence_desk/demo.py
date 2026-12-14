@@ -494,6 +494,7 @@ def stakes(
     duty_rows: list[DutyRow],
     scope_of,
     best,
+    no_rows: str = "This act sets no duty rate.",
 ) -> tuple[list[Stake], list[Question]]:
     """
     What the act would cost each line at last year's volumes, and what a person must decide.
@@ -510,9 +511,7 @@ def stakes(
             out.append(Stake(line, scope, None, "", None, None, scope.text, False))
             continue
         if not duty_rows:  # an act with no duty table sets no rate: nothing to ask
-            out.append(
-                Stake(line, scope, None, "", None, None, "This act sets no duty rate.", False)
-            )
+            out.append(Stake(line, scope, None, "", None, None, no_rows, False))
             continue
         if fallback is None:
             note = "No rate for all other imports was read: a person reads the table."
@@ -600,6 +599,23 @@ def no_sums(act: Act, outcome: Outcome | None, later: str | None) -> str | None:
             )
         return "This act sets a provisional duty. The sums here use definitive duties only."
     return None
+
+
+REFUSED = "the parser could not read the table: "
+
+
+def why_not_summed(act: Act, outcome: Outcome | None, later: str | None = None) -> str | None:
+    """
+    As no_sums, but a table the parser refused says the parser's own reason.
+    """
+    for reason in outcome.reasons if outcome else []:
+        if reason.startswith(REFUSED):
+            why = reason.removeprefix(REFUSED).removesuffix(", a person reads this act")
+            return (
+                f"The parser could not read the table: {why}. A person reads this act. "
+                "No euros are summed until then."
+            )
+    return no_sums(act, outcome, later)
 
 
 def totals(found: list[Stake]) -> tuple[Decimal, Decimal]:
