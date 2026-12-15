@@ -8,7 +8,7 @@
 | **Act text**: `http://publications.europa.eu/resource/celex/{CELEX}` with the headers `Accept: application/xhtml+xml` and `Accept-Language: eng` | the full text of one act | yes: `32026R2393` gave 232,083 bytes `[MEASURED 2026-11-13]`, and again on 2026-11-23 |
 | EUR-Lex website | links for people to click | scripts are blocked, so we use it only for human links `[MEASURED 2026-11-13]` |
 | TARIC consultation and bulk files | (nothing) | no free structured feed in three attempts `[MEASURED 2026-11-13]`. Not used. |
-| List of CN product codes | valid 8-digit codes | exact download source is `[VERIFY]` (issue B-08) |
+| List of CN product codes: "Combined Nomenclature, 2026 (CN 2026)" by Eurostat on EU Vocabularies, `http://publications.europa.eu/resource/dataset/combined-nomenclature-2026`. See "The list of product codes" below. | valid 8-digit codes, one list per year | source found; download format, licence and the 8-digit codes themselves are `[VERIFY]` (issue B-08) |
 | OpenSanctions entity pairs | training pairs for the name matcher | free for non-commercial use (CC BY-NC 4.0), 409 MB. **Never commit it to this repository.** Download on demand, and read it as a stream, never whole. |
 | German act text (`Accept-Language: deu`) | (later, maybe) | `[VERIFY]` |
 
@@ -17,6 +17,33 @@ Try it yourself. This one line downloads the fleece act:
 ```
 curl -L -H "Accept: application/xhtml+xml" -H "Accept-Language: eng" -o act.xhtml http://publications.europa.eu/resource/celex/32026R2393
 ```
+
+## The list of product codes (B-08)
+
+Researched on 2026-12-15 from the Commission's news pages and the EU Vocabularies site.
+We have not opened the legal acts themselves, so the dates below are `[VERIFY]`.
+
+| Year | Legal act | Applies from |
+|---|---|---|
+| CN 2026 | Commission Implementing Regulation (EU) 2025/1926 of 22 September 2025, published in the Official Journal on 31 October 2025 | 1 January 2026 |
+| CN 2027 | Commission Implementing Regulation (EU) 2026/2163, published on 30 October 2026 | 1 January 2027 |
+
+Each act amends Annex I to Council Regulation (EEC) No 2658/87, the list of codes itself.
+
+- **The file to use:** "Combined Nomenclature, 2026 (CN 2026)" on EU Vocabularies, made by
+  Eurostat and published by the Publications Office. Listing:
+  https://op.europa.eu/web/eu-vocabularies/eurostat. The same listing has CN 2025 back to
+  CN 2017. The classifications are published as linked open data (XKOS).
+- **Still `[VERIFY]`:** the entry's Downloads and licence tabs need JavaScript and did not
+  show in a script. So we do not know yet which formats exist (CSV, XLSX or only RDF), the
+  download link, the licence, or that every 8-digit code is in it. Open the entry in a
+  browser to check.
+- **Fallback:** national statistics offices publish the same list as spreadsheets, for
+  example Hungary's KSH (`CN8_2026_EN`, citing 2025/1926) and Denmark's DST. These are
+  copies. Use them only if the EU Vocabularies download fails.
+- **One list per year.** The codes change every 1 January. Our acts run from 2024 to 2026,
+  so an act should be checked against the list of the year it was published in, not the
+  newest one. Otherwise a code that was valid when the act was written looks unknown.
 
 ## Three traps in the act text
 
