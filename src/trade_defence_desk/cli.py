@@ -12,6 +12,7 @@ The `tdd` command: one entry point for the team's tools.
     tdd model cost
     tdd eval run
     tdd demo
+    tdd cn-codes 2026
 """
 
 from __future__ import annotations
@@ -104,7 +105,14 @@ def main(argv: list[str] | None = None) -> int:
     demo_group = groups.add_parser("demo", help="the M2 demo page, on this laptop")
     demo_group.add_argument("--port", type=int, default=8501, help="the page's port")
 
+    cn_group = groups.add_parser("cn-codes", help="download the official CN code list")
+    cn_group.add_argument("years", nargs="+", type=int, help="the years, like 2026")
+
     args = parser.parse_args(argv)
+    if args.group == "cn-codes":
+        from trade_defence_desk import cn_codes
+
+        return cn_codes.run(args.years)
     if args.group == "backfill":
         ingest.backfill(args.months, args.store, args.report, end=args.end)
         return 0
