@@ -47,7 +47,8 @@ Kind = Literal["regulation", "decision", "notice"]
 # like 32026R2138R(01) and are found by the same pattern.
 #
 # Issue #131: many titles never name the instrument. In the 24-month window the first
-# list missed 34 acts [MEASURED 2026-12-15]: 31 registrations ("making imports of PET
+# list missed 34 acts [MEASURED 2026-12-15]: 31 titles about registration (29 typed
+# registration, plus a correction and an amendment of one) ("making imports of PET
 # spunbond originating in the People's Republic of China subject to registration",
 # 2025/2409), a provisional duty with no instrument named ("imposing a provisional duty",
 # 2025/591, and its corrigendum) and one title without the hyphen ("anti dumping",
