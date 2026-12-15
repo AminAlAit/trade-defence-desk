@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from trade_defence_desk import cn_codes
 from trade_defence_desk.contracts.lane_b import Measure, MeasureProduct
 from trade_defence_desk.contracts.lane_c import PurchaseLine
 from trade_defence_desk.matching import SCREEN_TEXT, match_all, match_line
@@ -150,6 +151,81 @@ def test_match_all_is_ordered_and_complete():
     assert [r.measure_id for r in results[:2]] == ["32026R2393", "32026R9901"]
     hits = {(r.line_id, r.measure_id) for r in results if r.hits}
     assert ("L07", "32026R9901") in hits and ("L04", "32026R2393") not in hits
+
+
+# ------------------------------------------------------------------ the code list (B-08)
+
+# Act 2026/99 (persulphates, China) names "ex 2842 90 80". CN 2026 split that code into
+# 2842 90 20 and 2842 90 70. The two lists below are short copies of the real ones.
+PERSULPHATES = FLEECE.model_copy(
+    update={"measure_id": "32026R0099", "legal_act_celex": "32026R0099", "product_text": "x"}
+)
+PERSULPHATE_CODE = MeasureProduct(measure_id="32026R0099", cn_code="28429080", is_ex_code=True)
+LISTS = {
+    2026: {"28429010", "28429020", "28429070", "56031480"},
+    2025: {"28429010", "28429080", "56031480"},
+}
+
+
+@pytest.fixture
+def code_lists(monkeypatch):
+    monkeypatch.setattr(cn_codes, "load", LISTS.get)
+
+
+def _persulphate_line(cn: str):
+    return _lines()["L04"].model_copy(update={"cn_code": cn, "taric_code": None, "origin": "CN"})
+
+
+def test_a_code_in_neither_list_goes_to_a_person(code_lists):
+    line = _lines()["L04"].model_copy(update={"cn_code": "56031499", "origin": "CN"})
+    result = match_line(line, FLEECE, _products(), 2026)
+    assert (result.status, result.reason, result.route) == ("unsure", "code_not_in_list", "person")
+
+
+def test_a_code_of_last_year_is_still_checked_as_usual(code_lists):
+    # bought last year, under the code of last year: the act's own code
+    result = match_line(_persulphate_line("28429080"), PERSULPHATES, [PERSULPHATE_CODE], 2026)
+    assert result.reason == "ex_code_needs_taric" or result.reason == "ex_code_without_taric"
+
+
+def test_a_line_under_the_new_code_of_a_renumbered_act_code_goes_to_a_person(code_lists):
+    result = match_line(_persulphate_line("28429020"), PERSULPHATES, [PERSULPHATE_CODE], 2026)
+    assert (result.status, result.reason, result.route) == (
+        "unsure",
+        "act_code_renumbered",
+        "person",
+    )
+    assert result.product == PERSULPHATE_CODE
+
+
+def test_without_the_list_the_same_line_is_out_of_scope(code_lists):
+    # what the desk said before B-08: a measure in force, missed without a word
+    line = _persulphate_line("28429020")
+    assert match_line(line, PERSULPHATES, [PERSULPHATE_CODE]).reason == "cn_not_listed"
+    assert match_line(line, PERSULPHATES, [PERSULPHATE_CODE], 2019).reason == "cn_not_listed"
+
+
+def test_an_act_code_still_in_the_list_is_not_renumbered(code_lists):
+    # 2842 90 10 is in both lists: a line under it is simply not listed
+    line = _persulphate_line("28429010")
+    assert match_line(line, PERSULPHATES, [PERSULPHATE_CODE], 2026).reason == "cn_not_listed"
+
+
+def test_for_an_act_older_than_our_lists_the_line_goes_to_a_person(code_lists):
+    # no list holds the act's code: we cannot tell, so a person looks
+    old = PERSULPHATES.model_copy(update={"legal_act_celex": "32021R0001"})
+    line = _persulphate_line("28429010")
+    assert match_line(line, old, [PERSULPHATE_CODE], 2026).reason == "act_code_renumbered"
+
+
+def test_another_subheading_is_not_renumbered(code_lists):
+    line = _lines()["L04"].model_copy(update={"cn_code": "56031480", "origin": "CN"})
+    assert match_line(line, PERSULPHATES, [PERSULPHATE_CODE], 2026).reason == "cn_not_listed"
+
+
+def test_match_all_passes_the_year_on(code_lists):
+    results = match_all([_persulphate_line("28429020")], [PERSULPHATES], [PERSULPHATE_CODE], 2026)
+    assert [r.reason for r in results] == ["act_code_renumbered"]
 
 
 def test_screen_text_follows_the_wording_rules():

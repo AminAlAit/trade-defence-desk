@@ -104,7 +104,7 @@ def quote_gate(extraction: ActExtraction, sections: list[ActSection]) -> list[Fi
             detail = "the value is not inside its quote"
         elif shape and not shape.match(for_quote(value)):
             detail = f"{value!r} does not look like a {path.split('[')[0]} value"
-        elif path.startswith("cn_codes[") and cn_codes.known_for_act(value, year) is False:
+        elif path.startswith("cn_codes[") and cn_codes.in_use(value, year) is False:
             detail = f"{value!r} is not in the CN {year} list, nor in CN {year - 1}"
         else:
             detail = ""
