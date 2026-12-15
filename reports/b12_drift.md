@@ -43,10 +43,11 @@ initiation" would be the first to add, after the presentation.
 
 ## Limits
 
-- Small numbers: 157 and 199 acts. Seven tests at a threshold of 0.05 can show about one
-  false alarm by chance.
+- Small numbers: 157 and 199 acts. With seven tests at a threshold of 0.05, there is about
+  a one in three chance that one test shows drift by chance.
 - The `act_type` test is not reliable: four types appear in one year only, and the
-  chi-square test breaks on a count of zero. Read the counts table, not its p-value.
+  chi-square test takes its expected counts from the first year, so a zero there breaks
+  it. The table shows n/a for it: read the counts instead.
 - The backfill ran on 2026-11-26. Acts from the last days before it may not all be in the
   catalogue yet, so the second year may be a little short.
 - One report on one split, from committed data. It does not read the online database, so
@@ -60,8 +61,8 @@ initiation" would be the first to add, after the presentation.
 
 Made by `scripts/drift_report.py` with Evidently, from `data/acts/index.csv` (the B-03 backfill). Triage rules b05-2026-11-26.
 
-- First year (reference): acts dated 2024-11-26 to 2025-11-25, n = 157.
-- Second year (current): acts dated 2025-11-26 to 2026-11-25, n = 199.
+- First year (reference): acts dated 2024-11-26 to 2025-11-25, n = 157; first and last act 2024-11-29 and 2025-11-24.
+- Second year (current): acts dated 2025-11-26 to 2026-11-25, n = 199; first and last act 2025-11-27 and 2026-11-25.
 
 ## Evidently's test per column
 
@@ -72,7 +73,7 @@ Evidently's own choice of test. Drift means the p-value is below the threshold.
 | title_words | K-S p_value | 0.05 | 0.651 | no |
 | regulation_text_kb | K-S p_value | 0.05 | 0.002 | yes |
 | kind | chi-square p_value | 0.05 | 0.022 | yes |
-| act_type | chi-square p_value | 0.05 | 0.000 | yes; test not reliable, seen in one year only: expiry, registration, repeal, undertaking |
+| act_type | chi-square p_value | 0.05 | n/a (see counts) | test not reliable, seen in one year only: expiry, registration, repeal, undertaking |
 | confidence | Z-test p_value | 0.05 | 0.119 | no |
 | to_person | Z-test p_value | 0.05 | 0.344 | no |
 | names_china | Z-test p_value | 0.05 | 0.796 | no |
@@ -92,8 +93,8 @@ Median regulation text: 333 kB in the first year, 74 kB in the second.
 | act_type | first year | second year |
 |---|---|---|
 | initiation | 25 | 24 |
-| definitive | 22 | 20 |
 | impending_expiry | 15 | 27 |
+| definitive | 22 | 20 |
 | correction | 25 | 11 |
 | expiry_review | 14 | 18 |
 | provisional | 19 | 12 |
@@ -106,8 +107,8 @@ Median regulation text: 333 kB in the first year, 74 kB in the second.
 | termination | 1 | 3 |
 | extension | 2 | 1 |
 | exemption | 2 | 1 |
-| repeal | 0 | 2 |
 | expiry | 0 | 2 |
+| repeal | 0 | 2 |
 | undertaking | 0 | 1 |
 
 ## Counts: names_china
