@@ -24,7 +24,7 @@ name cleaning went wrong, and one of them is accepted alone by both matchers.
 
 ## Summary
 
-| # | Pair | Field | Caught or accepted wrong | Cause, in a few words | Fixed after the exam |
+| # | Pair | Field | Caught or accepted wrong | Cause, in a few words | Fixed since the run |
 |---|---|---|---|---|---|
 | 1 | NP008 | tier | **accepted wrong** (trained) | one name holds the other; extra word is a city | no |
 | 2 | NP101 | tier | **accepted wrong** (baseline) | one spelling score over the whole name | no |
@@ -136,5 +136,5 @@ supplier silently getting the fallback rate, did not happen on these pairs.
 - Three of the failures (3, 4, 5) are **cleaning rules**, not the model. They cost
   time with a person, not a wrong rate. They are cheap to fix, but each fix needs new
   pairs to test it on.
-- One failure (7) and one rule (4) come from the **name cleaning lane B wrote**. That code
-  is shared by the desk and the pair builder.
+- Four of the seven (3, 4, 5, 7) come from the **name cleaning lane B wrote** in
+  `name_pairs.py`. That code is shared by the desk and the pair builder.
