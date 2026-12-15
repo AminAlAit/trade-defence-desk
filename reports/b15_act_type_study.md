@@ -47,6 +47,7 @@ says why.
   types that appear in the exam labels (`sklearn.metrics.f1_score`, `average="macro"`,
   `labels` = those types, `zero_division=0`). Rare types count as much as common ones.
 - **Interval:** 95 % percentile bootstrap over the 25 acts, 2,000 resamples, seed 0.
+  Each resample is scored as above, over the types in its own labels.
   With 25 acts the interval will be wide; we report it as it is.
 - **For information:** accuracy; **duty acts read as "other"** (a true provisional,
   definitive or definitive_expiry_review typed "other"), the error that hurts most
@@ -73,6 +74,26 @@ says why.
   several with one example only. A type it never saw, it cannot answer.
 - **Late:** B-15 was due at M3 (Fri 11 Dec). It runs after the exam, so the exam
   labellers already know the act types well. That does not change the labels.
+
+## Before the exam: the practice set
+
+For information only. Run on 2026-12-15 with `tdd study act-type practice`. The language
+model is not in it yet: it waits for a Groq key.
+
+| | title rules | TF-IDF + logistic regression (leave-one-out) |
+|---|---|---|
+| **macro-F1** | **1.00** | **0.57** |
+| 95 % interval | 1.00 to 1.00 | 0.48 to 0.83 |
+| acts typed right | 40 of 40 (100 %) | 32 of 40 (80 %) |
+| duty acts read as "other" | 0 of 22 | 0 of 22 |
+
+- **The rules are right on all 40**, as expected: they were written while reading these
+  titles. This says little about the exam.
+- **The trained model's errors** are mostly correction and amendment read as each other
+  (3 of 8), and types it saw once or twice (exemption, undertaking, initiation).
+- **The interval sits mostly above the number.** Types with one act often drop out of a
+  resample, and the score of the rest is higher. With so few acts per type, the
+  percentile bootstrap does this. We keep the method we wrote down and say so.
 
 ## Results
 
