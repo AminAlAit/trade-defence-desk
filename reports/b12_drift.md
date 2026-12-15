@@ -1,8 +1,8 @@
 # Drift report: what it says
 
 Lane B. Issue B-12, the drift report only: no dashboard, and nothing the desk runs has
-changed (agreed on 2026-12-15, because of the feature freeze). Run on 2026-12-15
-`[MEASURED 2026-12-15]`.
+changed (agreed on 2026-12-15, because of the feature freeze). Run on 2026-12-15, again
+after the backfill fix of #134 `[MEASURED 2026-12-15]`.
 
 **The question.** The triage title rules (B-05) were written on two years of acts and
 frozen on 2026-11-26. Do the acts of the second year look like those of the first? If they
@@ -11,26 +11,32 @@ do not, rules tuned on old titles may fit new titles less well.
 **How.** Each act from the B-03 backfill is described by what the desk knows before it
 reads the act: its kind, its type and confidence from triage, whether it goes to a person,
 whether its title names China, the length of its title, and for a regulation, the size of
-its text. Evidently compares the first year (157 acts) with the second (199 acts), one test
+its text. Evidently compares the first year (183 acts) with the second (206 acts), one test
 per column.
+
+## The first run was wrong, and why
+
+The first run of this report (before #134) found **0 registration regulations in the first
+year and 21 in the second**, and read that as a real change. It was not. The backfill had
+missed 34 acts whose titles never name the instrument (issue #131), and 22 of the 29
+missed registrations were in the first year. With the full list there are 22 registrations
+in the first year and 28 in the second: no big change. The drift was in our data, not in
+the acts. Registration means duty may be collected later; it is not a duty yet.
 
 ## What changed
 
-1. **Registration regulations: 0 in the first year, 21 in the second.** This is real, not a
-   triage miss: only one first-year title mentions registration at all (32025R1448), and
-   triage reads it as an initiation that also starts registration, as its rule says.
-   Registration means duty may be collected later; it is not a duty yet.
-2. **More notices: 61, then 92.** Most of the rise is impending expiry notices (15, then 27)
-   and interim reviews (1, then 10).
-3. **Shorter regulation texts: median 333 kB, then 74 kB.** Part of it is the 21
-   registration regulations, which are short (median about 17 kB). Without them the median
-   is still 333 kB, then 198 kB. We did not check why.
-4. **Corrections fell: 25, then 11.**
+1. **More notices: 61, then 91.** Most of the rise is impending expiry notices (15, then
+   27) and interim reviews (1, then 10). Regulations went from 120 to 110.
+2. **Shorter regulation texts: median 203 kB, then 52 kB.** Part of it is that more
+   regulations are registrations, which are short (median about 16 kB). Without them the
+   median is 333 kB, then 194 kB. We did not check why. This test is only just below the
+   threshold (p = 0.048).
+3. **Corrections fell: 27, then 11.**
 
 ## What did not change
 
-- The share of acts that triage sends to a person: 44 of 157, then 47 of 199. No drift.
-- The share of titles that name China: 96 of 157, then 119 of 199. No drift.
+- The share of acts that triage sends to a person: 46 of 183, then 48 of 206. No drift.
+- The share of titles that name China: 115 of 183, then 126 of 206. No drift.
 - How sure triage is (its confidence), and the length of titles. No drift.
 
 ## One thing to watch
@@ -43,13 +49,17 @@ initiation" would be the first to add, after the presentation.
 
 ## Limits
 
-- Small numbers: 157 and 199 acts. With seven tests at a threshold of 0.05, there is about
+- Small numbers: 183 and 206 acts. With seven tests at a threshold of 0.05, there is about
   a one in three chance that one test shows drift by chance.
-- The `act_type` test is not reliable: four types appear in one year only, and the
+- The `act_type` test is not reliable: three types appear in one year only, and the
   chi-square test takes its expected counts from the first year, so a zero there breaks
   it. The table shows n/a for it: read the counts instead.
-- The backfill ran on 2026-11-26. Acts from the last days before it may not all be in the
-  catalogue yet, so the second year may be a little short.
+- The report is only as complete as the backfill. Its first run shows what a gap does.
+  The backfill has been compared with the catalogue only, not with a second list of cases
+  (still open in #131).
+- Acts from the last days before the backfill may not all be in the catalogue yet, so the
+  second year may be a little short. One notice is now dated 2026-11-26 and falls outside
+  the second year.
 - One report on one split, from committed data. It does not read the online database, so
   the acts the daily job stored after 2026-11-26 are not in it.
 - Evidently is run with `uv run --with`, not added to the project. It needs pandas below 3
@@ -61,8 +71,8 @@ initiation" would be the first to add, after the presentation.
 
 Made by `scripts/drift_report.py` with Evidently, from `data/acts/index.csv` (the B-03 backfill). Triage rules b05-2026-11-26.
 
-- First year (reference): acts dated 2024-11-26 to 2025-11-25, n = 157; first and last act 2024-11-29 and 2025-11-24.
-- Second year (current): acts dated 2025-11-26 to 2026-11-25, n = 199; first and last act 2025-11-27 and 2026-11-25.
+- First year (reference): acts dated 2024-11-26 to 2025-11-25, n = 183; first and last act 2024-11-29 and 2025-11-24.
+- Second year (current): acts dated 2025-11-26 to 2026-11-25, n = 206; first and last act 2025-11-27 and 2026-11-23.
 
 ## Evidently's test per column
 
@@ -70,57 +80,57 @@ Evidently's own choice of test. Drift means the p-value is below the threshold.
 
 | column | test | threshold | p-value | drift? |
 |---|---|---|---|---|
-| title_words | K-S p_value | 0.05 | 0.651 | no |
-| regulation_text_kb | K-S p_value | 0.05 | 0.002 | yes |
-| kind | chi-square p_value | 0.05 | 0.022 | yes |
-| act_type | chi-square p_value | 0.05 | n/a (see counts) | test not reliable, seen in one year only: expiry, registration, repeal, undertaking |
-| confidence | Z-test p_value | 0.05 | 0.119 | no |
-| to_person | Z-test p_value | 0.05 | 0.344 | no |
-| names_china | Z-test p_value | 0.05 | 0.796 | no |
+| title_words | K-S p_value | 0.05 | 0.317 | no |
+| regulation_text_kb | K-S p_value | 0.05 | 0.048 | yes |
+| kind | chi-square p_value | 0.05 | 0.000 | yes |
+| act_type | chi-square p_value | 0.05 | n/a (see counts) | test not reliable, seen in one year only: expiry, repeal, undertaking |
+| confidence | Z-test p_value | 0.05 | 0.083 | no |
+| to_person | Z-test p_value | 0.05 | 0.673 | no |
+| names_china | Z-test p_value | 0.05 | 0.734 | no |
 
-Median regulation text: 333 kB in the first year, 74 kB in the second.
+Median regulation text: 203 kB in the first year, 52 kB in the second.
 
 ## Counts: kind
 
 | kind | first year | second year |
 |---|---|---|
-| regulation | 94 | 102 |
-| notice | 61 | 92 |
+| regulation | 120 | 110 |
+| notice | 61 | 91 |
 | decision | 2 | 5 |
 
 ## Counts: act_type
 
 | act_type | first year | second year |
 |---|---|---|
-| initiation | 25 | 24 |
-| impending_expiry | 15 | 27 |
+| registration | 22 | 28 |
+| initiation | 25 | 23 |
 | definitive | 22 | 20 |
-| correction | 25 | 11 |
+| impending_expiry | 15 | 27 |
+| correction | 27 | 11 |
+| provisional | 21 | 12 |
 | expiry_review | 14 | 18 |
-| provisional | 19 | 12 |
 | definitive_expiry_review | 15 | 12 |
-| amendment | 9 | 14 |
-| registration | 0 | 21 |
+| amendment | 9 | 15 |
 | safeguard | 6 | 12 |
 | interim_review | 1 | 10 |
 | other | 1 | 8 |
 | termination | 1 | 3 |
-| extension | 2 | 1 |
 | exemption | 2 | 1 |
-| expiry | 0 | 2 |
+| extension | 2 | 1 |
 | repeal | 0 | 2 |
+| expiry | 0 | 2 |
 | undertaking | 0 | 1 |
 
 ## Counts: names_china
 
 | names_china | first year | second year |
 |---|---|---|
-| yes | 96 | 119 |
-| no | 61 | 80 |
+| yes | 115 | 126 |
+| no | 68 | 80 |
 
 ## Counts: to_person
 
 | to_person | first year | second year |
 |---|---|---|
-| no | 113 | 152 |
-| yes | 44 | 47 |
+| no | 137 | 158 |
+| yes | 46 | 48 |
