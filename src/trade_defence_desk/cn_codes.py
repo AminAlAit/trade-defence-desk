@@ -84,10 +84,11 @@ def known(code: str, codes: frozenset[str]) -> bool:
     return bool(found) and any(c.startswith(found) for c in codes)
 
 
-def known_for_act(code: str, year: int) -> bool | None:
+def in_use(code: str, year: int) -> bool | None:
     """
-    Is an act's code in the list of the act's year, or of the year before? None when we
-    have no list for the act's year: then nothing can be said.
+    Is the code in the list of this year, or of the year before? For an act, the year is
+    the act's; for a purchase line, the year the desk runs (its values are last year's).
+    None when we have no list for the year: then nothing can be said.
     """
     this_year = load(year)
     if this_year is None:
