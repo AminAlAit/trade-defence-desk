@@ -4,10 +4,13 @@ import gzip
 from datetime import UTC, date, datetime
 
 from trade_defence_desk.ingest import (
+    QUERY,
+    TITLE_WORDS,
     FoundDocument,
     act_url,
     file_name,
     fingerprint,
+    is_trade_defence_title,
     kind_of,
     parse_sparql_result,
     read_index,
@@ -89,3 +92,42 @@ def test_index_round_trip(tmp_path):
     act = store_act(tmp_path, doc, b"x", NOW)
     write_index(tmp_path, {act.celex: act})
     assert read_index(tmp_path) == {act.celex: act}
+
+
+# Issue #131: titles that never name the instrument [MEASURED 2026-12-15].
+MISSED_BEFORE = [
+    "Commission Implementing Regulation (EU) 2025/2409 of 1 December 2025 making imports of "
+    "PET spunbond originating in the People\u2019s Republic of China subject to registration",
+    "Commission Implementing Regulation (EU) 2025/591 of 21 March 2025 imposing a provisional "
+    "duty on imports of glyoxylic acid originating in the People\u2019s Republic of China",
+    "Commission Implementing Regulation (EU) 2025/1189 of 13 June 2025 imposing provisional "
+    "anti dumping duties on imports of screws without heads originating in the People\u2019s "
+    "Republic of China",
+]
+NOT_TRADE_DEFENCE = [
+    "Council Decision (CFSP) 2025/334 of 14 February 2025 amending Decision (CFSP) 2024/583 on "
+    "a European Union maritime security operation to safeguard freedom of navigation in "
+    "relation to the Red Sea crisis (EUNAVFOR ASPIDES)",
+    "Commission Regulation (Euratom) 2025/974 of 26 May 2025 on the application of Euratom "
+    "safeguards",
+    "Council Decision (CFSP) 2025/336 of 18 February 2025 amending Decision (CFSP) 2016/1693 "
+    "concerning restrictive measures against ISIL (Da\u2019esh) and Al-Qaeda and persons, "
+    "groups, undertakings and entities associated with them",
+    "Commission Implementing Regulation (EU) 2025/468 of 12 March 2025 opening and providing "
+    "for the management of Union tariff quotas for certain processed agricultural products "
+    "originating in the Republic of Moldova",
+]
+
+
+def test_titles_without_the_instrument_are_found():
+    assert all(is_trade_defence_title(t) for t in MISSED_BEFORE)
+
+
+def test_titles_of_other_policies_are_not_found():
+    assert not any(is_trade_defence_title(t) for t in NOT_TRADE_DEFENCE)
+
+
+def test_the_query_asks_for_every_title_word():
+    for word in TITLE_WORDS:
+        assert f'CONTAINS(LCASE(STR(?title)), "{word}")' in QUERY
+    assert "$start" in QUERY and "$end" in QUERY

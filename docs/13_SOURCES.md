@@ -43,7 +43,13 @@ The only measured sample is the 14 regulations of the 30 days to 13 Nov 2026:
 | amendments | 2 |
 
 Only about a third of the acts set duties. That is why we download 24 months, about 200
-acts `[EST]`. Issue B-03 reports the real counts.
+acts `[EST]`. Issue B-03 reports the real counts, in `reports/b03_counts.md`.
+
+The first query missed every act whose title never names the instrument: 34 acts in the
+24 months. 31 titles say "making imports of ... subject to registration"
+`[MEASURED 2026-12-15]`. The triage types 29 of them as registrations; the other two are
+a correction (2025/1538) and an amendment (2025/2581) of a registration. The query now also asks for those words (issue #131,
+`TITLE_WORDS` in `src/trade_defence_desk/ingest.py`).
 
 ## The four sample acts in this repository
 

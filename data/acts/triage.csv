@@ -4,6 +4,7 @@ celex,kind,act_type,confidence,route,to_person,rule
 52024XC07405,notice,expiry_review,high,list_only,False,notice expiry review
 52024XC07407,notice,initiation,high,list_only,False,notice proceeding
 32024R3014,regulation,definitive,high,full_extraction,False,definitive
+32024R3140,regulation,registration,high,full_extraction,False,registration
 32025R0004,regulation,definitive,high,full_extraction,False,definitive
 52024XC07515,notice,safeguard,high,list_only,True,notice safeguard
 32024R3201,regulation,amendment,high,full_extraction,True,amending
@@ -24,37 +25,48 @@ celex,kind,act_type,confidence,route,to_person,rule
 32025R0061,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
 32025R0078,regulation,provisional,high,full_extraction,False,provisional
 52025XC00360,notice,expiry_review,high,list_only,False,notice expiry review
+32025R0092,regulation,registration,high,full_extraction,False,registration
 32025R0100,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
 32025D0110,decision,exemption,high,full_extraction,True,exemption
 32025R0114,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
 32025R0120,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
 52025XC00462,notice,impending_expiry,high,list_only,False,notice impending expiry
+32025R0141,regulation,registration,high,full_extraction,False,registration
 52025XC00680,notice,impending_expiry,high,list_only,False,notice impending expiry
 52025XC00862,notice,impending_expiry,high,list_only,False,notice impending expiry
 32025R0074R(01),regulation,correction,high,full_extraction,True,corrigendum
+32025R0260,regulation,registration,high,full_extraction,False,registration
 32025R0261,regulation,definitive,high,full_extraction,False,definitive
 32025R0266,regulation,correction,high,full_extraction,True,correcting
 32025R0291,regulation,provisional,high,full_extraction,False,provisional
+32025R0309,regulation,registration,high,full_extraction,False,registration
 52025XC01135,notice,initiation,high,list_only,False,notice proceeding
 32025R0325,regulation,amendment,high,full_extraction,True,amending
+32025R0326,regulation,registration,high,full_extraction,False,registration
 32025R0329,regulation,exemption,high,full_extraction,True,exemption
 52025XC00360R(01),notice,correction,high,list_only,True,notice correction
 32025R0393,regulation,provisional,high,full_extraction,False,provisional
 52025XC01276,notice,initiation,high,list_only,False,notice proceeding
+32025R0412,regulation,registration,high,full_extraction,False,registration
 52025XC01461,notice,expiry_review,high,list_only,False,notice expiry review
 32025R0431,regulation,correction,high,full_extraction,True,correcting
 52025XC01490,notice,initiation,high,list_only,False,notice proceeding
 32025R0074R(02),regulation,correction,high,full_extraction,True,corrigendum
 32025R0500,regulation,definitive,high,full_extraction,False,definitive
+32025R0482,regulation,registration,high,full_extraction,False,registration
 52025XC01608,notice,initiation,high,list_only,False,notice proceeding
 32025R0501,regulation,definitive,high,full_extraction,False,definitive
 52025XC01686,notice,impending_expiry,high,list_only,False,notice impending expiry
 52025XC01687,notice,initiation,high,list_only,False,notice proceeding
+32025R0511,regulation,registration,high,full_extraction,False,registration
+32025R0591,regulation,provisional,high,full_extraction,False,provisional
+32025R0531,regulation,registration,high,full_extraction,False,registration
 32025R0612,regulation,safeguard,high,person,True,safeguard
 32025R0612R(01),regulation,correction,high,full_extraction,True,corrigendum
 52025XC02022,notice,expiry_review,high,list_only,False,notice expiry review
 32025R0670,regulation,provisional,high,full_extraction,False,provisional
 32025R0698,regulation,extension,high,full_extraction,False,extending
+32025R0719,regulation,registration,high,full_extraction,False,registration
 52025XC02264,notice,other,low,list_only,True,notice other
 32025R0780,regulation,provisional,high,full_extraction,False,provisional
 32025R0796,regulation,definitive,high,full_extraction,False,definitive
@@ -62,8 +74,13 @@ celex,kind,act_type,confidence,route,to_person,rule
 32025R0261R(01),regulation,correction,high,full_extraction,True,corrigendum
 32025R0826,regulation,correction,high,full_extraction,True,correcting
 32025R0835,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
+32025R0591R(01),regulation,correction,high,full_extraction,True,corrigendum
+32025R0890,regulation,registration,high,full_extraction,False,registration
+32025R0924,regulation,registration,high,full_extraction,False,registration
+32025R0922,regulation,registration,high,full_extraction,False,registration
 52025XC02778,notice,initiation,high,list_only,False,notice proceeding
 52025XC02787,notice,initiation,high,list_only,False,notice proceeding
+32025R1041,regulation,registration,high,full_extraction,False,registration
 32025R1042,regulation,definitive,high,full_extraction,False,definitive
 32025D1067,decision,termination,high,full_extraction,False,terminating
 52025XC03092,notice,impending_expiry,high,list_only,False,notice impending expiry
@@ -71,6 +88,7 @@ celex,kind,act_type,confidence,route,to_person,rule
 52025XC03135,notice,initiation,high,list_only,False,notice proceeding
 32025R1135,regulation,definitive,high,full_extraction,False,definitive
 32025R1151,regulation,definitive,high,full_extraction,False,definitive
+32025R1189,regulation,provisional,high,full_extraction,False,provisional
 52025XC03223,notice,expiry_review,high,list_only,False,notice expiry review
 32025R1202,regulation,extension,high,full_extraction,False,extending
 52025XC03325,notice,impending_expiry,high,list_only,False,notice impending expiry
@@ -81,8 +99,10 @@ celex,kind,act_type,confidence,route,to_person,rule
 52025XC03573,notice,impending_expiry,high,list_only,False,notice impending expiry
 32025R1309,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
 32025R1330,regulation,definitive,high,full_extraction,False,definitive
+32025R1334,regulation,registration,high,full_extraction,False,registration
 32025R1342,regulation,definitive,high,full_extraction,False,definitive
 32025R1448,regulation,initiation,high,full_extraction,False,initiating
+32025R1427,regulation,registration,high,full_extraction,False,registration
 32025R1456,regulation,provisional,high,full_extraction,False,provisional
 52025XC03135R(01),notice,correction,high,list_only,True,notice correction
 32025R1042R(01),regulation,correction,high,full_extraction,True,corrigendum
@@ -95,12 +115,14 @@ celex,kind,act_type,confidence,route,to_person,rule
 32025R1508,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
 32025R1501,regulation,amendment,high,full_extraction,True,amending
 32025R1505,regulation,definitive,high,full_extraction,False,definitive
+32025R1538,regulation,registration,high,full_extraction,False,registration
 32025R1581,regulation,safeguard,high,person,True,safeguard
 52025XC04120,notice,initiation,high,list_only,False,notice proceeding
 32025R1573,regulation,amendment,high,full_extraction,True,amending
 32025R1288R(01),regulation,correction,high,full_extraction,True,corrigendum
 32025R1711,regulation,provisional,high,full_extraction,False,provisional
 32025R1717,regulation,definitive,high,full_extraction,False,definitive
+32025R1718,regulation,registration,high,full_extraction,False,registration
 32025R1720,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
 32025R1723,regulation,provisional,high,full_extraction,False,provisional
 32025R1724,regulation,provisional,high,full_extraction,False,provisional
@@ -110,6 +132,7 @@ celex,kind,act_type,confidence,route,to_person,rule
 32025R1739,regulation,provisional,high,full_extraction,False,provisional
 32025R1737R(01),regulation,correction,high,full_extraction,True,corrigendum
 32025R1748,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
+32025R1538R(01),regulation,correction,high,full_extraction,True,corrigendum
 52025XC04850,notice,initiation,high,list_only,False,notice proceeding
 32025R1861,regulation,correction,high,full_extraction,True,correcting
 32025R1866,regulation,correction,high,full_extraction,True,correcting
@@ -128,14 +151,17 @@ celex,kind,act_type,confidence,route,to_person,rule
 52025XC05136,notice,expiry_review,high,list_only,False,notice expiry review
 52025XC05240,notice,initiation,high,list_only,False,notice proceeding
 32025R1985,regulation,correction,high,full_extraction,True,correcting
+32025R1984,regulation,registration,high,full_extraction,False,registration
 52025XC05293,notice,expiry_review,high,list_only,False,notice expiry review
 32025R1981,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
+32025R2013,regulation,registration,high,full_extraction,False,registration
 52025XC05415,notice,impending_expiry,high,list_only,False,notice impending expiry
 32021R1266R(02),regulation,correction,high,full_extraction,True,corrigendum
 32021R1267R(02),regulation,correction,high,full_extraction,True,corrigendum
 32025R2081,regulation,definitive,high,full_extraction,False,definitive
 52025XC05537,notice,expiry_review,high,list_only,False,notice expiry review
 32025R2118,regulation,definitive,low,full_extraction,True,reimposing
+32025R2144,regulation,registration,high,full_extraction,False,registration
 52025XC05628,notice,expiry_review,high,list_only,False,notice expiry review
 32025R2146,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
 32025R2153,regulation,definitive,high,full_extraction,False,definitive
@@ -156,7 +182,9 @@ celex,kind,act_type,confidence,route,to_person,rule
 52025XC06235,notice,initiation,high,list_only,False,notice proceeding
 32025R2328,regulation,amendment,high,full_extraction,True,amending
 32025R2337,regulation,amendment,high,full_extraction,True,amending
+32025R2385,regulation,registration,high,full_extraction,False,registration
 32025R2386,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
+32025R2409,regulation,registration,high,full_extraction,False,registration
 32025R2432,regulation,registration,high,full_extraction,False,registration
 52025XC06545,notice,interim_review,high,list_only,False,notice interim review
 32025R2219R(01),regulation,correction,high,full_extraction,True,corrigendum
@@ -165,6 +193,7 @@ celex,kind,act_type,confidence,route,to_person,rule
 52025XC06555,notice,initiation,high,list_only,False,notice proceeding
 52025XC05628R(01),notice,correction,high,list_only,True,notice correction
 52025XC06682,notice,expiry_review,high,list_only,False,notice expiry review
+32025R2581,regulation,amendment,high,full_extraction,True,amending
 32025R2589,regulation,definitive,high,full_extraction,False,definitive
 52025XC06710,notice,impending_expiry,high,list_only,False,notice impending expiry
 52025XC06699,notice,other,low,list_only,True,notice other
@@ -175,6 +204,7 @@ celex,kind,act_type,confidence,route,to_person,rule
 32026R0071,regulation,definitive,high,full_extraction,False,definitive
 32026R0099,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
 32026R0114,regulation,definitive,high,full_extraction,False,definitive
+32026R0130,regulation,registration,high,full_extraction,False,registration
 32026R0142,regulation,registration,high,full_extraction,False,registration
 32026R0157,regulation,definitive,high,full_extraction,False,definitive
 52026XC00499,notice,impending_expiry,high,list_only,False,notice impending expiry
@@ -185,6 +215,7 @@ celex,kind,act_type,confidence,route,to_person,rule
 32026R0270,regulation,provisional,high,full_extraction,False,provisional
 32026R0274,regulation,amendment,high,full_extraction,True,amending
 32026R0276,regulation,definitive,high,full_extraction,False,definitive
+32026R0313,regulation,registration,high,full_extraction,False,registration
 32026D0328,decision,undertaking,high,full_extraction,True,accepting undertaking
 32026R0297,regulation,registration,high,full_extraction,False,registration
 32026R0330,regulation,amendment,high,full_extraction,True,amending
@@ -194,6 +225,7 @@ celex,kind,act_type,confidence,route,to_person,rule
 32026R0347,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
 32026R0362,regulation,registration,high,full_extraction,False,registration
 52026XC00987,notice,impending_expiry,high,list_only,False,notice impending expiry
+32026R0366,regulation,registration,high,full_extraction,False,registration
 52026XC01025,notice,impending_expiry,high,list_only,False,notice impending expiry
 52026XC01026,notice,impending_expiry,high,list_only,False,notice impending expiry
 52026XC01139,notice,expiry_review,high,list_only,False,notice expiry review
@@ -267,6 +299,7 @@ celex,kind,act_type,confidence,route,to_person,rule
 52026XC03616,notice,impending_expiry,high,list_only,False,notice impending expiry
 52026XC03705,notice,impending_expiry,high,list_only,False,notice impending expiry
 52026XC03713,notice,initiation,high,list_only,False,notice proceeding
+32026R1747,regulation,registration,high,full_extraction,False,registration
 32026R1785,regulation,amendment,high,full_extraction,True,amending
 32026R1788,regulation,amendment,high,full_extraction,True,amending
 32026R1840,regulation,initiation,high,full_extraction,False,initiating
@@ -328,6 +361,7 @@ celex,kind,act_type,confidence,route,to_person,rule
 32026R2319,regulation,amendment,high,full_extraction,True,amending
 32026R2327,regulation,definitive_expiry_review,high,full_extraction,False,definitive after expiry review
 32026R2345,regulation,registration,high,full_extraction,False,registration
+32026R2346,regulation,registration,high,full_extraction,False,registration
 32026R2390,regulation,registration,high,full_extraction,False,registration
 52026XC05554,notice,initiation,high,list_only,False,notice proceeding
 32026R2391,regulation,registration,high,full_extraction,False,registration
