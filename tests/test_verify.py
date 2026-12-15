@@ -5,6 +5,7 @@ The verifier on 2026/2393: the recorded model answer, and the planted errors of 
 import json
 from pathlib import Path
 
+from trade_defence_desk import cn_codes
 from trade_defence_desk.extract import to_extraction
 from trade_defence_desk.normalise import load_sample, normalise, to_decimal
 from trade_defence_desk.parse_tables import parse_duty_rows
@@ -71,6 +72,24 @@ def test_a_value_that_is_not_a_code():
     assert gate({"cn_codes": cn})["cn_codes[0]"] == ("quote_found", "")
     cn = [{"value": "CN codes", "quote": "CN codes ex 5603 13 90", "section_id": "art_1.1"}]
     assert gate({"cn_codes": cn})["cn_codes[0]"][0] == "not_verified"
+
+
+CN_1_1 = [{"value": "5603 14 20", "quote": "5603 14 20", "section_id": "art_1.1"}]
+
+
+def test_a_code_missing_from_the_list_of_its_year_goes_to_a_person(monkeypatch):
+    seen = []
+    monkeypatch.setattr(cn_codes, "load", lambda year: seen.append(year) or {"56031390"})
+    assert gate({"cn_codes": CN_1_1})["cn_codes[0]"] == (
+        "not_verified",
+        "'5603 14 20' is not in the CN 2026 list",
+    )
+    assert seen == [2026]
+
+
+def test_without_a_list_for_the_year_only_the_shape_is_checked(monkeypatch):
+    monkeypatch.setattr(cn_codes, "load", lambda year: None)
+    assert gate({"cn_codes": CN_1_1})["cn_codes[0]"] == ("quote_found", "")
 
 
 def rows(**changes) -> dict[str, tuple[str, str]]:

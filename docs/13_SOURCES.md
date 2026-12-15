@@ -61,6 +61,9 @@ All measured on 2026-12-15 `[MEASURED 2026-12-15]`.
    It is 178,713,088 bytes, with labels in many languages. **Never commit it.** Read it as
    a stream and keep only the codes.
 
+The command `tdd cn-codes 2026` does all three steps and writes only the codes, with their
+source and version, to `data/cn_codes/cn2026.txt` (`src/trade_defence_desk/cn_codes.py`).
+
 The same first step works for CN 2024 (version `20250212-0`), CN 2025 and CN 2027 (both
 version `20261118-0`). The version can change, so read it from step 1 each time.
 
