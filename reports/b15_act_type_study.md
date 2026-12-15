@@ -1,0 +1,79 @@
+# B-15 Three ways to find the act type
+
+Lane B. Issue #44. A Should item: a study, not a part of the desk. The desk keeps the
+title rules (B-05) whatever this study finds, unless the team decides otherwise.
+
+## The question
+
+From an act's title alone, which method gives the act type best?
+
+1. **The title rules** (B-05, `src/trade_defence_desk/triage.py`).
+2. **A small trained model:** TF-IDF plus logistic regression (scikit-learn).
+3. **A language model without examples:** `openai/gpt-oss-120b` on Groq.
+
+## The written promise
+
+Written on 2026-12-15, before any of the three methods is scored on the exam acts.
+`docs/10_EVALUATION.md`, "The written promise (pre-registration)", asks for this. Nothing
+below changes after the exam result is seen. A change before it is a new commit that
+says why.
+
+### The acts and their types
+
+- **Input, the same for all three:** the act's title, as stored in `data/acts/index.csv`.
+  Nothing else: no act text, no date, no CELEX number.
+- **Types:** the 14 `ACT_TYPES` of `triage.py`: registration, initiation, provisional,
+  definitive, definitive_expiry_review, extension, amendment, correction, repeal,
+  termination, undertaking, exemption, safeguard, other. Regulations and decisions only;
+  notices are not part of this study.
+- **Training set:** the 40 acts of the practice set and their types in
+  `data/evaluation/practice/practice_set.csv`. Only the trained model learns, and only
+  from these. The title rules' output in `data/acts/triage.csv` is **never** used to
+  train: it would teach the model to copy the rules, and it holds the exam acts too.
+- **Test set:** the 25 acts of the sealed exam, their types labelled by the owner of
+  lane C. The labels stay outside the repository; the command reads them from a path.
+
+### The three methods, fixed now
+
+| Method | Settings |
+|---|---|
+| Title rules | `triage.triage`, rules version `b05-2026-11-26`, frozen on Fri 27 Nov, unchanged |
+| Trained model | `TfidfVectorizer(lowercase=True, ngram_range=(1, 2), token_pattern=r"(?u)\b[a-z][a-z-]+\b", sublinear_tf=True)` then `LogisticRegression(C=10, class_weight="balanced", max_iter=5000, random_state=0)`. Not tuned: 40 acts are too few to tune on and still score honestly. |
+| Language model | `openai/gpt-oss-120b` on Groq, temperature 0, no examples. One prompt with the 14 types and a one-line meaning for each, the same for every title. The answer must be one of the 14 types. A call that fails three times counts as a wrong answer. Answers are cached, so a second run asks nothing again. |
+
+### The score
+
+- **The main number: macro-F1.** F1 per act type, averaged with equal weight, over the
+  types that appear in the exam labels (`sklearn.metrics.f1_score`, `average="macro"`,
+  `labels` = those types, `zero_division=0`). Rare types count as much as common ones.
+- **Interval:** 95 % percentile bootstrap over the 25 acts, 2,000 resamples, seed 0.
+  With 25 acts the interval will be wide; we report it as it is.
+- **For information:** accuracy; **duty acts read as "other"** (a true provisional,
+  definitive or definitive_expiry_review typed "other"), the error that hurts most
+  (`docs/10_EVALUATION.md`, "The other two model pieces"); and the confusion table.
+- **Before the exam, for information only:** the trained model and the language model
+  on the practice set (leave-one-out for the trained model). The title rules were
+  written on all stored titles, so their practice score says little.
+
+### Run once
+
+- The exam scoring runs once. The command refuses to run when this report already has
+  results, and writes its run id next to them. A second run is allowed only after a
+  technical failure, and is logged here.
+- **No exam act is named in the repository** (`docs/10_EVALUATION.md`, rule 3). The
+  report shows counts and types only. The per-act answers go to a file outside the
+  repository, for the failure analysis by lanes B and C.
+
+### Honest limits, known now
+
+- **The rules had a head start.** They were written on Thu 26 Nov while reading all
+  stored titles, which include the exam acts, drawn a day later. The two other methods
+  never see an exam title before the run.
+- **The trained model has very little to learn from:** 40 titles, 10 of the 14 types,
+  several with one example only. A type it never saw, it cannot answer.
+- **Late:** B-15 was due at M3 (Fri 11 Dec). It runs after the exam, so the exam
+  labellers already know the act types well. That does not change the labels.
+
+## Results
+
+Not run yet.
