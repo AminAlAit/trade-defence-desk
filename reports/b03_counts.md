@@ -6,10 +6,10 @@ Types come from the triage title rules of B-05, version b05-2026-11-26.
 
 | Kind | Count |
 |---|---|
-| regulation | 196 |
+| regulation | 230 |
 | decision | 7 |
 | notice | 153 |
-| **all** | **356** |
+| **all** | **390** |
 
 | Kind | Type | Count |
 |---|---|---|
@@ -24,14 +24,14 @@ Types come from the triage title rules of B-05, version b05-2026-11-26.
 | notice | interim_review | 11 |
 | notice | other | 9 |
 | notice | safeguard | 8 |
-| regulation | amendment | 23 |
-| regulation | correction | 32 |
+| regulation | amendment | 24 |
+| regulation | correction | 34 |
 | regulation | definitive | 42 |
 | regulation | definitive_expiry_review | 27 |
 | regulation | exemption | 1 |
 | regulation | extension | 3 |
 | regulation | initiation | 4 |
-| regulation | provisional | 31 |
-| regulation | registration | 21 |
+| regulation | provisional | 33 |
+| regulation | registration | 50 |
 | regulation | repeal | 2 |
 | regulation | safeguard | 10 |
