@@ -38,14 +38,40 @@ Kind = Literal["regulation", "decision", "notice"]
 
 # B-01: the query. It asks the catalogue for every English document in a date window
 # whose CELEX number is a regulation (3YYYYR...), a decision (3YYYYD...) or a notice
-# in the C series (5YYYYXC...), and whose title names a trade defence instrument.
+# in the C series (5YYYYXC...), and whose title holds one of TITLE_WORDS.
 # Safeguards are out of our scope, but the desk shows them (decision D-20), so we find
 # them too. The bare word "safeguard" is too wide: it also finds foreign policy decisions
 # ("to safeguard freedom of navigation"), Euratom nuclear safeguards and a central bank
 # decision [MEASURED 2026-11-26]. So we ask for "safeguard measure", "safeguard
 # investigation" and "safeguard clause". Corrections ("corrigenda") have CELEX numbers
 # like 32026R2138R(01) and are found by the same pattern.
-QUERY = """
+#
+# Issue #131: many titles never name the instrument. In the 24-month window the first
+# list missed 34 acts [MEASURED 2026-12-15]: 31 registrations ("making imports of PET
+# spunbond originating in the People's Republic of China subject to registration",
+# 2025/2409), a provisional duty with no instrument named ("imposing a provisional duty",
+# 2025/591, and its corrigendum) and one title without the hyphen ("anti dumping",
+# 2025/1189). "circumvention" and "undertaking" add nothing: every act with them also
+# says "anti-dumping", and "undertakings" are companies in many other acts.
+TITLE_WORDS = (
+    "anti-dumping",
+    "anti dumping",
+    "countervailing",
+    "anti-subsidy",
+    "safeguard measure",
+    "safeguard investigation",
+    "safeguard clause",
+    "subject to registration",
+    "provisional duty",
+    "definitive duty",
+)
+
+_TITLE_FILTER = "\n      || ".join(
+    f'CONTAINS(LCASE(STR(?title)), "{word}")' for word in TITLE_WORDS
+)
+
+QUERY = (
+    """
 PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 SELECT DISTINCT ?celex ?date ?title WHERE {
@@ -57,14 +83,17 @@ SELECT DISTINCT ?celex ?date ?title WHERE {
          <http://publications.europa.eu/resource/authority/language/ENG> .
   FILTER(?date >= "$start"^^xsd:date && ?date <= "$end"^^xsd:date)
   FILTER(REGEX(STR(?celex), "^(3[0-9]{4}[RD]|5[0-9]{4}XC)"))
-  FILTER(CONTAINS(LCASE(STR(?title)), "anti-dumping")
-      || CONTAINS(LCASE(STR(?title)), "countervailing")
-      || CONTAINS(LCASE(STR(?title)), "anti-subsidy")
-      || CONTAINS(LCASE(STR(?title)), "safeguard measure")
-      || CONTAINS(LCASE(STR(?title)), "safeguard investigation")
-      || CONTAINS(LCASE(STR(?title)), "safeguard clause"))
+  FILTER("""
+    + _TITLE_FILTER
+    + """)
 }
 """
+)
+
+
+def is_trade_defence_title(title: str) -> bool:
+    """The query's title filter, in Python: for the tests and for a person checking."""
+    return any(word in title.lower() for word in TITLE_WORDS)
 
 
 class FoundDocument(BaseModel):
@@ -248,8 +277,14 @@ def count_report(acts: list[StoredAct], start: date, end: date) -> str:
 # ------------------------------------------------------------------ commands
 
 
-def backfill(months: int, store: Path, report: Path | None, pause: float = 1.0) -> None:
-    end = datetime.now(UTC).date()
+def backfill(
+    months: int, store: Path, report: Path | None, pause: float = 1.0, end: date | None = None
+) -> None:
+    """
+    Find, download and count N months of documents up to END (default: today). A given
+    END re-runs a past window exactly, as for issue #131.
+    """
+    end = end or datetime.now(UTC).date()
     start = end - timedelta(days=round(months * 365.25 / 12))
     acts = read_index(store)
     with httpx.Client(headers={"User-Agent": "trade-defence-desk (student project)"}) as client:
@@ -291,9 +326,10 @@ def main(argv: list[str] | None = None) -> None:
     cmd.add_argument("--months", type=int, default=24)
     cmd.add_argument("--store", type=Path, default=STORE_DIR)
     cmd.add_argument("--report", type=Path, default=None)
+    cmd.add_argument("--end", type=date.fromisoformat, default=None, help="last day, YYYY-MM-DD")
     args = parser.parse_args(argv)
     if args.command == "backfill":
-        backfill(args.months, args.store, args.report)
+        backfill(args.months, args.store, args.report, end=args.end)
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from trade_defence_desk import drafts, ingest, labels, pipeline, practice
@@ -60,6 +60,9 @@ def main(argv: list[str] | None = None) -> int:
     backfill.add_argument("--months", type=int, default=24)
     backfill.add_argument("--store", type=Path, default=ingest.STORE_DIR)
     backfill.add_argument("--report", type=Path, default=None)
+    backfill.add_argument(
+        "--end", type=date.fromisoformat, default=None, help="last day, YYYY-MM-DD (default today)"
+    )
 
     daily = groups.add_parser("daily", help="find, download, triage and store new acts")
     daily.add_argument("--days", type=int, default=7, help="how many days to look back")
@@ -103,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.group == "backfill":
-        ingest.backfill(args.months, args.store, args.report)
+        ingest.backfill(args.months, args.store, args.report, end=args.end)
         return 0
     if args.group == "daily":
         sink = pipeline.PostgresSink(database_url())
