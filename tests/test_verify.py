@@ -82,9 +82,16 @@ def test_a_code_missing_from_the_list_of_its_year_goes_to_a_person(monkeypatch):
     monkeypatch.setattr(cn_codes, "load", lambda year: seen.append(year) or {"56031390"})
     assert gate({"cn_codes": CN_1_1})["cn_codes[0]"] == (
         "not_verified",
-        "'5603 14 20' is not in the CN 2026 list",
+        "'5603 14 20' is not in the CN 2026 list, nor in CN 2025",
     )
-    assert seen == [2026]
+    assert seen == [2026, 2025]
+
+
+def test_a_code_of_the_year_before_still_passes(monkeypatch):
+    # 2026/99 of 15 January 2026 names "ex 2842 90 80", a code of CN 2025 only
+    lists = {2026: {"56031390"}, 2025: {"56031420"}}
+    monkeypatch.setattr(cn_codes, "load", lists.get)
+    assert gate({"cn_codes": CN_1_1})["cn_codes[0]"] == ("quote_found", "")
 
 
 def test_without_a_list_for_the_year_only_the_shape_is_checked(monkeypatch):

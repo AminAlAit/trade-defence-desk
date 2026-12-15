@@ -12,9 +12,11 @@ We read the big file as a stream and keep only the codes, in `data/cn_codes/cn{y
 a few header lines starting with "#", then one code per line. The big file is never
 committed.
 
-An act is checked against the list of its own year, read from its CELEX number. A code
-written elsewhere in an act can be foreign or out of date, so only Article 1 codes are
-checked (the verifier's `cn_codes`).
+An act is checked against the list of its own year, read from its CELEX number, and of
+the year before: an act written early in a year can still use the old codes (2026/99 of
+15 January 2026 names "ex 2842 90 80", which CN 2026 split in two). A code written
+elsewhere in an act can be foreign or out of date, so only Article 1 codes are checked
+(the verifier's `cn_codes`).
 """
 
 from __future__ import annotations
@@ -80,6 +82,20 @@ def known(code: str, codes: frozenset[str]) -> bool:
     if len(found) >= 8:
         return found[:8] in codes
     return bool(found) and any(c.startswith(found) for c in codes)
+
+
+def known_for_act(code: str, year: int) -> bool | None:
+    """
+    Is an act's code in the list of the act's year, or of the year before? None when we
+    have no list for the act's year: then nothing can be said.
+    """
+    this_year = load(year)
+    if this_year is None:
+        return None
+    if known(code, this_year):
+        return True
+    year_before = load(year - 1)
+    return year_before is not None and known(code, year_before)
 
 
 def list_path(year: int, folder: Path = LIST_DIR) -> Path:

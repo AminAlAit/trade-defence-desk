@@ -7,8 +7,8 @@ Two checks per model field (docs/examples/03_THE_MODEL_AND_THE_QUOTE_GATE.md):
 Both sides are compared after cleaning (normalise.for_quote): spaces, curly quotes, a
 space before a comma, and "39,8" against "39.8". The value check ignores upper and lower
 case. Product codes and act numbers must also look like one.
-A product code must also be in the official list of the act's own year (B-08,
-cn_codes.py). When we have no list for that year, only its shape is checked.
+A product code must also be in the official list of the act's own year, or of the year
+before (B-08, cn_codes.py). When we have no list for that year, only its shape is checked.
 
 The duty rows are compared the other way round: the parser read them, the model read
 them a second time. Agreement is "checked_by_program"; any difference is "failed" and
@@ -89,7 +89,6 @@ def quote_gate(extraction: ActExtraction, sections: list[ActSection]) -> list[Fi
     """
     by_id = {s.section_id: s for s in sections if s.kind in PARTS}
     year = cn_codes.year_of(extraction.celex)
-    code_list = cn_codes.load(year)
     checks = []
     for path, item in _quoted_fields(extraction):
         value, quote, section_id = item["value"], item["quote"], item["section_id"]
@@ -105,8 +104,8 @@ def quote_gate(extraction: ActExtraction, sections: list[ActSection]) -> list[Fi
             detail = "the value is not inside its quote"
         elif shape and not shape.match(for_quote(value)):
             detail = f"{value!r} does not look like a {path.split('[')[0]} value"
-        elif path.startswith("cn_codes[") and code_list and not cn_codes.known(value, code_list):
-            detail = f"{value!r} is not in the CN {year} list"
+        elif path.startswith("cn_codes[") and cn_codes.known_for_act(value, year) is False:
+            detail = f"{value!r} is not in the CN {year} list, nor in CN {year - 1}"
         else:
             detail = ""
         status = "not_verified" if detail else "quote_found"
