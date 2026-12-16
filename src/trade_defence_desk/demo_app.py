@@ -44,6 +44,8 @@ PRODUCT = {
     "codes_disagree": "🟠 the TARIC and CN codes do not belong together",
     "no_product_code": "🟠 no product code on the line",
     "extended_measure": "🟠 an extended measure: a person reads it",
+    "code_not_in_list": "🟠 the product code is not in the official list",
+    "act_code_renumbered": "🟠 the act's product code has changed since: a person reads it",
 }
 
 

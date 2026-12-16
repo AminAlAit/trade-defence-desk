@@ -19,6 +19,7 @@ import csv
 import io
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -239,7 +240,7 @@ def scope_check(
 
     def scope(line: PurchaseLine) -> Scope:
         try:
-            found = match_line(line, measure, items)
+            found = match_line(line, measure, items, date.today().year)
             return Scope(found.status, found.reason, found.screen_text)
         except Exception:
             return stand_in(line)

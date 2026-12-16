@@ -12,6 +12,7 @@ The `tdd` command: one entry point for the team's tools.
     tdd model cost
     tdd eval run
     tdd demo
+    tdd cn-codes 2026
     tdd study act-type practice
     tdd study act-type exam LABELS.csv OUT_DIR
 """
@@ -21,7 +22,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from trade_defence_desk import drafts, ingest, labels, pipeline, practice
@@ -62,6 +63,9 @@ def main(argv: list[str] | None = None) -> int:
     backfill.add_argument("--months", type=int, default=24)
     backfill.add_argument("--store", type=Path, default=ingest.STORE_DIR)
     backfill.add_argument("--report", type=Path, default=None)
+    backfill.add_argument(
+        "--end", type=date.fromisoformat, default=None, help="last day, YYYY-MM-DD (default today)"
+    )
 
     daily = groups.add_parser("daily", help="find, download, triage and store new acts")
     daily.add_argument("--days", type=int, default=7, help="how many days to look back")
@@ -103,6 +107,9 @@ def main(argv: list[str] | None = None) -> int:
     demo_group = groups.add_parser("demo", help="the M2 demo page, on this laptop")
     demo_group.add_argument("--port", type=int, default=8501, help="the page's port")
 
+    cn_group = groups.add_parser("cn-codes", help="download the official CN code list")
+    cn_group.add_argument("years", nargs="+", type=int, help="the years, like 2026")
+
     study_group = groups.add_parser("study", help="studies that are not part of the desk")
     study_commands = study_group.add_subparsers(dest="command", required=True)
     act_type = study_commands.add_parser("act-type", help="B-15: three ways to find the act type")
@@ -117,6 +124,10 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     args = parser.parse_args(argv)
+    if args.group == "cn-codes":
+        from trade_defence_desk import cn_codes
+
+        return cn_codes.run(args.years)
     if args.group == "study":
         from trade_defence_desk import act_type_study
 
@@ -124,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
             return act_type_study.exam(args.labels, args.out)
         return act_type_study.practice()
     if args.group == "backfill":
-        ingest.backfill(args.months, args.store, args.report)
+        ingest.backfill(args.months, args.store, args.report, end=args.end)
         return 0
     if args.group == "daily":
         sink = pipeline.PostgresSink(database_url())

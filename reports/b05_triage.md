@@ -1,4 +1,4 @@
-# Triage of 356 documents (rules b05-2026-11-26)
+# Triage of 390 documents (rules b05-2026-11-26)
 
 Made by `uv run python -m trade_defence_desk.triage` (B-05).
 Every row is in `data/acts/triage.csv`.
@@ -16,15 +16,15 @@ Every row is in `data/acts/triage.csv`.
 | notice | interim_review | 11 |
 | notice | other | 9 |
 | notice | safeguard | 8 |
-| regulation | amendment | 23 |
-| regulation | correction | 32 |
+| regulation | amendment | 24 |
+| regulation | correction | 34 |
 | regulation | definitive | 42 |
 | regulation | definitive_expiry_review | 27 |
 | regulation | exemption | 1 |
 | regulation | extension | 3 |
 | regulation | initiation | 4 |
-| regulation | provisional | 31 |
-| regulation | registration | 21 |
+| regulation | provisional | 33 |
+| regulation | registration | 50 |
 | regulation | repeal | 2 |
 | regulation | safeguard | 10 |
 
