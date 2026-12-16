@@ -32,6 +32,7 @@ says why.
   train: it would teach the model to copy the rules, and it holds the exam acts too.
 - **Test set:** the 25 acts of the sealed exam, their types labelled by the owner of
   lane C. The labels stay outside the repository; the command reads them from a path.
+  **Changed on 2026-12-16 to 15 acts; see "Changes before the exam result" below.**
 
 ### The three methods, fixed now
 
@@ -48,7 +49,8 @@ says why.
   `labels` = those types, `zero_division=0`). Rare types count as much as common ones.
 - **Interval:** 95 % percentile bootstrap over the 25 acts, 2,000 resamples, seed 0.
   Each resample is scored as above, over the types in its own labels.
-  With 25 acts the interval will be wide; we report it as it is.
+  With 25 acts the interval will be wide; we report it as it is. (Now 15 acts; see
+  "Changes before the exam result" below.)
 - **For information:** accuracy; **duty acts read as "other"** (a true provisional,
   definitive or definitive_expiry_review typed "other"), the error that hurts most
   (`docs/10_EVALUATION.md`, "The other two model pieces"); and the confusion table.
@@ -74,6 +76,18 @@ says why.
   several with one example only. A type it never saw, it cannot answer.
 - **Late:** B-15 was due at M3 (Fri 11 Dec). It runs after the exam, so the exam
   labellers already know the act types well. That does not change the labels.
+
+### Changes before the exam result
+
+- **2026-12-16: the test set is 15 acts, not 25.** The owner of lane C gave act types for
+  15 of the 25 exam acts, taken from the exam labels made by reading the acts. The other
+  10 could only have been typed from their titles in the time left. All three methods
+  read only the title, so labels made from titles would test them against a person
+  reading the same titles, and would favour the title rules. We do not use the act types
+  in the labelling plan either: they were written when the labelling was planned, not
+  by lane C reading the acts. So the test set is the 15 acts with a lane C act type.
+  Everything else in the promise stays as written. With 15 acts the intervals will be
+  wider still. No exam result had been seen when this was written.
 
 ## Before the exam: the practice set
 
