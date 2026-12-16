@@ -49,4 +49,4 @@ dev = [
 
 [tool.coverage.run]
 # The sealed exam stays out of every report.
-omit = ["*/exam.py"]
+omit = ["*/trade_defence_desk/exam.py"]

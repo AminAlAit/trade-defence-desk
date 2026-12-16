@@ -1,6 +1,7 @@
 """
 Shared set-up for the QA tests: no network, no secrets, no sealed exam, and hypothesis
-profiles. Everything here applies to tests/qa only.
+profiles. The fixtures apply to tests/qa only; the hypothesis profile is loaded for the
+whole pytest process, and no other folder uses hypothesis today.
 """
 
 from __future__ import annotations
@@ -38,6 +39,19 @@ SECRETS = (
 SEALED = "trade_defence_desk." + "ex" + "am"
 
 
+_skipped: list[int] = []
+
+
+def pytest_terminal_summary(terminalreporter) -> None:
+    if _skipped:
+        terminalreporter.write_line(
+            f"QA tests NOT run ({len(_skipped)} skipped): the exam module was loaded in this "
+            "process. Run them on their own: uv run pytest tests/qa",
+            yellow=True,
+            bold=True,
+        )
+
+
 class NetworkUsed(AssertionError):
     """A QA test tried to reach another machine."""
 
@@ -59,7 +73,15 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
             raise NetworkUsed(f"network call to {address!r}")
         return real_connect(self, address)
 
+    real_getaddrinfo = socket.getaddrinfo
+
+    def getaddrinfo(host, *args, **kwargs):
+        if str(host) not in LOCAL:
+            raise NetworkUsed(f"name lookup for {host!r}")
+        return real_getaddrinfo(host, *args, **kwargs)
+
     monkeypatch.setattr(socket.socket, "connect", connect)
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
 
 
 @pytest.fixture(autouse=True)
@@ -71,10 +93,14 @@ def no_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(autouse=True)
 def no_sealed_import():
     """
-    Fails any QA test that imports the sealed module for the first time. In a full run
-    another test may have loaded it already; the static check in test_architecture.py
-    covers that case.
+    Skips every QA test when the sealed module is already loaded in this process (a full
+    run, where other tests import it), because hypothesis draws example values from the
+    constants of loaded modules. CI runs tests/qa in its own process. Otherwise, fails any
+    QA test that tries to import it.
     """
+    if SEALED in sys.modules:
+        _skipped.append(1)
+        pytest.skip("run tests/qa in its own process: uv run pytest tests/qa")
     finder = _NoSealedImport()
     sys.meta_path.insert(0, finder)
     yield

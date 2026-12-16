@@ -7,12 +7,12 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
 from trade_defence_desk.contracts.lane_a import DutyRow
 from trade_defence_desk.ingest import clean_title, parse_sparql_result
-from trade_defence_desk.normalise import to_decimal
 from trade_defence_desk.parse_tables import rate_fields
 from trade_defence_desk.triage import Triage, triage
 
@@ -52,7 +52,11 @@ def test_rate_fields_is_a_decimal_or_goes_to_a_person(rate_text, unit):
 def test_rate_fields_reads_a_plain_percentage(rate_text):
     fields = rate_fields(rate_text)
     number = rate_text.removesuffix("%").removesuffix(" ")
-    assert fields["rate_pct"] == to_decimal(number)
+    assert "." not in number  # the strategy writes a decimal comma only
+    whole, _, frac = number.partition(",")
+    # Built by hand, not with to_decimal, so the two cannot be wrong together.
+    expected = Decimal(whole) + (Decimal(int(frac)) / 10 ** len(frac) if frac else 0)
+    assert fields["rate_pct"] == expected
     assert fields["rate_text"] == number
     assert not fields.get("needs_review", False)
 
@@ -173,3 +177,20 @@ def test_triage_ignores_whitespace_in_the_title(celex, words, gap_list):
     plain = " ".join(words)
     spaced = gap_list[0] + "".join(w + g for w, g in zip(words, gap_list[1:], strict=False))
     assert triage(celex, spaced) == triage(celex, plain)
+
+
+@pytest.mark.parametrize(
+    ("words", "act_type"),
+    [
+        ("imposing a definitive anti-dumping duty on imports of x", "definitive"),
+        ("imposing a provisional anti-dumping duty on imports of x", "provisional"),
+        ("", "other"),
+    ],
+)
+def test_triage_reads_the_title(words, act_type):
+    """
+    Pins that the title decides the type, so a triage that ignores it cannot pass the
+    properties above.
+    """
+    title = f"Commission Implementing Regulation (EU) 2026/1 {words}".strip() if words else ""
+    assert triage("32026R0001", title).act_type == act_type

@@ -19,8 +19,9 @@ unit test with one hand picked example can miss.
   cleanly offline, and that no server address or token is in the repo.
 - **Stricter lint** (`ruff.toml` in this folder): the root ruff rules plus PT, SIM, RET,
   ARG, PERF and C4, for this folder only.
-- **Coverage job**: a CI job runs the tests with coverage (the exam test and the Streamlit
-  test are left out), so we can see which code no test reaches.
+- **Coverage job**: a CI job next to the checks runs the tests with coverage and only
+  prints the report, with no minimum (the exam test and the Streamlit test are left out),
+  so we can see which code no test reaches.
 
 ## How to run
 
@@ -28,8 +29,9 @@ unit test with one hand picked example can miss.
 uv run pytest tests/qa
 ```
 
-By default hypothesis uses the "ci" profile: the same 50 examples every run, so a red build
-can be repeated. For a wider search on your own machine:
+By default hypothesis uses the "ci" profile: 50 examples, chosen the same way every run.
+Hypothesis also draws values from the code it has loaded, so run this folder on its own,
+as CI does, to see the same examples as CI. For a wider search on your own machine:
 
 ```
 HYPOTHESIS_PROFILE=dev uv run pytest tests/qa
@@ -39,8 +41,11 @@ HYPOTHESIS_PROFILE=dev uv run pytest tests/qa
 
 QA tests never touch the sealed exam. They do not import it or any module that imports it,
 they do not read anything under `data/`, and they build every input by hand in the test or
-in `tmp_path`. `conftest.py` blocks the import, the network and the secrets, and the
-architecture test checks the rest.
+in `tmp_path`. `conftest.py` blocks the network, the secrets and the import, and skips
+every QA test if another test in the same run has loaded the exam module already: then
+hypothesis could draw values from it. That is why CI runs `tests/qa` as its own step, and
+the main step leaves it out. The architecture test checks the rest. For the same reason,
+the file walks skip every path with "exam" in it, which also skips `docs/examples/`.
 
 ## What is left out
 
@@ -51,4 +56,8 @@ architecture test checks the rest.
 
 ## Findings
 
-(filled in after the review)
+- `normalise.number_of("²")` raises `ValueError`, but its docstring promises `None` for
+  anything that is not a number. `str.isdigit()` is true for superscript digits and
+  `int()` refuses them. Kept as a strict xfail in `test_qa_properties_text.py`: when someone
+  fixes it, the test turns red as a reminder to remove the mark.
+- No server address, token or wrong import was found on main.
