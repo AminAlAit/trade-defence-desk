@@ -1,0 +1,8 @@
+id: C06
+by: lane_c
+celex: 32026R2311
+field: applies_from_rule.value
+was: "the day following that of its publication"
+now: "the day of its publication"
+expect_caught: true
+why: "the start date was shifted one day earlier"
