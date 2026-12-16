@@ -91,20 +91,25 @@ says why.
 
 ## Before the exam: the practice set
 
-For information only. Run on 2026-12-15 with `tdd study act-type practice`. The language
-model is not in it yet: it waits for a Groq key.
+For information only. Run on 2026-12-15 with `tdd study act-type practice`; the language
+model was added on 2026-12-16, when the Groq key was there `[MEASURED 2026-12-16]`. Its
+answers are cached in `data/model_cache/b15_practice.json`, so the run repeats without a key.
 
-| | title rules | TF-IDF + logistic regression (leave-one-out) |
-|---|---|---|
-| **macro-F1** | **1.00** | **0.57** |
-| 95 % interval | 1.00 to 1.00 | 0.48 to 0.83 |
-| acts typed right | 40 of 40 (100 %) | 32 of 40 (80 %) |
-| duty acts read as "other" | 0 of 22 | 0 of 22 |
+| | title rules | TF-IDF + logistic regression (leave-one-out) | openai/gpt-oss-120b |
+|---|---|---|---|
+| **macro-F1** | **1.00** | **0.57** | **0.89** |
+| 95 % interval | 1.00 to 1.00 | 0.48 to 0.83 | 0.83 to 1.00 |
+| acts typed right | 40 of 40 (100 %) | 32 of 40 (80 %) | 37 of 40 (92 %) |
+| duty acts read as "other" | 0 of 22 | 0 of 22 | 0 of 22 |
 
 - **The rules are right on all 40**, as expected: they were written while reading these
   titles. This says little about the exam.
 - **The trained model's errors** are mostly correction and amendment read as each other
   (3 of 8), and types it saw once or twice (exemption, undertaking, initiation).
+- **The language model's three errors are one kind:** a definitive_expiry_review read as
+  definitive. The title says both ("imposing a definitive duty ... following an expiry
+  review"), and the prompt's one-line meanings do not settle which wins. It saw no
+  example, as the promise says. One call failed once and worked on the second try.
 - **The interval sits mostly above the number.** Types with one act often drop out of a
   resample, and the score of the rest is higher. With so few acts per type, the
   percentile bootstrap does this. We keep the method we wrote down and say so.
