@@ -116,4 +116,51 @@ answers are cached in `data/model_cache/b15_practice.json`, so the run repeats w
 
 ## Results
 
-Not run yet.
+Run `33f64f7b2434` on 2026-12-16 16:07 UTC, once, on the 15 exam acts. Rules version `b05-2026-11-26`, prompt version `161136426aac`. Act types in the labels: 6.
+
+| | title rules | TF-IDF + logistic regression | openai/gpt-oss-120b |
+|---|---|---|---|
+| **macro-F1** | **1.00** | **0.78** | **0.61** |
+| 95 % interval | 1.00 to 1.00 | 0.56 to 1.00 | 0.38 to 0.78 |
+| acts typed right | 15 of 15 (100 %) | 13 of 15 (87 %) | 11 of 15 (73 %) |
+| duty acts read as "other" | 0 of 12 | 0 of 12 | 0 of 12 |
+
+### What it says
+
+Written after the run, about the numbers above; the numbers themselves are as the command
+wrote them.
+
+- **The title rules typed all 15 right, but they had a head start.** They were written
+  while reading all stored titles, the exam titles among them (see "Honest limits"). Their
+  score does not show that they are better.
+- **The two models swapped places against the practice set** (there: trained model 0.57,
+  language model 0.89). With 15 acts their intervals overlap widely (0.56 to 1.00 against
+  0.38 to 0.78), so this test cannot say which of the two is better.
+- **The language model repeats one error:** definitive_expiry_review read as definitive,
+  3 times, as on the practice set. The titles say both ("imposing a definitive duty ...
+  following an expiry review"), and the prompt's one-line meanings do not say which wins.
+  A next prompt version would say it; this run keeps the prompt that was promised.
+- **Both models read one correction as provisional.**
+- **No method read a duty act as "other"**, the error that hurts most.
+- **The desk keeps the title rules**, as the promise said. B-15 adds no reason to change
+  them, and no proof that they would hold on titles they were not written on.
+
+### Wrong answers, as type pairs
+
+**title rules**
+
+No wrong answers.
+
+**TF-IDF + logistic regression**
+
+| true type | answered | acts |
+|---|---|---|
+| correction | provisional | 1 |
+| definitive_expiry_review | amendment | 1 |
+
+**openai/gpt-oss-120b**
+
+| true type | answered | acts |
+|---|---|---|
+| correction | provisional | 1 |
+| definitive_expiry_review | definitive | 3 |
