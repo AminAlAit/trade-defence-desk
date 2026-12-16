@@ -8,7 +8,7 @@
 | **Act text**: `http://publications.europa.eu/resource/celex/{CELEX}` with the headers `Accept: application/xhtml+xml` and `Accept-Language: eng` | the full text of one act | yes: `32026R2393` gave 232,083 bytes `[MEASURED 2026-11-13]`, and again on 2026-11-23 |
 | EUR-Lex website | links for people to click | scripts are blocked, so we use it only for human links `[MEASURED 2026-11-13]` |
 | TARIC consultation and bulk files | (nothing) | no free structured feed in three attempts `[MEASURED 2026-11-13]`. Not used. |
-| List of CN product codes: "Combined Nomenclature, 2026 (CN 2026)" by Eurostat on EU Vocabularies, `http://publications.europa.eu/resource/dataset/combined-nomenclature-2026`. See "The list of product codes" below. | valid 8-digit codes, one list per year | yes: RDF only, 9,791 eight-digit codes in CN 2026 `[MEASURED 2026-12-15]`. The licence is `[VERIFY]` (issue B-08) |
+| List of CN product codes: "Combined Nomenclature, 2026 (CN 2026)" by Eurostat on EU Vocabularies, `http://publications.europa.eu/resource/dataset/combined-nomenclature-2026`. See "The list of product codes" below. | valid 8-digit codes, one list per year | yes: RDF only, 9,791 eight-digit codes in CN 2026 `[MEASURED 2026-12-15]`. Licence: reuse allowed, Commission Decision 2011/833/EU `[MEASURED 2026-12-15]` |
 | OpenSanctions entity pairs | training pairs for the name matcher | free for non-commercial use (CC BY-NC 4.0), 409 MB. **Never commit it to this repository.** Download on demand, and read it as a stream, never whole. |
 | German act text (`Accept-Language: deu`) | (later, maybe) | `[VERIFY]` |
 
@@ -36,8 +36,13 @@ Each act amends Annex I to Council Regulation (EEC) No 2658/87, the list of code
   CN 2017. The classifications are published as linked open data (XKOS).
 - **Format: RDF only** `[MEASURED 2026-12-15]`. The Publications Office offers CN 2026 in
   two forms, `SKOS_AP_EU` and `SKOS_CORE`, both RDF/XML. There is no CSV or XLSX.
-- **Still `[VERIFY]`: the licence.** The dataset's metadata names none. Open the entry in a
-  browser and read its licence tab.
+- **The licence: Commission Decision 2011/833/EU, on the reuse of Commission documents.**
+  The Publications Office metadata names none, but the record of each year (CN 2024, CN 2025,
+  CN 2026) on the EU open data portal, `data.europa.eu`, names this decision
+  `[MEASURED 2026-12-15]`. It allows reuse for commercial or non-commercial purposes. The
+  conditions it allows are to name the source, not to distort the meaning, and that the
+  Commission is not liable `[LAW Decision 2011/833/EU, Articles 3 and 6]`. So the code lists
+  are committed in `data/cn_codes/`, and each file names its source in its first lines.
 - **Fallback:** national statistics offices publish the same list as spreadsheets, for
   example Hungary's KSH (`CN8_2026_EN`, citing 2025/1926) and Denmark's DST. These are
   copies. Use them only if the EU Vocabularies download fails.

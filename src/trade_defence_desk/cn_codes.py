@@ -190,7 +190,7 @@ def fetch(year: int, folder: Path = LIST_DIR) -> Path:
         f"# source: {DATASET.format(year=year)}, version {version}",
         f"# file: {url}",
         f"# fetched: {datetime.now(UTC).date().isoformat()}, codes: {len(codes)}",
-        "# licence: [VERIFY], see docs/13_SOURCES.md",
+        "# licence: reuse allowed, Commission Decision 2011/833/EU; source: European Commission",
     ]
     path.write_text("\n".join(header + codes) + "\n", encoding="utf-8")
     load.cache_clear()
