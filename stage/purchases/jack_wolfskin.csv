@@ -1,0 +1,5 @@
+line_id,description,cn_code,taric_code,supplier_name,supplier_country,producer_name,origin,country_of_dispatch,invoice_declaration_present,annual_customs_value_eur,in_transit_value_eur,incoterm
+J01,"Needle-punched polyester filament sheet, binder impregnated, uncoated, 120 g/m2, 0,9 mm, stiffener for backpack back panels",56031390,5603139070,Hubei Unibon Non-Woven Fabric Co.,CN,Hubei Unibon Non-Woven Fabric Co.,CN,CN,yes,180000,15000,FOB
+J02,"Needle-punched polyester filament sheet, binder impregnated, uncoated, 180 g/m2, 1,2 mm, stiffener for backpack bases",56031480,5603148070,"Changde Tiandingfeng Nonwovens Co., Ltd.",CN,"Changde Tiandingfeng Nonwovens Co., Ltd.",CN,CN,yes,95000,0,FOB
+J03,"Needle-punched polyester filament sheet, binder impregnated, uncoated, 90 g/m2, 0,7 mm, stiffener for bag side panels",56031390,5603139070,Quanzhou Lianfa Synthetic Fabrics Co.,CN,Quanzhou Lianfa Synthetic Fabrics Co.,CN,CN,no,60000,0,FOB
+J04,"Polyester fleece fabric, knitted, 280 g/m2, for jackets",60019200,,Quanzhou Lianfa Synthetic Fabrics Co.,CN,Quanzhou Lianfa Synthetic Fabrics Co.,CN,CN,no,900000,60000,FOB

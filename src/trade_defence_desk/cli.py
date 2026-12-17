@@ -26,15 +26,18 @@ from pathlib import Path
 from trade_defence_desk import drafts, ingest, labels, pipeline, practice
 from trade_defence_desk.db import database_url
 
+PAGES = {"stage": "stage_app.py", "m2": "demo_app.py"}
 
-def _demo(port: int) -> int:
+
+def _demo(port: int, page_name: str = "stage") -> int:
     """
     The demo page, on this laptop only (localhost): the AI Router is reached over Tailscale.
+    The stage page by default; the old M2 page with --page m2.
     """
     from trade_defence_desk import demo
 
     demo.load_env()
-    page = Path(demo.__file__).with_name("demo_app.py")  # a page script: run it, never import it
+    page = Path(demo.__file__).with_name(PAGES[page_name])  # a page script: never import it
     command = [sys.executable, "-m", "streamlit", "run", str(page)]
     command += ["--server.address", "localhost", "--server.port", str(port)]
     command += ["--browser.gatherUsageStats", "false", "--server.headless", "false"]
@@ -102,8 +105,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     eval_planted.add_argument("--check", action="store_true", help="check the plant files only")
 
-    demo_group = groups.add_parser("demo", help="the M2 demo page, on this laptop")
+    demo_group = groups.add_parser("demo", help="the stage page, on this laptop")
     demo_group.add_argument("--port", type=int, default=8501, help="the page's port")
+    demo_group.add_argument(
+        "--page", choices=sorted(PAGES), default="stage", help="m2 opens the old page"
+    )
 
     cn_group = groups.add_parser("cn-codes", help="download the official CN code list")
     cn_group.add_argument("years", nargs="+", type=int, help="the years, like 2026")
@@ -131,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.group == "replay":
         return pipeline.replay(pipeline.PostgresSink(database_url()).events(args.run), args.speed)
     if args.group == "demo":
-        return _demo(args.port)
+        return _demo(args.port, args.page)
     if args.group == "eval":
         from trade_defence_desk import evaluate, planted
 
