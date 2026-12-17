@@ -41,4 +41,38 @@ jobs:
         run: uv run ty check src
 
       - name: Tests
-        run: uv run pytest -q
+        run: uv run pytest -q --ignore=tests/qa
+
+      # In its own process: hypothesis draws examples from loaded modules, and the sealed
+      # exam module must never be one of them.
+      - name: QA tests
+        run: uv run pytest -q tests/qa
+
+  coverage:
+    # Report only, no minimum. Leaves out the sealed exam test and the Streamlit page tests.
+    # Runs next to the checks job, so it adds no waiting time.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Coverage
+        run: |
+          uv run pytest -q --ignore=tests/qa --ignore=tests/test_exam.py \
+            --ignore=tests/test_demo_app.py --cov=trade_defence_desk --cov-report=
+          uv run pytest -q tests/qa --cov=trade_defence_desk --cov-append \
+            --cov-report=term-missing:skip-covered
