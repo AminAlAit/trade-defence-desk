@@ -320,6 +320,13 @@ def test_start_over_is_on_every_screen(monkeypatch, params):
     assert "Choose a country" in text(at)
 
 
+def test_the_public_page_has_no_start_over(monkeypatch):
+    monkeypatch.setenv("TDD_PUBLIC", "1")
+    at = page(monkeypatch, FakeBoard(LANDED), country="DE")
+    assert not at.exception and "Lidl" in text(at)
+    assert not [b for b in at.button if b.key == "start-over"]
+
+
 def test_the_old_hand_over_address_opens_the_start(monkeypatch):
     at = page(monkeypatch, FakeBoard(LANDED), screen="next")
     assert not at.exception and "Choose a country" in text(at)

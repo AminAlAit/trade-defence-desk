@@ -8,6 +8,7 @@ stage_reads.py; this file only draws them.
 from __future__ import annotations
 
 import html
+import os
 import re
 import time
 from decimal import Decimal
@@ -514,6 +515,7 @@ def _section(title: str, about: str = "", cls: str = "") -> None:
 def _header() -> None:
     """
     The same bar on every screen: the name, Start over and the dark mode.
+    The public page has no Start over: every visitor shares the same reads.
     """
     with st.container(key="tdd-header"):
         left, mid, right = st.columns([6, 1.4, 1.2], vertical_alignment="center")
@@ -522,9 +524,12 @@ def _header() -> None:
             "</span></div>",
             unsafe_allow_html=True,
         )
-        with mid.popover("↺ Start over", width="stretch", key="start-over-pop", on_change="rerun"):
-            _html('<div class="tdd-small">Clears every read and goes back to the start.</div>')
-            st.button("Yes, start over", key="start-over", on_click=_start_over, type="primary")
+        if os.environ.get("TDD_PUBLIC") != "1":  # on the public page the reads are shared
+            with mid.popover(
+                "↺ Start over", width="stretch", key="start-over-pop", on_change="rerun"
+            ):
+                _html('<div class="tdd-small">Clears every read and goes back to the start.</div>')
+                st.button("Yes, start over", key="start-over", on_click=_start_over, type="primary")
         right.toggle("Dark mode", value=_dark(), key="dark-toggle", on_change=_flip_dark)
 
 
