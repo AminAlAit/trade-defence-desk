@@ -173,3 +173,10 @@ def test_the_same_code_for_two_countries_is_two_rows():
     assert {c.status for c in compare_rows("x", parser, model)} == {"checked_by_program"}
     model = [fallback("VN", "48,1"), fallback("CN", "30,0")]  # the rates swapped
     assert "failed" in {c.status for c in compare_rows("x", parser, model)}
+
+
+def test_a_label_on_the_all_other_imports_row_is_not_a_name():
+    label = ["All other imports originating in the People\u2019s Republic of China"]
+    statuses = rows(**{"8999": {"names": label}})
+    names = {k: v for k, v in statuses.items() if k.startswith("duty_rows[7].names")}
+    assert list(names.values()) == ["checked_by_program"]
