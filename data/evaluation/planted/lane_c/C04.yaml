@@ -1,0 +1,8 @@
+id: C04
+by: lane_c
+celex: 32026R2311
+field: duty_rows[0].rate_text
+was: "15,8"
+now: "18,5"
+expect_caught: true
+why: "digits in the rate were transposed"

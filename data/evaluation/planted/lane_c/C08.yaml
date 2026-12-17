@@ -1,0 +1,8 @@
+id: C08
+by: lane_c
+celex: 32026R1063
+field: duty_rows[4].names[0]
+was: "Hebei Saikefu Nonwovens Co., Ltd."
+now: "Hebei Saikefu Nonwoven Co., Ltd."
+expect_caught: false
+why: "the final s was dropped from the producer name"
