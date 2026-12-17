@@ -250,7 +250,7 @@ CSS = """
 .stMarkdown span.st-reading {color: var(--amber); background: #F2A5411F;}
 .stMarkdown span.st-accepted {background: #2E7D4F; color: #FFFFFF;}
 .stMarkdown span.st-to_person {background: var(--amber); color: #172033;}
-.stMarkdown span.st-registered {border-color: #FFFFFF; color: #FFFFFF;}
+.stMarkdown span.st-registered {border-color: #FFFFFF; color: #FFFFFF; white-space: normal;}
 .stMarkdown span.st-failed {background: #B3261E; color: #FFFFFF;}
 .flip {animation: tdd-flip 0.9s ease-out;}
 @keyframes tdd-flip {from {background: #F2A541; color: #172033;}}
@@ -285,8 +285,8 @@ CSS = """
 .stMarkdown .tdd-table td.yes {color: var(--green); font-weight: 700;}
 .stMarkdown .tdd-table td.no {color: var(--red); font-weight: 700;}
 
-/* how the desk read the act: five steps beside the verdict */
-.tdd-process {display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 28px;
+/* the answer first: the duty table beside the verdict; the five steps fold below */
+.tdd-answer {display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 28px;
   align-items: start;}
 .stMarkdown ol.tdd-steps {list-style: none; margin: 0; padding: 0;}
 .stMarkdown ol.tdd-steps li {display: grid; grid-template-columns: 2.2em 1fr auto;
@@ -332,10 +332,12 @@ CSS = """
 .stMarkdown .bars .bar.after:last-child {border-radius: 0 4px 4px 0;}
 .stMarkdown .bars .bar.range {margin-left: 2px; border-radius: 0 4px 4px 0;
   background: repeating-linear-gradient(135deg, #D2802A 0 6px, #D2802A55 6px 12px);}
-.stMarkdown .bars .val {font-weight: 700; font-size: 24px; white-space: nowrap;
+.stMarkdown .bars .val {font-weight: 700; font-size: 28px; white-space: nowrap;
   padding-left: 12px; font-variant-numeric: lining-nums tabular-nums;}
-.stMarkdown .tdd-euro .extra {font-size: 32px; font-weight: 700; line-height: 1.25;
+/* the one number to remember: big, and it wraps as a whole before it overflows */
+.stMarkdown .tdd-euro .extra {font-size: 28px; font-weight: 700; line-height: 1.25;
   font-variant-numeric: lining-nums tabular-nums;}
+.stMarkdown .tdd-euro .extra span {display: inline-block; font-size: 56px; line-height: 1.15;}
 .stMarkdown .tdd-euro .legend {font-size: 16px; color: #C3CBD8; margin: 10px 0 0 310px;}
 .stMarkdown .tdd-euro .legend i {display: inline-block; width: 22px; height: 12px;
   margin: 0 6px 0 0; vertical-align: middle;}
@@ -359,7 +361,7 @@ CSS = """
   .stMarkdown .tdd-board td {font-size: 19px;}
   .stMarkdown .tdd-lines td {font-size: 19px;}
   .stMarkdown .tdd-lines th {font-size: 18px;}
-  .tdd-process {grid-template-columns: 1fr;}
+  .tdd-answer {grid-template-columns: 1fr;}
   .stMarkdown .bars {grid-template-columns: 230px minmax(0, 1fr);}
   .stMarkdown .tdd-euro .legend {margin-left: 250px;}
 }
@@ -643,7 +645,12 @@ def _band(read: stage_reads.Read | None) -> str:
         )
         return f'<div class="tdd-band band-reading">{body}</div>'
     if read.status == "reading":
-        ready = "Python's table is ready." if read.fetched else "The act is on its way."
+        if read.fetched is None:
+            ready = "The act is on its way."
+        elif read.fetched.refusal:
+            ready = "Python could not read the table, so a person reads this act."
+        else:
+            ready = "Python's table is ready."
         if read.slow:
             ready = "This read is taking longer than usual. " + ready
         body = f"<b>● The AI model is reading the act.</b><div>{ready}</div>"
@@ -901,6 +908,35 @@ def _own_words(f: stage.Fetched | None, read: stage_reads.Read | None) -> None:
             )
 
 
+def _duty_table(f: stage.Fetched | None, read: stage_reads.Read | None) -> str:
+    """
+    Python's rows beside the AI model's, and whether each stands word for word in the act.
+    """
+    if f is None:
+        return '<div class="tdd-note tdd-small">The table appears once the act is fetched.</div>'
+    if f.refusal:
+        return f'<div class="tdd-note">Python could not read the table: {_e(f.refusal)}</div>'
+    if not f.rows:
+        note = REGISTERS if f.registration else "This act sets no duty rate."
+        return f'<div class="tdd-note">{note}</div>'
+    if read is None:
+        return ""
+    cls = " landed" if read.verdict and _fresh(read) else ""
+    rows = []
+    for row in stage.python_table(f):
+        ai, (found, kind) = _ai_cells(read, row)
+        rows.append(
+            [row["company"], (row["rate"], "rate"), (ai, "rate" + cls), (found, kind + cls)]
+        )
+    head = [
+        "Producer in the act",
+        ("Python read", PYTHON_HELP),
+        "AI model read",
+        "In the act, word for word?",
+    ]
+    return _table(head, rows)
+
+
 @st.fragment(run_every=1)
 def _act(celex: str, key: str) -> None:
     """
@@ -922,55 +958,24 @@ def _act(celex: str, key: str) -> None:
             f'<div class="tdd-act">{_origin(act.origin)}'
             f'<div class="act-title">{link}</div>{date}</div>'
         )
-        _section(
-            "How the desk read this act",
-            "Every act goes through the same five steps. Euros come only after both reads agree.",
-            "first",
-        )
-        _html(f'<div class="tdd-process">{_steps(read)}{_band(read)}</div>')
+        # the answer first: the table beside the verdict, then the euros, then how
+        twice = f is None or bool(f.rows)
+        _section("The duty table, read twice" if twice else "The duty table", cls="first")
+        _html(f'<div class="tdd-answer"><div>{_duty_table(f, read)}</div>{_band(read)}</div>')
         if read is not None and read.status == "failed":
             label = "Read it again" if read.fetched else "Fetch it again"
             if st.button(label, key=f"again-{celex}-{read.attempt}"):
                 board.retry(celex)
                 st.rerun()
-        if f is not None and not f.rows:
-            _section("The duty table")
-        else:
-            _section(
-                "The duty table, read twice",
-                "Python and the AI model each read the rates on their own. The last column says "
-                "whether the producer's name and rate stand word for word in the act.",
-            )
-        if f is None:
-            _html(
-                '<div class="tdd-note tdd-small">The table appears once the act is fetched.</div>'
-            )
-        elif f.refusal:
-            _html(f'<div class="tdd-note">Python could not read the table: {_e(f.refusal)}</div>')
-        elif not f.rows:
-            note = REGISTERS if f.registration else "This act sets no duty rate."
-            _html(f'<div class="tdd-note">{note}</div>')
-        elif read is not None:
-            cls = " landed" if read.verdict and _fresh(read) else ""
-            rows = []
-            for row in stage.python_table(f):
-                ai, (found, kind) = _ai_cells(read, row)
-                rows.append(
-                    [row["company"], (row["rate"], "rate"), (ai, "rate" + cls), (found, kind + cls)]
-                )
-            head = [
-                "Producer in the act",
-                ("Python read", PYTHON_HELP),
-                "AI model read",
-                "In the act, word for word?",
-            ]
-            _html(_table(head, rows))
-        _own_words(f, read)
-        _section(
-            "What it would cost",
-            "Last year's purchases, priced at last year's duty and at this act's duty.",
-        )
+        _section("What it would cost")
         _html(_euros(key, celex, read, _top(key, board.state())))
+        with st.expander("How the desk read this act"):
+            _html(
+                '<div class="tdd-small">Every act goes through the same five steps. Euros come '
+                "only after both reads agree.</div>"
+            )
+            _html(_steps(read))
+        _own_words(f, read)
 
 
 # ------------------------------------------------------------------ the purchase lines
@@ -1102,6 +1107,14 @@ def start_screen() -> None:
         )
 
 
+@st.fragment(run_every=1)
+def _read_count() -> None:
+    """
+    How many acts are read so far, the same count as on the board.
+    """
+    _html(f'<div class="tdd-lead" style="text-align:right">{_e(_board().summary())}</div>')
+
+
 def country_screen(code: str) -> None:
     board = _board()
     reads = board.state()
@@ -1112,10 +1125,8 @@ def country_screen(code: str) -> None:
     left, right = st.columns([3, 1])
     left.markdown(f'<div class="tdd-title">{_e(name)}</div>', unsafe_allow_html=True)
     if reads:
-        right.markdown(
-            f'<div class="tdd-lead" style="text-align:right">{len(reads)} new reads started</div>',
-            unsafe_allow_html=True,
-        )
+        with right:
+            _read_count()
     else:
         right.button("Start the reads", key="start-reads", on_click=_start_country, args=(code,))
     _html(
@@ -1165,12 +1176,6 @@ def company_screen(code: str, key: str) -> None:
     _watchlist(company.acts)
     goods = f'<span class="r-goods">· {_e(company.imports.lower())}</span>'
     _html(f'<div class="tdd-company page">{_e(company.name)} {goods}</div>')
-    _html(
-        f'<div class="tdd-about">{_count(len(company.acts), "act")} may touch what '
-        f"{_e(company.name)} imports. "
-        + ("Each one below" if len(company.acts) > 1 else "It is below")
-        + ", then the purchase lines.</div>"
-    )
     if not reads:
         st.button("Start the reads", key="start-reads", on_click=_start_here)
     for celex in company.acts:
