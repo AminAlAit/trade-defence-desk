@@ -3,8 +3,8 @@
 Lane B. Issue B-11. Read first: docs/10_EVALUATION.md ("The other two model pieces") and
 data/evaluation/name_pairs/README.md.
 
-The scoring rule (DRAFT: waiting for the OK of lanes A and C)
--------------------------------------------------------------
+The scoring rule (OK from lanes A and C before any result: #113, #41)
+---------------------------------------------------------------------
 The rule is written down before anyone sees a result.
 
 1. The truth comes from the two label files of X-15, by lanes A and C. Lane B, who built

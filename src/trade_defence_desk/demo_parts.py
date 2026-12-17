@@ -19,12 +19,14 @@ import csv
 import io
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from pydantic import ValidationError
 from rapidfuzz import fuzz
 
 from trade_defence_desk.contracts.lane_a import ActSection
+from trade_defence_desk.contracts.lane_b import Measure
 from trade_defence_desk.contracts.lane_c import PurchaseLine
 from trade_defence_desk.drafts import cn_codes
 from trade_defence_desk.normalise import name_key
@@ -107,7 +109,9 @@ def _stand_in_rows(text: str) -> tuple[list[PurchaseLine], list[RowProblem]]:
     return lines, problems
 
 
-def check_rows(text: str) -> tuple[list[PurchaseLine], list[RowProblem], Source]:
+def check_rows(
+    text: str, importer: str = "bergmann"
+) -> tuple[list[PurchaseLine], list[RowProblem], Source]:
     """
     The good lines and the wrong rows, with a reason each. One bad row never stops the rest.
     """
@@ -119,7 +123,7 @@ def check_rows(text: str) -> tuple[list[PurchaseLine], list[RowProblem], Source]
         lines, problems = _stand_in_rows(text)
         return lines, problems, Source("Row check", "stand-in: the PurchaseLine contract", False)
     try:
-        report = parse_importer_csv(text, "bergmann")
+        report = parse_importer_csv(text, importer)
         lines = [PurchaseLine.model_validate(line.model_dump()) for line in report.lines]
         problems = [RowProblem(p.row, p.line_id, p.reason) for p in report.problems if p.blocking]
         return lines, problems, Source("Row check", "Shiar, C-13", True)
@@ -203,10 +207,15 @@ def _stand_in_scope(origins: list[str], codes: list[dict]) -> Callable[[Purchase
 
 
 def scope_check(
-    celex: str, raw: bytes, sections: list[ActSection], origins: list[str]
+    celex: str,
+    raw: bytes,
+    sections: list[ActSection],
+    origins: list[str],
+    measure: Measure | None = None,
 ) -> tuple[Callable[[PurchaseLine], Scope], Source]:
     """
     Can the act hit this line at all? Product code and country only, before any name.
+    An act that store.py does not know needs its measure built by hand.
     """
     try:
         codes = products(sections)
@@ -220,7 +229,8 @@ def scope_check(
     except ImportError:
         return stand_in, Source("Product check", "stand-in: the rules of C-04", False)
     try:
-        measure = build_measure(build_act(celex, raw, sections), sections)
+        if measure is None:
+            measure = build_measure(build_act(celex, raw, sections), sections)
         measure = measure.model_copy(
             update={"origin_countries": origins or measure.origin_countries}
         )
@@ -239,7 +249,7 @@ def scope_check(
 
     def scope(line: PurchaseLine) -> Scope:
         try:
-            found = match_line(line, measure, items)
+            found = match_line(line, measure, items, date.today().year)
             return Scope(found.status, found.reason, found.screen_text)
         except Exception:
             return stand_in(line)

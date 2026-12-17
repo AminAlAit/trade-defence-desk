@@ -4,11 +4,15 @@ The `tdd` command: one entry point for the team's tools.
     tdd labels check data/evaluation/practice/labels
     tdd labels draft
     tdd practice pick
+    tdd backfill --months 24
+    tdd daily --days 7
+    tdd replay --speed 10
     tdd model read
     tdd model combine
     tdd model cost
     tdd eval run
     tdd demo
+    tdd cn-codes 2026
 """
 
 from __future__ import annotations
@@ -16,19 +20,24 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+from datetime import UTC, date, datetime
 from pathlib import Path
 
-from trade_defence_desk import drafts, labels, practice
+from trade_defence_desk import drafts, ingest, labels, pipeline, practice
+from trade_defence_desk.db import database_url
+
+PAGES = {"stage": "stage_app.py", "m2": "demo_app.py"}
 
 
-def _demo(port: int) -> int:
+def _demo(port: int, page_name: str = "stage") -> int:
     """
     The demo page, on this laptop only (localhost): the AI Router is reached over Tailscale.
+    The stage page by default; the old M2 page with --page m2.
     """
     from trade_defence_desk import demo
 
     demo.load_env()
-    page = Path(demo.__file__).with_name("demo_app.py")  # a page script: run it, never import it
+    page = Path(demo.__file__).with_name(PAGES[page_name])  # a page script: never import it
     command = [sys.executable, "-m", "streamlit", "run", str(page)]
     command += ["--server.address", "localhost", "--server.port", str(port)]
     command += ["--browser.gatherUsageStats", "false", "--server.headless", "false"]
@@ -50,6 +59,22 @@ def main(argv: list[str] | None = None) -> int:
     practice_group = groups.add_parser("practice", help="the practice set")
     practice_commands = practice_group.add_subparsers(dest="command", required=True)
     practice_commands.add_parser("pick", help="draw the 40 practice acts (exam keeper only)")
+
+    backfill = groups.add_parser("backfill", help="download N months of acts (download only)")
+    backfill.add_argument("--months", type=int, default=24)
+    backfill.add_argument("--store", type=Path, default=ingest.STORE_DIR)
+    backfill.add_argument("--report", type=Path, default=None)
+    backfill.add_argument(
+        "--end", type=date.fromisoformat, default=None, help="last day, YYYY-MM-DD (default today)"
+    )
+
+    daily = groups.add_parser("daily", help="find, download, triage and store new acts")
+    daily.add_argument("--days", type=int, default=7, help="how many days to look back")
+    daily.add_argument("--store", type=Path, default=ingest.STORE_DIR)
+
+    replay = groups.add_parser("replay", help="play back the stored steps of a run")
+    replay.add_argument("--run", default=None, help="run id; the last run if left out")
+    replay.add_argument("--speed", type=float, default=10.0, help="0 prints at once")
 
     model_group = groups.add_parser("model", help="the model's reading of acts")
     model_commands = model_group.add_subparsers(dest="command", required=True)
@@ -80,12 +105,39 @@ def main(argv: list[str] | None = None) -> int:
     )
     eval_planted.add_argument("--check", action="store_true", help="check the plant files only")
 
-    demo_group = groups.add_parser("demo", help="the M2 demo page, on this laptop")
+    demo_group = groups.add_parser("demo", help="the stage page, on this laptop")
     demo_group.add_argument("--port", type=int, default=8501, help="the page's port")
+    demo_group.add_argument(
+        "--page", choices=sorted(PAGES), default="stage", help="m2 opens the old page"
+    )
+
+    cn_group = groups.add_parser("cn-codes", help="download the official CN code list")
+    cn_group.add_argument("years", nargs="+", type=int, help="the years, like 2026")
 
     args = parser.parse_args(argv)
+    if args.group == "cn-codes":
+        from trade_defence_desk import cn_codes
+
+        return cn_codes.run(args.years)
+    if args.group == "backfill":
+        ingest.backfill(args.months, args.store, args.report, end=args.end)
+        return 0
+    if args.group == "daily":
+        sink = pipeline.PostgresSink(database_url())
+        sink.create_tables()
+        with pipeline.client() as http:
+            run = pipeline.daily(sink, http, datetime.now(UTC).date(), args.days, args.store)
+        events = sink.events(run.run_id)
+        print(pipeline.summary(run, events))
+        return (
+            1
+            if any(e.step in ("find", "store_act") and e.status == "failed" for e in events)
+            else 0
+        )
+    if args.group == "replay":
+        return pipeline.replay(pipeline.PostgresSink(database_url()).events(args.run), args.speed)
     if args.group == "demo":
-        return _demo(args.port)
+        return _demo(args.port, args.page)
     if args.group == "eval":
         from trade_defence_desk import evaluate, planted
 

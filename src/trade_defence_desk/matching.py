@@ -11,6 +11,15 @@ The rules come from docs/examples/05_IN_SCOPE_OR_NOT.md and 07_A_DUTY_THAT_FOLLO
 - an extended measure (liability_basis = consignment) tests the country of dispatch, and a
   line that passes goes to a person, never to Python alone.
 
+With a year, the official code list is used too (B-08, cn_codes.py):
+
+- a line's code that is in neither this year's list nor last year's goes to a person;
+- an act's code that is no longer in this year's list was renumbered (2026/99 names
+  2842 90 80, which CN 2026 split into 2842 90 20 and 2842 90 70). A line in the same
+  6-digit subheading, under a code that did not exist yet when the act's code did, goes
+  to a person instead of "no matching measure found".
+Without a year, or without a list for it, these two checks are skipped.
+
 Name matching (lane B) and the euro maths (C-03) come after this step and are not here.
 """
 
@@ -20,6 +29,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
+from trade_defence_desk import cn_codes
 from trade_defence_desk.contracts.lane_b import Measure, MeasureProduct
 from trade_defence_desk.contracts.lane_c import PurchaseLine
 
@@ -39,6 +49,8 @@ Reason = Literal[
     "codes_disagree",  # the line's TARIC code does not start with its CN code
     "no_product_code",  # the line has no code at all
     "extended_measure",  # liability_basis = consignment, and the line is sent from there
+    "code_not_in_list",  # the line's code is not in this year's or last year's CN list
+    "act_code_renumbered",  # the act's code left the CN list; the line is in its subheading
 ]
 
 # What the screen says, per reason. Wording rules from CLAUDE.md: "outside the act's scope",
@@ -61,6 +73,11 @@ SCREEN_TEXT: dict[Reason, str] = {
     "Add the code to have it checked.",
     "extended_measure": "This act extends a duty to goods sent from this country. "
     "The desk does not decide extended measures. Needs your review.",
+    "code_not_in_list": "This product code is not in the official list of product codes for "
+    "this year or last year. Please check the line.",
+    "act_code_renumbered": "The act names an older product code in the same group as yours, "
+    "and the list of product codes has changed since. The desk cannot decide. "
+    "Needs your review.",
 }
 
 _ROUTE: dict[Reason, Route] = {
@@ -74,6 +91,8 @@ _ROUTE: dict[Reason, Route] = {
     "codes_disagree": "person",
     "no_product_code": "person",
     "extended_measure": "person",
+    "code_not_in_list": "person",
+    "act_code_renumbered": "person",
 }
 
 _STATUS: dict[Reason, ProductStatus] = {
@@ -87,6 +106,8 @@ _STATUS: dict[Reason, ProductStatus] = {
     "codes_disagree": "unsure",
     "no_product_code": "unsure",
     "extended_measure": "unsure",
+    "code_not_in_list": "unsure",
+    "act_code_renumbered": "unsure",
 }
 
 
@@ -164,11 +185,39 @@ def _code_reason(
     return "ex_code_without_taric", same_cn[0]
 
 
+def _renumbered(
+    cn: str, products: list[MeasureProduct], year: int, act_year: int
+) -> MeasureProduct | None:
+    """
+    The act's code that left this year's list and that the line's code may replace: same
+    6-digit subheading, and the line's code did not exist yet when the act's code did.
+    When no list we have holds the act's code, we cannot tell, and say yes.
+    """
+    codes = cn_codes.load(year)
+    if codes is None:
+        return None
+    for p in products:
+        if p.cn_code[:6] != cn[:6] or cn_codes.known(p.cn_code, codes):
+            continue
+        then = [
+            c
+            for y in (act_year, act_year - 1)
+            if (c := cn_codes.load(y)) is not None and cn_codes.known(p.cn_code, c)
+        ]
+        if not then or not cn_codes.known(cn, then[0]):
+            return p
+    return None
+
+
 def match_line(
-    line: PurchaseLine, measure: Measure, products: Iterable[MeasureProduct]
+    line: PurchaseLine,
+    measure: Measure,
+    products: Iterable[MeasureProduct],
+    year: int | None = None,
 ) -> ProductMatch:
     """
     Decide whether one measure can hit one purchase line. See the module docstring.
+    `year` is the year the desk runs; without it, the code list is not used.
     """
     products = [p for p in products if p.measure_id == measure.measure_id]
     extended = measure.liability_basis == "consignment"
@@ -188,7 +237,14 @@ def match_line(
         reason: Reason = "extended_measure" if extended else "no_product_code"
         return _result(line, measure, reason, country)
 
+    if year is not None and cn_codes.in_use(cn, year) is False:
+        return _result(line, measure, "code_not_in_list", country)
+
     code_reason, product = _code_reason(taric, cn, products)
+    if code_reason == "cn_not_listed" and year is not None:
+        old = _renumbered(cn, products, year, cn_codes.year_of(measure.legal_act_celex))
+        if old is not None:
+            return _result(line, measure, "act_code_renumbered", country, old)
 
     if extended:
         # The code is compared, as for any measure. If it clearly does not fit, Python says
@@ -204,6 +260,7 @@ def match_all(
     lines: Iterable[PurchaseLine],
     measures: Iterable[Measure],
     products: Iterable[MeasureProduct],
+    year: int | None = None,
 ) -> list[ProductMatch]:
     """
     Every line against every measure, in a stable order: by line, then by measure.
@@ -211,7 +268,7 @@ def match_all(
     products = list(products)
     measures = sorted(measures, key=lambda m: m.measure_id)
     return [
-        match_line(line, measure, products)
+        match_line(line, measure, products, year)
         for line in sorted(lines, key=lambda line: line.line_id)
         for measure in measures
     ]

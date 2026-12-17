@@ -24,11 +24,13 @@ Main number: company tables fully correct among accepted acts
 For information: product codes .., dates .., origins .., quote gate .. %,
 planted errors caught .. of 20. Model-written numbers outside quotes: 0.
 Cost per act .. EUR, slowest 5 % of acts above .. s.
-Name matcher: .. right when deciding alone (baseline ..), .. % sent to a person, n = .. pairs.
+Name matcher: 106 of 107 (99.1 %) right when deciding alone (baseline 107 of 108), 39.2 % sent to a person, n = 291 pairs.
 Scope judge: .. of .. correct, .. missed, .. not sure, n = .. pairs from .. acts.
 ```
 
-Every ".." is empty on purpose: there are no results yet.
+Every ".." is empty on purpose: that result is not in yet. The name matcher line is from
+`reports/b11_name_matcher.md` (B-11, run once on 2026-12-11), for the random forest that
+B-10 kept; the baseline is the plain spelling score.
 
 ## The idea in five sentences
 

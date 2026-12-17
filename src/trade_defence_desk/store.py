@@ -172,7 +172,7 @@ def save(conn: psycopg.Connection, celex: str) -> dict[str, int]:
 
 def main(argv: list[str] | None = None) -> None:
     celexes = (argv if argv is not None else sys.argv[1:]) or list(SAMPLES)
-    with psycopg.connect(database_url()) as conn:
+    with psycopg.connect(database_url(), connect_timeout=3) as conn:
         for celex in celexes:
             print(celex, save(conn, celex))
 

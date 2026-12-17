@@ -296,7 +296,7 @@ def test_tdd_demo_starts_the_page_on_this_laptop_only(monkeypatch):
 
     monkeypatch.setattr(demo, "load_env", lambda *_: None)
     monkeypatch.setattr(cli.subprocess, "call", call)
-    assert cli.main(["demo", "--port", "8600"]) == 0
+    assert cli.main(["demo", "--page", "m2", "--port", "8600"]) == 0
     command = started["command"]
     assert command[1:4] == ["-m", "streamlit", "run"]
     assert Path(command[4]) == PAGE
