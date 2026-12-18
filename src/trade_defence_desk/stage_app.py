@@ -43,7 +43,7 @@ TIER = {
     "identical": "✓ same name",
     "very_likely": "✓ very likely the same",
     "uncertain": "? a person decides",
-    "no_match": "no name matches: all other imports",
+    "no_match": "not named in the act: the rate for all others",
 }
 NOT_FOUND = "no matching measure found in the acts we read"
 PART = "? a person decides: the act covers part of this code"
@@ -768,7 +768,7 @@ def _no_euros(key: str, read: stage_reads.Read | None) -> str:
     if read is None or read.status == "reading":
         return WAITING
     if read.status == "failed":
-        return "No euros yet: the AI model gave no answer."
+        return "No euros yet: this read did not come back."
     v = read.verdict
     assert v is not None
     if v.status == "registered":
@@ -1394,7 +1394,9 @@ def _cost(read: stage_reads.Read, line_id: str) -> str | tuple[str, str]:
         return "no answer yet" if read.status == "failed" else "waits for both reads"
     if verdict.status in ("registered", "to_person"):
         return "no euros yet"
-    stake = next(s for s in verdict.stakes if s.line.line_id == line_id)
+    stake = next((s for s in verdict.stakes if s.line.line_id == line_id), None)
+    if stake is None:
+        return "no euros yet"
     money = _between(stake.low, stake.high)
     return (money, "r-money") if stake.counted and money else stake.note
 
