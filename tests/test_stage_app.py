@@ -249,7 +249,7 @@ def test_a_company_while_reading(monkeypatch):
     assert "<mark>Hi-Tech</mark>" in marked and "<mark>High-Tech</mark>" in marked
     assert "<mark>Ltd.</mark>" not in marked
     assert "TARIC code in the act" in cards
-    assert "4 lines on file. L03: Korea act. L04: bath towels from Pakistan, not covered." in cards
+    assert "lines on file" not in cards and "not covered." not in cards
 
 
 def test_the_act_chips_switch_the_act(monkeypatch):
@@ -319,7 +319,7 @@ def test_bmw_goes_to_a_person(monkeypatch):
     assert "euros" not in shown.lower().replace("no euros yet", "")
     assert "The parser" not in shown and "Anything it cannot prove" not in shown
     assert shown.count("a person reads this act") + shown.count("A person reads this act") == 1
-    assert "This act's duty table has one TARIC additional code with two rates" in shown
+    assert "This act sets two duties on the same producers" in shown
     assert "Shandong" not in " ".join(m.value for m in at.markdown if "tdd-quote" in m.value)
 
 
@@ -329,6 +329,46 @@ def test_the_acts_words_fit_one_screen(monkeypatch):
     assert "Where these rates stand: Article 1(2), the Annex, part 2." in shown
     assert "the full act on EUR-Lex" in shown
     assert not any('<div class="tdd-quote">' in m.value for m in at.markdown)
+
+
+@pytest.mark.parametrize(
+    ("company", "celex"),
+    [
+        ("lidl", "32026R2656"),
+        ("basf", "32026R2647"),
+        ("jack_wolfskin", "32026R2393"),
+        ("bmw", "32026R2650"),
+    ],
+)
+def test_the_acts_words_open_the_act(monkeypatch, company, celex):
+    at = page(monkeypatch, FakeBoard(LANDED), company=company)
+    buttons = [m.value for m in at.markdown if 'class="act-btn"' in m.value]
+    assert len(buttons) == 1
+    assert f"CELEX:{celex}" in buttons[0] and 'target="_blank"' in buttons[0]
+    assert "Open act" in buttons[0]
+
+
+def test_bmw_shows_the_two_rates(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED), company="bmw")
+    shown = " ".join(flat(at).split())
+    assert "a countervailing duty and an anti-dumping duty" in shown
+    assert "pick one" not in shown
+    assert "Shandong Linglong Tyre Co., Ltd. 88DW 24,01 % countervailing duty Article 1(2)" in shown
+    assert "6,87 % anti-dumping duty Article 2" in shown
+    assert "Jiangsu Hankook Tire Co., Ltd. 88CO 23,94 % countervailing duty" in shown
+    assert "0,00 % anti-dumping duty" in shown
+    assert "not quoted here" not in shown
+
+
+def test_two_rates_are_found_only_where_the_act_has_them():
+    rates = stage.two_rates(fetched("32026R2650").act)
+    first = next(t for t in rates if t.code == "88DW")
+    assert [(r.rate, r.place, r.duty) for r in first.rates] == [
+        ("24,01", "Article 1(2)", "countervailing duty"),
+        ("6,87", "Article 2", "anti-dumping duty"),
+    ]
+    for celex in ["32026R2656", "32026R2311", "32026R2647", "32026R2393"]:
+        assert stage.two_rates(fetched(celex).act) == []
 
 
 def test_goods_drop_the_sizes(monkeypatch):
