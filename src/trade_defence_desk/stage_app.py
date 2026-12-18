@@ -1280,7 +1280,8 @@ def _own_words(f: stage.Fetched | None, read: stage_reads.Read | None) -> None:
         _html(
             '<div class="why-r">This act sets two duties on the same producers: a '
             "countervailing duty and an anti-dumping duty. Python reads one rate per code, so "
-            "it stops here and a person reads the act. The rates, as the act gives them:</div>"
+            "it stops here and a person reads the act. Quoted from the act, highlighted: "
+            "each producer on the invoices, its rate and its TARIC additional code.</div>"
             f"{clash}"
         )
         return
@@ -1325,21 +1326,35 @@ def _act_button(celex: str) -> str:
 
 def _two_rates(f: stage.Fetched) -> str:
     """
-    The codes with two rates, for the producers on this company's invoices.
+    The act's own lines for the producers on this company's invoices, their rates marked.
     """
     found = stage.two_rates(f.act)
     ours = {_fold(p) for p in stage.producers(stage.ACTS[f.celex].company)}
-    picked = [t for t in found if ours & {_fold(n) for n in t.names}]
-    rows = []
-    for t in picked:
+    texts = {s.section_id: s.text for s in f.act.sections}
+    parts: dict[str, list[str]] = {}
+    for t in found:
         mine = [n for n in t.names if _fold(n) in ours]
-        name = (mine or list(t.names) or ["All other imports"])[0]
-        for i, r in enumerate(t.rates):
-            what = f"{r.rate} %" + (f" {r.duty}" if r.duty else "")
-            rows.append([name if i == 0 else "", t.code if i == 0 else "", what, r.place])
-    if not rows:
-        return ""
-    return _table(["Producer in the act", "TARIC additional code", "Rate", "Where"], rows)
+        if not mine:
+            continue
+        for r in t.rates:
+            text = texts.get(r.section_id, "")
+            at = text.find(f"{r.rate} {t.code}")
+            begin = text.rfind(mine[0], 0, at) if at >= 0 else -1
+            if begin < 0:
+                continue
+            lines = parts.setdefault(r.section_id, [])
+            if not lines:
+                heads = list(stage.DUTY_HEAD.finditer(text, 0, at))
+                lines.append(f"<b>{_e(heads[-1].group(0))}</b>" if heads else "")
+            name = f"<mark>{_e(mine[0])}</mark>"
+            gap = text[begin + len(mine[0]) : at]
+            row = f"<mark>{_e(r.rate)}</mark> <mark>{_e(t.code)}</mark>"
+            lines.append(f"{name} {row}" if not gap.strip() else f"{name} ... {row}")
+    return "".join(
+        f'<div class="art">{_e(_upper(f.act.place(section_id)))}</div>'
+        f'<div class="tdd-quote">{"<br>".join(x for x in lines if x)}</div>'
+        for section_id, lines in parts.items()
+    )
 
 
 def _fold(name: str) -> str:
