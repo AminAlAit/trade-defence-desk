@@ -177,7 +177,7 @@ result, when = join_tailnet()
 if result not in ("connected", "no Tailscale") and time.time() - when > RETRY:
     join_tailnet.clear()  # try again on the next click
 if st.query_params.get("page") != "classic" and router_ok():
-    os.environ["TDD_PUBLIC"] = "1"  # the reads are shared, so no Start over
+    os.environ["TDD_PUBLIC"] = "1"  # the reads are shared by every visitor
     runpy.run_path(str(PAGES / "stage_app.py"), run_name="__main__")
 else:
     runpy.run_path(str(PAGES / "demo_app.py"), run_name="__main__")

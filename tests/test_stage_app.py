@@ -403,11 +403,13 @@ def test_start_over_is_on_every_screen(monkeypatch, params):
 
 
 @pytest.mark.parametrize("params", [{"view": "acts"}, {"company": "lidl"}])
-def test_the_public_page_has_no_start_over(monkeypatch, params):
+def test_the_public_page_has_start_over(monkeypatch, params):
     monkeypatch.setenv("TDD_PUBLIC", "1")
-    at = page(monkeypatch, FakeBoard(LANDED), **params)
+    board = FakeBoard(LANDED)
+    at = page(monkeypatch, board, **params)
     assert not at.exception and "Lidl" in text(at)
-    assert not [b for b in at.button if b.key == "start-over"]
+    at.button(key="start-over").click().run()
+    assert board.resets == 1
 
 
 def test_the_old_addresses_still_open(monkeypatch):
