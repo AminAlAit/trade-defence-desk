@@ -1,13 +1,14 @@
 """
 The stage page. Start it with: uv run --env-file .env tdd demo
 
-Start, Germany and one page per company. The logic is in stage.py and the five reads in
-stage_reads.py; this file only draws them.
+A start button, the watchlist and one page per company. The logic is in stage.py and the
+five reads in stage_reads.py; this file only draws them.
 """
 
 from __future__ import annotations
 
 import html
+import math
 import os
 import re
 import time
@@ -17,12 +18,20 @@ import streamlit as st
 
 from trade_defence_desk import demo, stage, stage_reads
 
+COUNTRY = "DE"  # the one market on stage
 STATUS = {
     "reading": ("●", "Reading now"),
     "accepted": ("✓", "Accepted"),
     "to_person": ("!", "To a person"),
-    "registered": ("i", "Registered: duty may be collected later"),
+    "registered": ("◷", "Registered: duty may be collected later"),
     "failed": ("✗", "Read failed: try again"),
+}
+SHORT = {"registered": "Registered", "failed": "Read failed"}
+SHORT_STEP = {
+    "waiting": "Fetching",
+    "fetched": "Fetched",
+    "python_read": "Python read",
+    "ai_reading": "AI reading",
 }
 STEP = {
     "waiting": "Fetching the act",
@@ -34,13 +43,13 @@ TIER = {
     "identical": "✓ same name",
     "very_likely": "✓ very likely the same",
     "uncertain": "? a person decides",
-    "no_match": "no name matches: all other imports",
+    "no_match": "not named in the act: the rate for all others",
 }
 NOT_FOUND = "no matching measure found in the acts we read"
 PART = "? a person decides: the act covers part of this code"
 PRODUCT = {
-    "taric_listed": "✓ yes: TARIC code in the act",
-    "cn_listed": "✓ yes: product code in the act",
+    "taric_listed": "✓ product covered: TARIC code in the act",
+    "cn_listed": "✓ product covered: CN code in the act",
     "ex_code_needs_taric": PART,
     "ex_code_without_taric": PART,
 }
@@ -50,6 +59,7 @@ NB = "\N{NO-BREAK SPACE}"  # keeps "euros" with its number
 EUR_LEX = "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:{}"
 REGISTERS = "This act registers imports. It sets no duty rate yet."
 WAITING = "Euros appear when both reads agree."
+TABS = ["Read twice", "Name check", "The act's words", "Five steps"]
 AI_STEP = {
     "waiting": "The AI model reads the act",
     "reading": "The AI model is reading the act",
@@ -57,37 +67,37 @@ AI_STEP = {
     "failed": "The AI model gave no answer",
 }
 FRESH = 3  # seconds a landing stays highlighted
+QUOTE_MAX = 500  # characters of the act's own words that fit on one screen
 
 # one palette per mode; the CSS below only names these
 LIGHT = {
     "paper": "#F6F4EE",
     "ink": "#172033",
     "muted": "#4B5563",
-    "faint": "#6B7588",
+    "faint": "#5F697B",
     "line": "#E2DED3",
     "rule": "#172033",
-    "goods": "#3A4458",
-    "tag": "#FFFFFF",
-    "card": "transparent",
-    "card-line": "#17203333",
-    "card-hover": "#FFFFFF",
-    "card-hover-line": "#172033",
-    "shadow": "#17203333",
+    "panel": "#FDFCF9",
+    "tabbar": "#EEEBE2",
     "button": "transparent",
     "button-line": "#17203333",
     "hover": "#9C4F0E",
     "primary": "#172033",
     "primary-ink": "#FFFFFF",
+    "go-edge": "#F2A541",
     "board": "#172033",
     "board-edge": "#172033",
-    "board-line": "#2A3550",
     "board-row": "#22304A",
     "board-mine": "#2A3A5C",
     "board-muted": "#9AA5B8",
+    "pale": "#E6EAF2",
     "amber": "#F2A541",
+    "rust": "#9C4F0E",
+    "cream": "#FCE2B0",
     "green": "#2E7D4F",
     "red": "#B3261E",
-    "wash": "#FCE2B0",
+    "pill-green": "#2E7D4F",  # white text on a pill needs a dark enough colour
+    "pill-red": "#B3261E",
     "quote": "#FDFCF9",
     "mark": "#FCE2B0",
     "mark-ink": "#172033",
@@ -97,275 +107,392 @@ DARK = {
     "paper": "#0D1220",
     "ink": "#E6EAF2",
     "muted": "#A7B1C2",
-    "faint": "#66728A",
+    "faint": "#8C97AD",
     "line": "#2C3650",
     "rule": "#8D9AB3",
-    "goods": "#C5CEDC",
-    "tag": "#151C2C",
-    "card": "#121928",
-    "card-line": "#2C3650",
-    "card-hover": "#18213A",
-    "card-hover-line": "#F2A541",
-    "shadow": "#00000066",
+    "panel": "#121928",
+    "tabbar": "#151C2C",
     "button": "#151C2C",
     "button-line": "#3A4766",
     "hover": "#F2A541",
     "primary": "#F2A541",
     "primary-ink": "#172033",
+    "go-edge": "#9C4F0E",
     "board": "#18233A",
     "board-edge": "#34446A",
+    "rust": "#F2B866",
     "green": "#3FA36B",
     "red": "#E0574F",
-    "wash": "#4A3A1C",
+    "pill-green": "#256B42",
+    "pill-red": "#B3261E",
     "quote": "#121A2A",
     "mark": "#5C4520",
     "mark-ink": "#FFF1D6",
 }
 CSS = """
+/* everything is sized in rem; the root size follows the window, so a projector at
+   1920x1080 shows the same layout as a laptop at 1280x720, only larger */
+html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 32px);}
 #MainMenu, footer, header[data-testid="stHeader"], [data-testid="stToolbar"],
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {display: none !important;}
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {background: var(--paper);
   color: var(--ink);}
-.block-container {padding-top: 1.2rem; max-width: 1560px;}
-.stMarkdown p, .stMarkdown div, .stMarkdown td, .stMarkdown th, .stMarkdown span,
-.stButton button p, summary p, [data-testid="stPopover"] button p {font-family: Arial, sans-serif;}
-.stMarkdown p, .stMarkdown div, .stMarkdown td, .stMarkdown th {font-size: 22px; line-height: 1.4;
-  color: var(--ink);}
+.block-container {padding: 0.6rem 1.25rem 0.6rem; max-width: 100%;}
+[data-testid="stMarkdownContainer"], .stButton button p, [data-testid="stPopover"] button p,
+.stApp label p, [data-baseweb="tab"] p {font-family: "Segoe UI", system-ui, Roboto, Arial,
+  sans-serif;}
+[data-testid="stMarkdownContainer"] {color: var(--ink); font-size: 1rem; line-height: 1.35;}
+/* Streamlit pulls each markdown block up by 1rem to hide a paragraph margin; the blocks here
+   are divs with no such margin, so the pull would make them overlap what follows */
+[data-testid="stMarkdownContainer"] {margin-bottom: 0 !important;}
+/* the page refreshes every second while reads run: no grey flash on each refresh */
+[data-stale="true"], .stale-element {opacity: 1 !important; transition: none !important;}
 
 /* Streamlit's own widgets */
 .stButton button, [data-testid="stPopover"] > div > button {background: var(--button);
   border: 1px solid var(--button-line);}
-.stButton button p, [data-testid="stPopover"] button p {font-size: 22px; font-weight: 700;
+.stButton button p, [data-testid="stPopover"] button p {font-size: 1rem; font-weight: 700;
   color: var(--ink);}
 .stButton button:hover:not(:disabled), [data-testid="stPopover"] button:hover {
   border-color: var(--hover);}
 .stButton button:hover:not(:disabled) p, [data-testid="stPopover"] button:hover p {
   color: var(--hover);}
 [data-testid="stPopover"] button svg {color: var(--ink); fill: var(--ink);}
-[data-testid="stPopoverBody"] {background: var(--paper); border: 1px solid var(--line);}
-.stButton button:disabled {opacity: 0.4; background: var(--button);
-  border: 1px solid var(--button-line);}
+[data-testid="stPopoverBody"] {background: var(--paper); border: 1px solid var(--line);
+  max-width: 22rem;}
 .stButton button[kind="primary"], .stButton button[kind="primary"]:hover {
   background: var(--primary); border-color: var(--primary) !important;}
 .stButton button[kind="primary"] p, .stButton button[kind="primary"]:hover p {
   color: var(--primary-ink);}
 [data-testid="stExpander"] details {border-color: var(--line); background: transparent;}
-[data-testid="stExpander"] summary, [data-testid="stExpander"] details[open] > summary,
-[data-testid="stExpander"] summary:hover {background: var(--card) !important;}
-[data-testid="stExpander"] summary p {font-size: 20px; color: var(--ink);}
+[data-testid="stExpander"] summary p {font-size: 0.95rem; color: var(--ink);}
 [data-testid="stExpander"] summary svg {color: var(--ink); fill: var(--ink);}
-[data-testid="stExpander"] summary:hover p, [data-testid="stExpander"] summary:hover svg {
-  color: var(--hover); fill: var(--hover);}
-.stApp label p {color: var(--ink); font-size: 18px; font-family: Arial, sans-serif;}
+.stApp label p {color: var(--ink); font-size: max(13px, 0.85rem);}
 
-/* the header on every screen */
-.st-key-tdd-header {border-bottom: 1px solid var(--line); padding-bottom: 10px;
-  margin-bottom: 8px;}
-.stMarkdown .tdd-brand {font-family: Georgia, serif; font-size: 24px; font-weight: 700;}
-.stMarkdown .tdd-brand span {font-family: Arial, sans-serif; font-weight: 400; font-size: 18px;
-  color: var(--muted); margin-left: 14px;}
-.st-key-tdd-header [data-testid="stPopover"] button p {font-size: 18px;}
+/* the top bar */
+.st-key-tdd-header {border-bottom: 1px solid var(--line); padding-bottom: 0.35rem;
+  margin-bottom: 0.3rem;}
+.tdd-brand {font-family: Georgia, "Times New Roman", serif; font-weight: 700;
+  font-size: 1.15rem; white-space: nowrap;}
+.st-key-tdd-header .stButton button p, .st-key-tdd-header [data-testid="stPopover"] button p {
+  font-size: max(13px, 0.85rem); font-weight: 600;}
 .st-key-tdd-header .stToggle {justify-content: flex-end;}
 
-/* roles: one look per kind of information, on paper and on the dark boards */
-.stMarkdown .tdd-title {font-family: Georgia, serif; font-size: 48px; font-weight: 700;
-  line-height: 1.15;}
-.stMarkdown .tdd-lead {font-size: 26px; color: var(--muted); margin: 4px 0 14px;}
-.stMarkdown .tdd-company {font-family: Georgia, serif; font-size: 40px; font-weight: 700;
-  line-height: 1.2;}
-.stMarkdown .tdd-head {font-family: Georgia, serif; font-size: 28px; margin: 26px 0 8px;}
-.stMarkdown .r-goods {font-family: Georgia, serif; font-style: italic; color: var(--goods);}
-.stMarkdown .tdd-company .r-goods {font-weight: 400;}
-.stMarkdown .tdd-company.page {margin: 30px 0 6px;}
-.stMarkdown .r-act {font-family: "Courier New", monospace; font-weight: 700; font-size: 0.9em;
-  letter-spacing: 0.02em; color: var(--ink); background: var(--tag); border: 1.5px solid
-  var(--rule); border-radius: 4px; padding: 0 0.35em; white-space: nowrap;}
-.stMarkdown a.r-link {text-decoration: none; color: inherit;}
-.stMarkdown a.r-link:hover .r-act {border-color: var(--hover); color: var(--hover);}
-.stMarkdown a.r-link .ext {font-size: 0.7em; margin-left: 0.2em; color: var(--muted);}
-.stMarkdown .r-origin {font-family: Arial, sans-serif; font-weight: 700; font-size: 0.72em;
-  letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);}
-.stMarkdown td.r-origin {font-size: 16px; padding-top: 10px;}
-.stMarkdown .r-date {font-family: "Courier New", monospace; font-size: 19px; color: var(--muted);}
-.stMarkdown .tdd-small {font-size: 18px; color: var(--muted); font-variant-numeric: tabular-nums;}
-.stMarkdown .r-money {font-family: Georgia, serif; font-weight: 700;}
-.stMarkdown td.code {font-family: "Courier New", monospace; font-weight: 700; white-space: nowrap;}
-
-/* a section of a page: a title, one line on what it shows, then the thing */
-.stMarkdown .tdd-sec {font-family: Georgia, serif; font-size: 28px; font-weight: 700;
-  border-top: 1px solid var(--line); padding-top: 18px; margin: 30px 0 2px;}
-.stMarkdown .tdd-sec.first {border-top: none; padding-top: 0; margin-top: 18px;}
-.stMarkdown .tdd-sec.page {font-size: 34px; border-top: 2px solid var(--rule); margin-top: 44px;}
-.stMarkdown .tdd-about {font-size: 19px; color: var(--muted); margin: 0 0 12px; max-width: 70em;}
-
-/* company cards: the whole card is the click, the act numbers open the act */
-[class*="st-key-card-"] {position: relative; padding-bottom: 18px !important;
-  background: var(--card); border-color: var(--card-line) !important;
-  transition: border-color .15s, box-shadow .15s, background .15s;}
-[class*="st-key-card-"]:hover {border-color: var(--card-hover-line) !important;
-  background: var(--card-hover); box-shadow: 0 3px 14px var(--shadow);}
-[class*="st-key-open-"] {position: absolute !important; inset: 0; z-index: 2; margin: 0 !important;}
-[class*="st-key-open-"] div, [class*="st-key-open-"] button {width: 100% !important;
+/* a block of HTML that is one click: an invisible button lies over it, links stay on top */
+[class*="st-key-hit-"] {position: relative;}
+[class*="st-key-go-"] {position: absolute !important; inset: 0; z-index: 2; margin: 0 !important;}
+[class*="st-key-go-"] div, [class*="st-key-go-"] button {width: 100% !important;
   height: 100% !important;}
-[class*="st-key-open-"] button {opacity: 0; cursor: pointer;}
-.stMarkdown .card-goods {margin: 2px 0 12px;}
-.stMarkdown .card-acts {display: flex; flex-wrap: wrap; gap: 6px 26px;}
-.stMarkdown .card-acts span.r-origin {margin-right: 8px;}
-[class*="st-key-card-"] .stElementContainer:has(.card-acts) {position: relative; z-index: 3;
+[class*="st-key-go-"] button {opacity: 0; cursor: pointer;}
+[class*="st-key-hit-"] .stElementContainer:has(a) {position: relative; z-index: 3;
   pointer-events: none;}
-.stMarkdown .card-acts a.r-link {pointer-events: auto;}
+[class*="st-key-hit-"] a {pointer-events: auto;}
+[class*="st-key-hit-"]:has(button:focus-visible) {outline: 0.2rem solid var(--amber);
+  outline-offset: 0.1rem; border-radius: 0.4rem;}
 
-/* the watchlist: the same dark board on every screen */
-.tdd-board, .tdd-euro {background: var(--board); border: 1px solid var(--board-edge);
-  border-radius: 10px;}
-.tdd-board {padding: 12px 22px; margin-bottom: 14px;}
-.stMarkdown .tdd-board .top {display: flex; justify-content: space-between; gap: 20px;
-  color: var(--amber); font-weight: 700; letter-spacing: 0.08em;}
-.stMarkdown .tdd-board .top span {color: var(--amber);}
-.stMarkdown .tdd-board .top .sub {color: var(--board-muted); font-weight: 400;
-  letter-spacing: 0; font-size: 18px; margin-left: 12px;}
-.tdd-board table {width: 100%; border-collapse: collapse; table-layout: fixed;}
-.tdd-board th:nth-child(1) {width: 9em;} .tdd-board th:nth-child(2) {width: 34%;}
-.tdd-board th:nth-child(3) {width: 6.5em;} .tdd-board th:nth-child(4) {width: 22%;}
-.stMarkdown .tdd-board td {overflow: hidden; text-overflow: ellipsis;}
-.stMarkdown .tdd-board th {color: var(--board-muted); font-size: 16px; text-align: left;
-  padding: 4px 8px; border: none;}
-.stMarkdown .tdd-board td {border: none; border-top: 1px solid var(--board-line); padding: 6px 8px;
-  color: #FFFFFF; font-family: "Courier New", monospace;}
-.tdd-board tr.mine td {background: var(--board-mine);}
-.stMarkdown .tdd-board .r-goods {font-family: "Courier New", monospace; font-style: normal;
-  color: #FFFFFF;}
-.stMarkdown .tdd-board .r-act {color: var(--amber); background: transparent;
-  border-color: #F2A54180;}
-.stMarkdown .tdd-board a.r-link:hover .r-act {color: #FFFFFF; border-color: #FFFFFF;}
-.stMarkdown .tdd-board .r-origin {color: var(--board-muted);}
-.stMarkdown .tdd-board .r-company {font-family: "Courier New", monospace; font-weight: 700;
-  color: #FFFFFF;}
-.stMarkdown .tdd-board .here {color: var(--amber); font-family: Arial, sans-serif;
-  font-size: 15px; margin-left: 8px;}
+/* status chips: an icon and a word, never colour alone */
+.st {display: inline-flex; align-items: center; gap: 0.4em; padding: 0.2em 0.6em;
+  border-radius: 0.35em; font-weight: 700; white-space: nowrap; line-height: 1.2;}
+.st-accepted {background: var(--pill-green); color: #FFFFFF;}
+.st-to_person {background: var(--amber); color: #172033;}
+.st-registered {background: var(--cream); color: #172033;}
+.st-failed {background: var(--pill-red); color: #FFFFFF;}
+.st-reading {border: 2px dashed currentColor; padding: calc(0.2em - 2px) calc(0.6em - 2px);
+  font-weight: 600; color: var(--amber);}
+.st-idle {border: 2px dashed var(--board-muted); color: var(--board-muted); font-weight: 600;}
+.st .el {font-variant-numeric: tabular-nums; font-weight: 400;}
+.spin {display: inline-block; width: 0.85em; height: 0.85em; border: 0.15em solid currentColor;
+  border-right-color: transparent; border-radius: 50%; animation: tdd-spin 1s linear infinite;
+  box-sizing: border-box;}
+@keyframes tdd-spin {to {transform: rotate(360deg);}}
+.flip {animation: tdd-land 1.4s ease-out;}
+@keyframes tdd-land {0% {transform: scale(1.12); box-shadow: 0 0 0 0 rgba(242,165,65,.95);}
+  100% {transform: scale(1); box-shadow: 0 0 0 0.9rem rgba(242,165,65,0);}}
+@media (prefers-reduced-motion: reduce) {.spin {animation-duration: 3s;} .flip {animation: none;}}
 
-/* status chips: the same box for every state, so they line up */
-.stMarkdown span.st {display: inline-block; padding: 0 10px; border-radius: 6px;
-  border: 2px solid transparent; font-weight: 700; font-family: Arial, sans-serif;
-  font-size: 18px; line-height: 1.5; white-space: nowrap;}
-.stMarkdown span.st-reading {color: var(--amber); background: #F2A5411F;}
-.stMarkdown span.st-accepted {background: #2E7D4F; color: #FFFFFF;}
-.stMarkdown span.st-to_person {background: var(--amber); color: #172033;}
-.stMarkdown span.st-registered {border-color: #FFFFFF; color: #FFFFFF; white-space: normal;}
-.stMarkdown span.st-failed {background: #B3261E; color: #FFFFFF;}
-.flip {animation: tdd-flip 0.9s ease-out;}
-@keyframes tdd-flip {from {background: #F2A541; color: #172033;}}
+/* act numbers: a link to EUR-Lex, visible but quiet */
+.stMarkdown a.r-link {font-family: Consolas, "Courier New", monospace; font-weight: 600;
+  color: inherit; text-decoration: underline dotted; text-underline-offset: 0.22em;
+  white-space: nowrap;}
+.stMarkdown a.r-link:hover {text-decoration-style: solid;}
+.stMarkdown a.plain {color: var(--ink); text-underline-offset: 0.2em;}
+.stMarkdown a.plain:hover {color: var(--hover);}
+.stMarkdown a .ext {font-family: "Segoe UI", Arial, sans-serif; font-size: 0.8em;
+  margin-left: 0.15em; opacity: 0.8;}
+
+/* start */
+.tdd-start {padding: 3.2rem 2.5rem 0; max-width: 66rem;}
+.tdd-q {font-family: Georgia, "Times New Roman", serif; font-size: 3.1rem; line-height: 1.12;
+  margin: 0 0 2.6rem; font-weight: 700; max-width: 58rem;}
+.tdd-ctx {margin: 0 0 1.4rem; font-size: 1.45rem; color: var(--muted);}
+.st-key-read-acts {padding-left: 2.5rem;}
+.st-key-read-acts button:hover {filter: brightness(1.25); transform: translateY(-1px);}
+.st-key-read-acts button {border-radius: 0.6rem; padding: 1.1rem 1.8rem;
+  box-shadow: 0 0.35rem 0 var(--go-edge);}
+.st-key-read-acts button p {font-family: Georgia, "Times New Roman", serif !important;
+  font-size: 2rem !important;}
+
+/* the watchlist */
+.ghead {display: flex; align-items: flex-end; justify-content: space-between;
+  margin-bottom: 0.8rem;}
+.ghead .t {font-family: Georgia, "Times New Roman", serif; font-size: 2.6rem; font-weight: 700;
+  line-height: 1.05;}
+.ghead .sub {margin-top: 0.25rem; font-size: 1.2rem; color: var(--muted);}
+.gcount {text-align: right;}
+.gcount .big {font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums;}
+.gcount .model {font-size: max(13px, 0.85rem); color: var(--muted);}
+.st-key-wl {background: var(--board); border: 1px solid var(--board-edge); border-radius: 0.7rem;
+  padding: 0.75rem 1.1rem 0.55rem;}
+.wl-h {display: flex; gap: 0.8rem; align-items: baseline; margin-bottom: 0.4rem;}
+.wl-t {color: var(--amber); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;}
+.wl-s {color: var(--board-muted); font-size: max(13px, 0.85rem);}
+.wrow {display: grid; grid-template-columns: 7.2rem 13rem 9.6rem minmax(0, 1fr) 10rem;
+  column-gap: 1rem; align-items: center; padding: 0.6rem; min-height: 5rem;
+  color: #FFFFFF; border-radius: 0.3rem; box-sizing: border-box;}
+[class*="st-key-hit-row-"] {border-bottom: 1px solid var(--board-mine);}
+[class*="st-key-hit-row-"]:last-child {border-bottom: none;}
+[class*="st-key-hit-row-"]:hover .wrow {background: var(--board-row);}
+.wrow a.r-link {color: var(--board-muted) !important; font-size: 0.95rem;}
+.wrow a.r-link:hover {color: #FFFFFF !important;}
+.wcols {min-height: 0; color: var(--board-muted); font-size: max(12px, 0.74rem);
+  text-transform: uppercase;
+  letter-spacing: 0.08em; padding: 0.15rem 0.6rem 0.35rem; border-bottom: 1px solid
+  var(--board-mine); border-radius: 0; align-items: end;}
+.wcols b {display: block; color: var(--amber); font-weight: 800;}
+.axis {position: relative; height: 0.95rem; margin-top: 0.15rem; text-transform: none;
+  letter-spacing: 0; font-size: max(12px, 0.66rem); color: var(--board-muted);
+  font-variant-numeric: tabular-nums;}
+.axis span {position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap;}
+.axis span:first-child {transform: none;}
+.axis span:last-child {transform: translateX(-100%);}
+.goods {font-size: 1.15rem; font-weight: 600; line-height: 1.2;}
+.goods small {display: block; font-size: max(12px, 0.76rem); letter-spacing: 0.12em;
+  font-weight: 700;
+  color: var(--board-muted); margin-top: 0.15rem; text-transform: uppercase;}
+.wrow .co {font-size: 1.25rem; font-weight: 800; white-space: nowrap;}
+.stc {font-size: 0.92rem;}
+.mc {display: flex; flex-direction: column; gap: 0.22rem; min-width: 0;}
+.mfig, .mnone2 {font-size: 1.3rem; font-weight: 800; line-height: 1.15; white-space: nowrap;
+  font-variant-numeric: tabular-nums;}
+.mfig {color: var(--amber);}
+.mfig.zero, .mnone2 {color: #FFFFFF;}
+.mfig .u {font-size: 0.8em; font-weight: 700; margin-left: 0.3em;}
+.mnone2 .i {display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem;
+  border-radius: 50%; font-size: max(13px, 0.8rem); background: var(--amber); color: #172033;
+  margin-right: 0.45rem; vertical-align: 0.1em;}
+.mnone2.reg .i {background: var(--cream);}
+.mnone2.failed .i {background: var(--red); color: #FFFFFF;}
+.mbar {position: relative; height: 0.8rem; background: var(--board-mine); border-radius: 0.15rem;}
+.mbar.none {background: transparent; border: 1.5px dashed #5B6A8C;}
+.mbar .s {position: absolute; top: 0; bottom: 0;}
+.mbar .s.sol {background: var(--amber);}
+.mbar .s.str {background: repeating-linear-gradient(45deg, var(--amber) 0 0.22rem,
+  transparent 0.22rem 0.45rem); box-shadow: inset 0 0 0 1.5px var(--amber); min-width: 0.4rem;}
+.mbar.skel {background: linear-gradient(90deg, var(--board-mine) 0%, #344670 50%,
+  var(--board-mine) 100%); background-size: 200% 100%; animation: tdd-sh 1.6s linear infinite;}
+@keyframes tdd-sh {to {background-position: -200% 0;}}
+.mwhy {font-size: max(13px, 0.82rem); color: var(--pale); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis;}
+.mwait {font-size: 0.95rem; color: var(--board-muted); font-weight: 600;}
+.sw {display: inline-block; width: 0.9rem; height: 0.55rem; margin-right: 0.4rem;
+  vertical-align: middle;}
+.sw.dash {border: 1.5px dashed #5B6A8C;}
+.striped {background: repeating-linear-gradient(45deg, var(--amber) 0 0.3rem, transparent 0.3rem
+  0.6rem); box-shadow: inset 0 0 0 2px var(--amber);}
+
+/* the strip of five acts on a company page */
+.st-key-strip {background: var(--board); border-radius: 0.6rem; padding: 0.35rem 0.8rem;
+  margin-bottom: 0.2rem;}
+.sl {display: flex; flex-direction: column;}
+.sl-t {color: var(--amber); font-weight: 800; font-size: max(12px, 0.75rem); letter-spacing: 0.12em;
+  text-transform: uppercase;}
+.sl-c {color: #FFFFFF; font-weight: 800; font-variant-numeric: tabular-nums;}
+.chipa {background: var(--board-row); border: 2px solid transparent; border-radius: 0.45rem;
+  padding: 0.2rem 0.6rem; color: #FFFFFF; min-height: 3rem; display: flex;
+  flex-direction: column; justify-content: center; gap: 0.15rem;}
+[class*="st-key-hit-strip-"]:hover .chipa {background: #34466E; border-color: #5A6C96;}
+.chipa.cur {border-color: var(--amber) !important;}
+.ca-top {font-size: max(13px, 0.85rem); font-weight: 700; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis;}
+.ca-top .n {font-family: Consolas, "Courier New", monospace; color: var(--amber);
+  margin-right: 0.35rem;}
+.chipa .st {font-size: max(12px, 0.78rem); align-self: flex-start;}
+
+/* a company page: the name, the act, and the act chips */
+.cname .t {font-family: Georgia, "Times New Roman", serif; font-size: 2.1rem; font-weight: 700;
+  line-height: 1.05;}
+.cname .cgoods {font-family: Georgia, "Times New Roman", serif; font-style: italic;
+  font-size: 1.3rem; color: var(--muted); margin-left: 0.6rem;}
+.cname .atitle {margin: 0.2rem 0 0.3rem; font-size: max(13px, 0.88rem); color: var(--muted);}
+.stMarkdown .atitle a {color: var(--muted); text-underline-offset: 0.2em;}
+.stMarkdown .atitle a:hover {color: var(--ink);}
+@media (max-width: 1180px) {.atitle .wide {display: none;}}
+.actb {background: var(--panel); border: 2px solid var(--line); border-radius: 0.5rem;
+  padding: 0.4rem 0.7rem; font-size: 0.95rem; display: flex; flex-direction: column;
+  gap: 0.2rem;}
+.actb .from {font-size: max(12px, 0.75rem); letter-spacing: 0.12em; font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase; margin-right: 0.4rem;}
+.actb .st {font-size: max(13px, 0.85rem); align-self: flex-start;}
+[class*="st-key-hit-act-"]:hover .actb:not(.cur) {background: var(--tabbar);}
+.actb.cur {border-color: var(--ink); box-shadow: inset 0 -0.25rem 0 var(--amber);}
+
+/* left: the verdict and the money */
+.verdict {background: var(--panel); border: 1px solid var(--line);
+  border-left: 0.55rem solid var(--green); border-radius: 0.55rem; padding: 0.6rem 1rem;
+  margin-bottom: 0.75rem;}
+.verdict.v-to_person {border-left-color: var(--amber);}
+.verdict.v-registered {border-left-color: #D9A54A;}
+.verdict.v-failed {border-left-color: var(--red);}
+.verdict.v-idle {border-left-color: var(--board-muted);}
+.vword {font-family: Georgia, "Times New Roman", serif; font-size: 1.85rem; font-weight: 700;
+  line-height: 1.15; display: flex; align-items: center; gap: 0.55rem;}
+.vword .vi {font-family: "Segoe UI", Arial, sans-serif; font-size: 1.15rem; width: 1.9rem;
+  height: 1.9rem; border-radius: 50%; display: inline-grid; place-items: center; flex: none;
+  background: var(--pill-green); color: #FFFFFF;}
+.v-to_person .vi {background: var(--amber); color: #172033;}
+.v-registered .vi {background: var(--cream); color: #172033;}
+.v-failed .vi {background: var(--red);}
+.v-idle .vi {background: var(--board-muted);}
+.v-accepted .vword {color: var(--green);}
+.v-to_person .vword {color: var(--rust);}
+.vline {margin-top: 0.3rem; font-size: 1.05rem;}
+.vmeta {margin-top: 0.2rem; font-size: max(13px, 0.8rem); color: var(--muted);}
+.money {background: var(--board); border: 1px solid var(--board-edge); color: #FFFFFF;
+  border-radius: 0.7rem; padding: 1rem 1.2rem;}
+.money.landed {animation: tdd-money 1.5s ease-out;}
+@keyframes tdd-money {from {background: #F2A541;} to {background: var(--board);}}
+.mlab {color: var(--amber); font-weight: 800; font-size: max(13px, 0.8rem); letter-spacing: 0.1em;
+  text-transform: uppercase;}
+.mhead {font-size: 1.1rem; font-weight: 700; margin: 0.35rem 0 0.1rem; color: #FFFFFF;}
+.bignum {font-size: 2.5rem; font-weight: 800; color: var(--amber); line-height: 1.1;
+  display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4rem;
+  font-variant-numeric: lining-nums tabular-nums;}
+.bignum .nw {white-space: nowrap; display: inline-flex; align-items: baseline; column-gap: 0.4rem;}
+.bignum .to {font-size: 1.5rem; font-weight: 600;}
+.bignum .eu {font-size: 1.35rem; font-weight: 700;}
+.bars {display: grid; grid-template-columns: max-content minmax(3rem, 1fr) auto; column-gap: 0.8rem;
+  row-gap: 0.6rem; align-items: center; margin-top: 0.6rem;}
+.bl b {display: block; font-size: 0.95rem; color: #FFFFFF;}
+.bl small {display: block; font-size: max(13px, 0.82rem); color: #C3CBD8; line-height: 1.25;
+  white-space: nowrap;}
+.track {height: 1.45rem; background: var(--board-mine); border-radius: 0.2rem; display: flex;
+  overflow: hidden; border-left: 3px solid #FFFFFF;}
+.track .solid {background: var(--amber);}
+.bv {font-weight: 800; font-size: 0.95rem; font-variant-numeric: tabular-nums;
+  white-space: nowrap; color: #FFFFFF;}
+.mbase {margin-top: 0.5rem; font-size: max(13px, 0.88rem); color: var(--pale);}
+.mstripe {margin-top: 0.5rem; font-size: max(13px, 0.82rem); color: var(--pale);
+  border-top: 1px solid var(--board-mine); padding-top: 0.5rem; display: flex; gap: 0.6rem;}
+.mstripe .sw {flex: none; margin-top: 0.2rem; width: 1.1rem; height: 0.7rem;}
+.mnone {display: flex; gap: 0.9rem; align-items: center; margin-top: 0.8rem;}
+.mnone .ic {flex: none; width: 3.2rem; height: 3.2rem; border-radius: 50%;
+  border: 3px solid var(--amber); color: var(--amber); display: grid; place-items: center;
+  font-size: 1.6rem; font-weight: 800;}
+.mnone .big {font-size: 1.5rem; font-weight: 800; color: var(--amber); line-height: 1.2;}
+
+/* left, while the AI model reads */
+.reading {background: var(--board); color: #FFFFFF; border-radius: 0.7rem; padding: 1.6rem 1.8rem;
+  display: flex; gap: 1.6rem; align-items: center;}
+.reading .rd-spin {width: 5rem; height: 5rem; border-width: 0.45rem; color: var(--amber);
+  flex: none;}
+.rd-word {font-size: 2.4rem; font-weight: 800; line-height: 1.05; color: #FFFFFF;}
+.rd-el {color: var(--amber); font-variant-numeric: tabular-nums; margin-left: 0.8rem;}
+.rd-what {margin-top: 0.6rem; font-size: 1.15rem; color: var(--pale);}
+.stMarkdown .rd-what a.r-link {color: var(--pale);}
+
+/* right: the evidence tabs */
+.st-key-ev {background: var(--panel); border: 1px solid var(--line); border-radius: 0.7rem;
+  padding: 0 1rem 1rem; overflow: hidden;}
+.st-key-ev [role="tablist"] {gap: 0.25rem; background: var(--tabbar);
+  border-radius: 0.45rem 0.45rem 0 0; padding: 0.35rem 0.4rem 0; margin: 0 -1rem;}
+.st-key-ev [data-testid="stTab"] {padding: 0.45rem 0.8rem 0.5rem; border-radius: 0.45rem 0.45rem
+  0 0;}
+.st-key-ev [data-testid="stTab"] p {font-size: 1rem; font-weight: 600; color: var(--muted);}
+.st-key-ev [data-testid="stTab"]:hover p {color: var(--ink);}
+.st-key-ev [data-testid="stTab"][aria-selected="true"] {background: var(--panel);}
+.st-key-ev [data-testid="stTab"][aria-selected="true"] p {color: var(--ink);}
+.st-key-ev .react-aria-SelectionIndicator {background-color: var(--amber);}
+/* a long tab scrolls inside its card, never the page */
+.st-key-ev [data-testid="stTabPanel"] {padding-top: 0.5rem; max-height: calc(100vh - 20.6rem);
+  overflow-y: auto; padding-right: 0.3rem;}
+.why-k {font-size: max(13px, 0.8rem); text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--rust);
+  font-weight: 800;}
+.why-big {font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; font-weight: 700;
+  margin: 0.3rem 0 0.2rem; line-height: 1.2;}
+.why-r {font-size: 1.15rem; margin-bottom: 0.8rem;}
+.pull {font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 1.35rem;
+  line-height: 1.3; border-left: 4px solid var(--amber); padding-left: 0.9rem;}
+.ph {font-family: Georgia, "Times New Roman", serif; font-size: 1.3rem; margin: 0.2rem 0 0.6rem;
+  font-weight: 700;}
+.note {font-size: max(13px, 0.85rem); color: var(--muted); margin: 0.4rem 0;}
+.tdd-table {width: 100%; border-collapse: collapse; margin: 0.2rem 0 0.6rem;}
+.stMarkdown .tdd-table th, .stMarkdown .tdd-table td {border: none;
+  border-bottom: 1px solid var(--line); padding: 0.45rem 0.5rem; text-align: left;
+  font-size: 0.95rem; vertical-align: top; color: var(--ink);}
+.stMarkdown .tdd-table th {white-space: nowrap; font-size: max(12px, 0.75rem);
+  text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--muted);
+  border-bottom: 2px solid var(--rule); vertical-align: bottom;}
+.stMarkdown .tdd-table td.rate {white-space: nowrap; font-weight: 800; font-size: 1.1rem;}
+.stMarkdown .tdd-table td.yes {color: var(--green); font-weight: 700; white-space: nowrap;}
+.stMarkdown .tdd-table td.no {color: var(--red); font-weight: 700;}
+.stMarkdown .tdd-table td.code {font-family: Consolas, "Courier New", monospace; font-weight: 700;}
+.stMarkdown .tdd-table td.r-money {font-weight: 800; white-space: nowrap;}
+.stMarkdown .tdd-table.dense td {padding: 0.25rem 0.5rem; font-size: max(13px, 0.88rem);}
+.stMarkdown .tdd-table.dense td.rate {font-size: 0.95rem;}
+.ncard {display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 0.25rem 1.1rem; border: 1px solid var(--line); border-radius: 0.5rem;
+  padding: 0.4rem 0.8rem; margin-bottom: 0.4rem; background: var(--paper);}
+.ncard .lid {grid-column: 1 / 3; display: flex; gap: 0.6rem; align-items: baseline;
+  font-size: max(13px, 0.8rem); color: var(--muted); min-width: 0;}
+.ncard .lid b {font-family: Consolas, "Courier New", monospace; color: var(--ink);
+  font-size: 0.9rem;}
+
+.nm {display: grid; grid-template-columns: max(3.6rem, 5em) minmax(0, 1fr);
+  align-items: baseline;
+  font-size: 0.95rem; line-height: 1.35;}
+.nm > span {font-size: max(12px, 0.7rem); text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--faint);}
+.nm mark, .nv mark {background: var(--mark); color: var(--mark-ink); padding: 0 0.12em;
+  border-radius: 0.15em;}
+.nv {font-size: max(13px, 0.88rem); line-height: 1.3;}
+.nv .tier {font-weight: 700; font-size: 0.92rem;}
+.nv .cost {font-weight: 800; font-size: 1.1rem; font-variant-numeric: tabular-nums;
+  margin-top: 0.15rem;}
+.nv .cost.none {font-weight: 600; font-size: max(13px, 0.88rem); color: var(--muted);}
+.landed {animation: tdd-wash 1.5s ease-out;}
+@keyframes tdd-wash {from {background: var(--cream);} to {background: transparent;}}
+.short {display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.6rem;}
+.chip {background: var(--paper); border: 1px solid var(--line); border-radius: 0.4rem;
+  padding: 0.35rem 0.7rem;}
+.chip b {font-size: 1.2rem; margin-right: 0.4rem;}
+.art {font-size: max(12px, 0.78rem); text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 0.6rem 0 0.3rem; font-weight: 700;}
+.tdd-quote {font-family: Georgia, "Times New Roman", serif; font-size: 1.02rem; line-height: 1.5;
+  background: var(--quote); border-left: 4px solid var(--amber); padding: 0.2rem 0 0.2rem 0.9rem;}
+.tdd-quote mark {background: var(--mark); color: var(--mark-ink); padding: 0 0.12em;
+  border-radius: 0.15em;}
+.steps-h {margin: 0.2rem 0 0.5rem; font-weight: 700; font-size: 1.05rem;}
+.stMarkdown ol.tdd-steps {list-style: none; margin: 0; padding: 0;}
+.stMarkdown ol.tdd-steps li {display: grid; grid-template-columns: 2.4rem 1fr auto;
+  align-items: center; gap: 0.3rem; padding: 0.45rem 0; margin: 0;
+  border-bottom: 1px solid var(--line); font-size: 1rem;}
+.stMarkdown ol.tdd-steps li:last-child {border-bottom: none;}
+.stMarkdown ol.tdd-steps .n {display: grid; place-items: center; width: 1.7rem; height: 1.7rem;
+  border-radius: 50%; background: var(--ink); color: var(--paper); font-weight: 800;
+  font-size: 0.9rem;}
+.stMarkdown ol.tdd-steps li.muted .n {background: var(--line); color: var(--muted);}
+.stMarkdown ol.tdd-steps .ic {display: inline-block; width: 1.4em; font-weight: 700;}
+.stMarkdown ol.tdd-steps .why {display: block; font-size: max(13px, 0.85rem); color: var(--muted);}
+.stMarkdown ol.tdd-steps .note {font-size: max(13px, 0.85rem); color: var(--muted);
+  text-align: right;
+  white-space: nowrap; font-variant-numeric: tabular-nums; margin: 0;}
+.stMarkdown ol.tdd-steps li.muted, .stMarkdown ol.tdd-steps li.muted span {color: var(--faint);}
 .dot {color: var(--amber); animation: tdd-pulse 1.6s ease-in-out infinite;}
 @keyframes tdd-pulse {50% {opacity: 0.3;}}
-.landed {animation: tdd-land 1.5s ease-out;}
-@keyframes tdd-land {from {background: var(--wash);} to {background: transparent;}}
-
-/* one act on a company page: its own card */
-[class*="st-key-act-"] {background: var(--card); border-color: var(--card-line) !important;
-  padding: 22px 28px 26px !important; margin-top: 18px;}
-.stMarkdown .tdd-act {border-bottom: 1px solid var(--line); padding-bottom: 16px;
-  margin-bottom: 6px;}
-.stMarkdown .tdd-act .r-origin {font-size: 17px;}
-.stMarkdown .tdd-act .r-date {margin-top: 6px;}
-[class*="st-key-act-"] .stButton {margin-top: 12px;}
-.stMarkdown .tdd-small.place {margin-top: 14px;}
-.stMarkdown .tdd-table td.rate {white-space: nowrap;}
-[data-testid="stPopoverBody"] {max-width: 340px;}
-.stMarkdown .act-title {font-family: Georgia, serif; font-size: 30px; font-weight: 700;
-  line-height: 1.25; margin-top: 2px;}
-.stMarkdown .act-title a {color: var(--ink); text-decoration: none;
-  border-bottom: 2px solid var(--line);}
-.stMarkdown .act-title a:hover {color: var(--hover); border-color: var(--hover);}
-.stMarkdown .act-title .ext {font-size: 0.6em; color: var(--muted); margin-left: 0.25em;}
-.stMarkdown .tdd-note {margin: 6px 0;}
-.tdd-table {width: 100%; border-collapse: collapse; margin: 6px 0 10px;}
-.stMarkdown .tdd-table th, .stMarkdown .tdd-table td {border: 1px solid var(--line);
-  padding: 6px 10px; text-align: left;}
-.stMarkdown .tdd-table th {border-bottom: 2px solid var(--rule); vertical-align: bottom;}
-.stMarkdown .tdd-table td {vertical-align: top;}
-.stMarkdown .tdd-table td.yes {color: var(--green); font-weight: 700;}
-.stMarkdown .tdd-table td.no {color: var(--red); font-weight: 700;}
-
-/* the answer first: the duty table beside the verdict; the five steps fold below */
-.tdd-answer {display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 28px;
-  align-items: start;}
-.stMarkdown ol.tdd-steps {list-style: none; margin: 0; padding: 0;}
-.stMarkdown ol.tdd-steps li {display: grid; grid-template-columns: 2.2em 1fr auto;
-  align-items: baseline; gap: 4px; padding: 7px 0; border-bottom: 1px dashed var(--line);
-  font-size: 21px;}
-.stMarkdown ol.tdd-steps li:last-child {border-bottom: none;}
-.stMarkdown ol.tdd-steps .n {font-family: Georgia, serif; font-weight: 700; color: var(--muted);}
-.stMarkdown ol.tdd-steps .ic {display: inline-block; width: 1.4em; font-weight: 700;}
-.stMarkdown ol.tdd-steps .why {display: block; font-size: 17px; color: var(--muted);}
-.stMarkdown ol.tdd-steps .note {font-size: 17px; color: var(--muted); text-align: right;
-  white-space: nowrap; font-variant-numeric: tabular-nums;}
-.stMarkdown ol.tdd-steps li.muted, .stMarkdown ol.tdd-steps li.muted span {color: var(--faint);}
-.tdd-band {border: 3px solid var(--ink); border-radius: 10px; padding: 14px 22px;
-  margin: 0; min-height: 132px; box-sizing: border-box;}
-.band-reading {border-color: var(--amber) !important;}
-.band-accepted {border-color: var(--green) !important;}
-.band-to_person {background: var(--amber); border-color: var(--amber) !important;}
-.stMarkdown .band-to_person div, .stMarkdown .band-to_person b {color: #172033;}
-.band-failed {border-color: var(--red) !important;}
-.tdd-band b {font-size: 26px;}
-
-/* what it would cost: two bars, last year and this act, at last year's volumes */
-.tdd-euro {padding: 18px 26px 20px; box-sizing: border-box;}
-.tdd-euro:has(.none) {min-height: 120px;}
-.tdd-euro.landed {animation: tdd-euro-land 1.5s ease-out;}
-@keyframes tdd-euro-land {from {background: #F2A541;} to {background: var(--board);}}
-.stMarkdown .tdd-euro div, .stMarkdown .tdd-euro span {color: #FFFFFF;}
-.stMarkdown .tdd-euro .kicker {color: var(--amber); font-weight: 700; font-size: 20px;
-  letter-spacing: 0.04em; margin-bottom: 10px;}
-.stMarkdown .tdd-euro .none {color: #C3CBD8; margin-top: 6px;}
-.tdd-euro:has(.none) {display: flex; flex-direction: column;}
-.stMarkdown .tdd-euro:has(.none) .none {margin: auto 0; font-size: 22px;}
-.stMarkdown .bars {display: grid; grid-template-columns: 290px minmax(0, 1fr);
-  gap: 14px 18px; align-items: center; margin-top: 14px;}
-.stMarkdown .bars .lbl {font-size: 20px; font-weight: 700; line-height: 1.2;}
-.stMarkdown .bars .lbl span {display: block; font-size: 16px; font-weight: 400;
-  color: #C3CBD8;}
-.stMarkdown .bars .track {display: flex; align-items: center; height: 34px;
-  border-left: 2px solid #9AA5B8;}
-.stMarkdown .bars .bar {height: 100%;}
-.stMarkdown .bars .bar.before {background: #6F8DD6; border-radius: 0 4px 4px 0;}
-.stMarkdown .bars .bar.after {background: #D2802A;}
-.stMarkdown .bars .bar.after:last-child {border-radius: 0 4px 4px 0;}
-.stMarkdown .bars .bar.range {margin-left: 2px; border-radius: 0 4px 4px 0;
-  background: repeating-linear-gradient(135deg, #D2802A 0 6px, #D2802A55 6px 12px);}
-.stMarkdown .bars .val {font-weight: 700; font-size: 28px; white-space: nowrap;
-  padding-left: 12px; font-variant-numeric: lining-nums tabular-nums;}
-/* the one number to remember: big, and it wraps as a whole before it overflows */
-.stMarkdown .tdd-euro .extra {font-size: 28px; font-weight: 700; line-height: 1.25;
-  font-variant-numeric: lining-nums tabular-nums;}
-.stMarkdown .tdd-euro .extra span {display: inline-block; font-size: 56px; line-height: 1.15;}
-.stMarkdown .tdd-euro .legend {font-size: 16px; color: #C3CBD8; margin: 10px 0 0 310px;}
-.stMarkdown .tdd-euro .legend i {display: inline-block; width: 22px; height: 12px;
-  margin: 0 6px 0 0; vertical-align: middle;}
-.stMarkdown .tdd-euro .legend i.striped {margin-left: 22px;
-  background: repeating-linear-gradient(135deg, #D2802A 0 4px, #D2802A55 4px 8px);}
-.stMarkdown .tdd-euro .legend i.solid {background: #D2802A;}
-.stMarkdown .tdd-euro .base {padding-top: 12px; margin-top: 14px; border-top: 1px solid #2A3550;}
-.stMarkdown .tdd-euro .extra span {color: var(--amber);}
-.stMarkdown .tdd-euro .base {font-size: 18px; color: #C3CBD8;}
-.stMarkdown .tdd-euro .why {font-size: 18px; color: #C3CBD8; margin-top: 10px;}
-.stMarkdown .tdd-euro .why b {color: #FFFFFF;}
-
-.tdd-quote {background: var(--quote); border: 1px solid var(--line);
-  border-left: 5px solid var(--amber); border-radius: 10px; padding: 16px 20px; line-height: 1.65;
-  margin-bottom: 12px;}
-.tdd-quote mark {background: var(--mark); color: var(--mark-ink); padding: 1px 3px;
-  border-radius: 4px;}
-@media (max-width: 1500px) {
-  .stButton button {padding-left: 10px; padding-right: 10px;}
-  .stButton button p {font-size: 18px;}
-  .stMarkdown .tdd-board td {font-size: 19px;}
-  .stMarkdown .tdd-lines td {font-size: 19px;}
-  .stMarkdown .tdd-lines th {font-size: 18px;}
-  .tdd-answer {grid-template-columns: 1fr;}
-  .stMarkdown .bars {grid-template-columns: 230px minmax(0, 1fr);}
-  .stMarkdown .tdd-euro .legend {margin-left: 250px;}
-}
 """
 
 st.set_page_config(
@@ -394,6 +521,8 @@ def _checks(key: str, celex: str, attempt: int, _fetched: stage.Fetched) -> stag
 
 
 def _html(text: str) -> None:
+    # acts use long dashes; the page never shows one
+    text = text.replace("\N{EM DASH}", "-").replace("\N{EN DASH}", "-")
     st.markdown(text, unsafe_allow_html=True)
 
 
@@ -435,12 +564,19 @@ def _act_tag(celex: str) -> str:
     number = _e(stage.ACTS[celex].number)
     return (
         f'<a class="r-link" href="{_url(celex)}" target="_blank" rel="noopener" '
-        f'title="Open {number} on EUR-Lex"><span class="r-act">{number}</span></a>'
+        f'title="Open {number} on EUR-Lex (new tab)">{number}<span class="ext">↗</span></a>'
     )
 
 
 def _origin(code: str) -> str:
-    return f'<span class="r-origin">{_e(stage.ORIGINS.get(code, code))}</span>'
+    return stage.ORIGINS.get(code, code)
+
+
+def _short(text: str) -> str:
+    """
+    The first part of a note: "none in 2025; a provisional duty..." gives "none in 2025".
+    """
+    return re.split(r"[;,]", text)[0].strip()
 
 
 def _go(**params) -> None:
@@ -466,9 +602,9 @@ def _style() -> None:
     _html(f"<style>{palette}{CSS}</style>")
 
 
-def _start_country(code: str) -> None:
-    _board().start()
-    _go(country=code)
+def _read_acts() -> None:
+    _board().start()  # does nothing if the reads were started already
+    _go(view="acts")
 
 
 def _start_here() -> None:
@@ -489,6 +625,28 @@ def _fresh(read: stage_reads.Read | None) -> bool:
     return time.time() - read.started < FRESH
 
 
+def _hit(name: str, body: str, label: str) -> bool:
+    """
+    A block of HTML that is one big click: an invisible button lies over it.
+    Links inside it still open on their own.
+    """
+    with st.container(key=f"hit-{name}", gap=None):
+        _html(body)
+        return st.button(label, key=f"go-{name}", width="stretch")
+
+
+def _model(reads: dict) -> str:
+    """
+    The AI model's name, from the first read that came back.
+    """
+    for read in reads.values():
+        if read.verdict is not None:
+            model = getattr(read.verdict.outcome.extraction, "model", None)
+            if model:
+                return model
+    return ""
+
+
 def _table(head: list, rows: list[list], cls: str = "tdd-table") -> str:
     """
     A plain HTML table. A head cell may be (label, tooltip); a cell may be (text, css class).
@@ -507,30 +665,23 @@ def _table(head: list, rows: list[list], cls: str = "tdd-table") -> str:
     return f'<table class="{cls}"><tr>{ths}</tr>{trs}</table>'
 
 
-def _section(title: str, about: str = "", cls: str = "") -> None:
-    about_html = f'<div class="tdd-about">{about}</div>' if about else ""
-    _html(f'<div class="tdd-sec {cls}">{_e(title)}</div>{about_html}')
-
-
-def _header() -> None:
+def _header(key: str | None) -> None:
     """
-    The same bar on every screen: the name, Start over and the dark mode.
+    The same bar on every screen: the name, the way back, Start over and the dark mode.
     The public page has no Start over: every visitor shares the same reads.
     """
     with st.container(key="tdd-header"):
-        left, mid, right = st.columns([6, 1.4, 1.2], vertical_alignment="center")
-        left.markdown(
-            '<div class="tdd-brand">Trade Defence Desk<span>new EU duty acts, read and checked'
-            "</span></div>",
-            unsafe_allow_html=True,
-        )
+        brand, back, over, dark = st.columns([6, 1.5, 1.4, 1.3], vertical_alignment="center")
+        brand.markdown('<div class="tdd-brand">Trade Defence Desk</div>', unsafe_allow_html=True)
+        if key:
+            back.button("← Watchlist", key="back", on_click=_go, kwargs={"view": "acts"})
         if os.environ.get("TDD_PUBLIC") != "1":  # on the public page the reads are shared
-            with mid.popover(
+            with over.popover(
                 "↺ Start over", width="stretch", key="start-over-pop", on_change="rerun"
             ):
-                _html('<div class="tdd-small">Clears every read and goes back to the start.</div>')
+                _html('<div class="note">Clears every read and goes back to the start.</div>')
                 st.button("Yes, start over", key="start-over", on_click=_start_over, type="primary")
-        right.toggle("Dark mode", value=_dark(), key="dark-toggle", on_change=_flip_dark)
+        dark.toggle("Dark mode", value=_dark(), key="dark-toggle", on_change=_flip_dark)
 
 
 def _status(read: stage_reads.Read | None) -> tuple[str, str, str]:
@@ -544,162 +695,87 @@ def _status(read: stage_reads.Read | None) -> tuple[str, str, str]:
     return read.status, icon, label
 
 
-# ------------------------------------------------------------------ the watchlist
+def _chip(read: stage_reads.Read | None, short: bool = False) -> str:
+    """
+    One act's status: an icon and a word. While it reads, a spinner and the seconds.
+    """
+    if read is None:
+        return '<span class="st st-idle">○ Not started</span>'
+    status, icon, label = _status(read)
+    flip = " flip" if _fresh(read) else ""
+    if status == "reading":
+        if short:
+            label = "Still reading" if read.slow else SHORT_STEP[read.stage]
+        return (
+            f'<span class="st st-reading"><span class="spin"></span>{_e(label)}'
+            f'<span class="el">{read.seconds:.0f} s</span></span>'
+        )
+    if short:
+        label = SHORT.get(status, label)
+    return f'<span class="st st-{status}{flip}"><span>{icon}</span>{_e(label)}</span>'
 
 
-@st.fragment(run_every=1)
-def _watchlist(mine: tuple[str, ...]) -> None:
+# ------------------------------------------------------------------ what it would cost
+
+
+def _change(celex: str, v: stage.Verdict | None):
     """
-    The same board on every screen. On a company page, that company's acts are lit.
+    The counted lines, last year's cost, and the change a year at last year's volumes.
+    None when nothing is summed.
     """
-    board = _board()
-    reads = board.state()
-    if bool(reads) != st.session_state.get("started", False):
-        st.rerun()  # started or reset in another tab: draw the screen again
-    rows = ""
-    for celex in stage.all_acts():
-        act, read = stage.ACTS[celex], reads.get(celex)
-        status, icon, label = _status(read)
-        flip = " flip" if _fresh(read) else ""
-        chip = f'<span class="st st-{status}{flip}">{icon} {_e(label)}</span>'
-        here = '<span class="here">◂ this page</span>' if celex in mine else ""
-        who = f'<span class="r-company">{_e(stage.company(act.company).name)}</span>{here}'
-        goods = f'<span class="r-goods">{_e(act.product)}</span>'
-        cells = [_act_tag(celex), goods, _origin(act.origin), who, chip]
-        mark = "mine" if celex in mine else ""
-        rows += f'<tr class="{mark}">' + "".join(f"<td>{c}</td>" for c in cells) + "</tr>"
-    head = "".join(f"<th>{h}</th>" for h in ["Act", "Goods", "From", "Company", "Status"])
-    _html(
-        f'<div class="tdd-board"><div class="top"><span>WATCHLIST<span class="sub">'
-        f"new acts from the EU's Official Journal</span></span>"
-        f"<span>{_e(board.summary())}</span></div>"
-        f"<table><tr>{head}</tr>{rows}</table></div>"
+    if v is None or v.status != "accepted" or v.low is None or v.high is None:
+        return None
+    counted = [s for s in v.stakes if s.counted]
+    if not counted:
+        return None
+    before = stage.before_cost(celex, counted)
+    known = stage.ACTS[celex].before is not None  # without last year's rate, this act alone
+    return counted, before, v.low - before, v.high - before, known
+
+
+def _big(low, high) -> str:
+    if low == high:
+        return f'<span>{_money(low)}</span><span class="eu">euros</span>'
+    return (
+        f'<span>{_money(low)}</span><span class="to">to</span><span class="nw">'
+        f'<span>{_money(high)}</span><span class="eu">euros</span></span>'
     )
 
 
-# ------------------------------------------------------------------ one act on a company page
-
-
-def _steps(read: stage_reads.Read | None) -> str:
+def _headline(low, high, known: bool) -> tuple[str, str]:
     """
-    The five steps every act goes through, in order, each with what it did.
+    The one number to remember, and what it means.
     """
-    f = read.fetched if read else None
-    landed = read is not None and read.verdict is not None
-    failed = read is not None and read.stage == "failed"
-    ai = "✗" if failed else ("✓" if landed else '<span class="dot">●</span>')
-    now = "landed" if landed else "failed" if failed else "reading"
-    if read is None:
-        ai, now = "○", "waiting"
-    if f is None:
-        python = ("○", "Python reads the duty table", "row by row, with fixed rules", "")
-    elif f.refusal:
-        python = ("!", "Python could not read the duty table", "so a person reads it", "")
-    else:
-        python = (
-            "✓",
-            "Python read the duty table",
-            "row by row, with fixed rules",
-            _count(len(f.rows), "row"),
+    if not known:
+        return "This act, a year:", _big(low, high)
+    if low == high == 0:
+        return (
+            "No change from last year:",
+            '<span>0 euros</span><span class="eu">more a year</span>',
         )
-    steps = [
-        (
-            "✓" if f else "○",
-            "Fetched the act" if f else "Fetch the act",
-            "fresh from the EU Publications Office",
-            f"{_comma(f.seconds)} s" if f else "",
-        ),
-        python,
-        (
-            ai,
-            AI_STEP[now],
-            "on its own, without Python's answer",
-            "reading now" if now == "reading" else "",
-        ),
-        (
-            "✓" if landed else "○",
-            "Compared the two reads" if landed else "Compare the two reads",
-            "every duty rate must be the same in both",
-            "",
-        ),
-        (
-            "✓" if landed else "○",
-            "Checked the AI model's answers" if landed else "Check the AI model's answers",
-            "the text it cites must stand word for word in the act",
-            "",
-        ),
-    ]
-    if f is not None and f.refusal:  # nothing to compare with: say so, do not tick it
-        steps[3] = ("○", "Compare the two reads", "skipped: Python had no table", "")
-    out = ""
-    for n, (icon, text, why, note) in enumerate(steps, 1):
-        muted = ' class="muted"' if icon == "○" else ""
-        out += (
-            f'<li{muted}><span class="n">{n}</span><span><span class="ic">{icon}</span>'
-            f'{_e(text)}<span class="why">{_e(why)}</span></span>'
-            f'<span class="note">{_e(note)}</span></li>'
-        )
-    return f'<ol class="tdd-steps">{out}</ol>'
-
-
-def _band(read: stage_reads.Read | None) -> str:
-    fresh = " landed" if read and _fresh(read) and read.stage in ("done", "failed") else ""
-    if read is None:
-        body = (
-            "<b>○ Not started</b><div>Start the reads to fetch the act and ask the AI model.</div>"
-        )
-        return f'<div class="tdd-band band-reading">{body}</div>'
-    if read.status == "reading":
-        if read.fetched is None:
-            ready = "The act is on its way."
-        elif read.fetched.refusal:
-            ready = "Python could not read the table, so a person reads this act."
-        else:
-            ready = "Python's table is ready."
-        if read.slow:
-            ready = "This read is taking longer than usual. " + ready
-        body = f"<b>● The AI model is reading the act.</b><div>{ready}</div>"
-        return f'<div class="tdd-band band-reading">{body}</div>'
-    if read.status == "failed":
-        body = f"<b>✗ This read did not come back</b><div>{_e(read.reason)}</div>"
-        if read.fetched is not None:
-            body += "<div>Nothing from this read is shown.</div>"
-        return f'<div class="tdd-band band-failed{fresh}">{body}</div>'
-    v = read.verdict
-    assert v is not None
-    model = getattr(v.outcome.extraction, "model", None)
-    by = ", ".join(["New read", *([model] if model else []), f"{read.seconds:.0f} s"])
-    by = f'<div class="tdd-small">{_e(by)}</div>'
-    if v.status == "registered":
-        body = (
-            "<b>i Registered: duty may be collected later</b><div>This act sets no duty rate "
-            "yet. Customs registers these imports, so duty may be collected on them later."
-            "</div><div>Both reads agree: no duty rows. No euros summed.</div>"
-        )
-    elif v.status == "to_person":
-        body = f"<b>! To a person</b><div>{_e(v.reason)}</div>"
-    else:
-        t = v.tally
-        agree = "agrees" if t.rows == 1 else "agree"
-        quotes = f" · {t.quotes_found} of {t.quotes} quotes found word for word" if t.quotes else ""
-        body = (
-            f"<b>✓ Accepted</b><div>{t.rows_agree} of {_count(t.rows, 'row')} {agree}{quotes}</div>"
-        )
-    return f'<div class="tdd-band band-{v.status}{fresh}">{body}{by}</div>'
+    if low >= 0:
+        return "Extra a year:", _big(low, high)
+    if high <= 0:
+        return "Less a year:", _big(-high, -low)
+    change = (
+        f'<span>{_money(-low)} less</span><span class="to">to</span>'
+        f'<span>{_money(high)} more</span><span class="eu">euros</span>'
+    )
+    return "Change a year:", change
 
 
 def _no_euros(key: str, read: stage_reads.Read | None) -> str:
     if read is None or read.status == "reading":
         return WAITING
     if read.status == "failed":
-        return "No euros summed: the AI model gave no answer yet."
+        return "No euros yet: this read did not come back."
     v = read.verdict
     assert v is not None
     if v.status == "registered":
-        return "No euros summed: this act sets no duty rate yet."
+        return "No euros yet: no duty rate to apply."
     if v.status == "to_person":
-        return "No euros summed until a person reads this act."
-    return "No euros summed. " + (
+        return "No euros yet: this act waits for a person."
+    return "No euros yet. " + (
         v.reason or f"No purchase line of {stage.company(key).name} is covered by this act."
     )
 
@@ -709,22 +785,33 @@ def _range_why(s: demo.Stake) -> str:
     One sentence on why a line has two possible amounts.
     """
     low, _, high = s.rate.partition(" to ")
-    line = f"<b>{_e(s.line.line_id)}:</b>"
+    line = _e(s.line.line_id)
     if s.note.startswith("Is ") and s.match and s.match.name:
         return (
-            f"{line} the invoice names {_e(s.line.producer_name)}, the act names "
-            f"{_e(s.match.name)}. Same company: {_e(low)}. If not: {_e(high)}. "
-            "A person checks the name."
+            f"{line}: the invoice says {_e(s.line.producer_name)}, the act "
+            f"{_e(s.match.name)}. Same producer: {_e(low)}, if not {_e(high)}. A person checks."
         )
     if s.note.startswith("Ask the supplier"):
         return (
-            f"{line} {_e(low)} needs a signed declaration on the invoice naming the producer, "
-            f"and this invoice has none yet. Without it: {_e(high)}."
+            f"{line} gets {_e(low)} only with a signed declaration naming the producer. "
+            f"The invoice has none yet, so up to {_e(high)}."
         )
     return (
-        f"{line} the producer is in the act's annex at {_e(low)}. A person checks that the "
-        f"invoice carries the signed declaration that rate needs. Without it: {_e(high)}."
+        f"{line}: the producer is in the act's annex at {_e(low)}. A person checks the signed "
+        f"declaration that rate needs. Without it: {_e(high)}."
     )
+
+
+def _range_short(s: demo.Stake) -> str:
+    """
+    The same reason in a few words, for the watchlist.
+    """
+    line = s.line.line_id
+    if s.note.startswith("Is ") and s.match and s.match.name:
+        return f"a person checks the {line} name"
+    if s.note.startswith("Ask the supplier"):
+        return f"no signed declaration on {line} yet"
+    return f"a person checks the declaration on {line}"
 
 
 def _rates(stakes: list[demo.Stake]) -> str:
@@ -759,71 +846,350 @@ def _top(key: str, reads: dict) -> float:
 def _euros(key: str, celex: str, read: stage_reads.Read | None, top: float) -> str:
     """
     Last year's duty against this act's duty, both on last year's purchases, on the company's
-    one scale. Drawn from the start, so the page does not move when a read lands.
+    one scale.
     """
     v = read.verdict if read else None
     fresh = " landed" if v and _fresh(read) else ""
-    kicker = '<div class="kicker">Would cost, at last year\'s volumes</div>'
-    if v is None or v.status != "accepted" or v.low is None or v.high is None:
-        none = f'<div class="none">{_e(_no_euros(key, read))}</div>'
-        return f'<div class="tdd-euro{fresh}">{kicker}{none}</div>'
+    kicker = '<div class="mlab">Would cost, at last year\'s volumes</div>'
+    change = _change(celex, v)
+    if change is None:
+        icon = "◷" if v is not None and v.status == "registered" else "!"
+        none = (
+            f'<div class="mnone"><span class="ic">{icon}</span>'
+            f'<span class="big">{_e(_no_euros(key, read))}</span></div>'
+        )
+        return f'<div class="money{fresh}">{kicker}{none}</div>'
+    assert v is not None and v.low is not None and v.high is not None
+    counted, before, low, high, known = change
     act = stage.ACTS[celex]
-    counted = [s for s in v.stakes if s.counted]
-    if not counted:
-        none = f'<div class="none">{_e(_no_euros(key, read))}</div>'
-        return f'<div class="tdd-euro{fresh}">{kicker}{none}</div>'
-    known = act.before is not None  # without last year's rate there is nothing to compare
-    before = stage.before_cost(celex, counted)
     goods = sum((s.line.annual_customs_value_eur for s in counted), Decimal(0))
+    head, big = _headline(low, high, known)
 
     def width(amount) -> str:
         return f"{float(amount) / top * 100:.2f}%"
 
-    low, high = v.low - before, v.high - before
-    if not known:
-        extra = f"This act: <span>{_e(_between(v.low, v.high))}</span> a year"
-    elif low == high == 0:
-        extra = "No change from last year: <span>0 euros</span> more a year"
-    elif low >= 0:
-        extra = f"Extra a year, compared with last year: <span>{_e(_between(low, high))}</span>"
-    elif high <= 0:
-        extra = f"Less a year, compared with last year: <span>{_e(_between(-high, -low))}</span>"
-    else:
-        change = f"{_money(-low)} less to {_money(high)} more{NB}euros"
-        extra = f"Change a year, compared with last year: <span>{_e(change)}</span>"
-    after = f'<div class="bar after" style="width:{width(v.low)}"></div>'
-    if v.high != v.low:
-        after += f'<div class="bar range" style="width:{width(v.high - v.low)}"></div>'
-    before_rate = _e(str(act.before or 0).replace(".", ","))
-    last = (
-        f'<div class="lbl">Last year<span>{before_rate}{NB}%: '
-        f"{_e(act.before_text)}</span></div>"
-        f'<div class="track"><div class="bar before" style="width:{width(before)}"></div>'
-        f'<span class="val">{_e(_between(before, before))}</span></div>'
-    )
-    bars = (
-        f'<div class="bars">{last if known else ""}'
-        f'<div class="lbl">With this act<span>{_e(_rates(counted))}</span></div>'
-        f'<div class="track">{after}<span class="val">{_e(_between(v.low, v.high))}</span></div>'
-        "</div>"
-    )
-    legend = ""
-    if v.high != v.low:
-        legend = (
-            '<div class="legend"><i class="solid"></i>at least '
-            f'{_e(_between(v.low, v.low))}<i class="striped"></i>up to '
-            f"{_e(_between(v.high, v.high))}</div>"
+    def bar(label: str, small: str, track: str, value: str) -> str:
+        return (
+            f'<div class="bl"><b>{label}</b><small>{_e(small)}</small></div>'
+            f'<div class="track">{track}</div><div class="bv">{_e(value)}</div>'
         )
-    base = f"On {_count(len(counted), 'purchase line')} worth {_money(goods)}{NB}euros last year."
-    if top > float(v.high) * 1.01:
-        base += " Same scale as the other chart on this page."
+
+    bars = ""
+    if known:
+        rate = str(act.before).replace(".", ",")
+        solid = f'<span class="solid" style="width:{width(before)}"></span>'
+        bars += bar(
+            "Last year", f"{rate}{NB}%, {_short(act.before_text)}", solid, _between(before, before)
+        )
+    after = f'<span class="solid" style="width:{width(v.low)}"></span>'
+    if v.high != v.low:
+        after += f'<span class="striped" style="width:{width(v.high - v.low)}"></span>'
+    bars += bar("With this act", _rates(counted), after, _between(v.low, v.high))
+    base = f"{_count(len(counted), 'purchase line')}, worth {_money(goods)}{NB}euros last year."
     whys = [_range_why(s) for s in counted if s.low != s.high]
-    why = f'<div class="why">Striped part: {" ".join(whys)}</div>' if whys else ""
-    note = f'<div class="why">{_e(act.note)}</div>' if act.note else ""
+    stripe = ""
+    if whys:
+        stripe = (
+            '<div class="mstripe"><span class="sw striped"></span>'
+            f"<span>Why a range: {' '.join(whys)}</span></div>"
+        )
     return (
-        f'<div class="tdd-euro{fresh}">{kicker}<div class="extra">{extra}</div>{bars}{legend}'
-        f'<div class="base">{_e(base)}</div>{why}{note}</div>'
+        f'<div class="money{fresh}">{kicker}<div class="mhead">{head}</div>'
+        f'<div class="bignum">{big}</div><div class="bars">{bars}</div>'
+        f'<div class="mbase">{_e(base)}</div>{stripe}</div>'
     )
+
+
+def _scale(reads: dict) -> tuple[float, float]:
+    """
+    One scale for the watchlist's bars: a round number just above the largest change,
+    and the step between the marks on its axis.
+    """
+    top = 0.0
+    for celex, read in reads.items():
+        change = _change(celex, read.verdict)
+        if change is not None:
+            top = max(top, float(change[3]))
+    if top <= 0:
+        return 0.0, 0.0
+    step = 10.0 ** (math.floor(math.log10(top)) - 1)
+    for times in (1, 2, 5, 10, 20):
+        if top / (step * times) <= 4:
+            step *= times
+            break
+    return math.ceil(top / step) * step, step
+
+
+def _axis(scale: float, step: float) -> str:
+    if not scale:
+        return '<div class="axis"></div>'  # keeps its height, so the rows do not move later
+    marks = "".join(
+        f'<span style="left:{i * step / scale * 100:.2f}%">{_money(i * step)}</span>'
+        for i in range(round(scale / step) + 1)
+    )
+    return f'<div class="axis">{marks}</div>'
+
+
+def _no_cell(icon: str, cls: str, why: str) -> str:
+    return (
+        f'<div class="mc"><span class="mnone2 {cls}"><span class="i">{icon}</span>No euros yet'
+        f'</span><div class="mbar none"></div><span class="mwhy"><span class="sw dash"></span>'
+        f"{_e(why)}</span></div>"
+    )
+
+
+def _cost_cell(celex: str, read: stage_reads.Read | None, scale: float) -> str:
+    """
+    The watchlist's money column: the change a year as a bar, the striped part uncertain.
+    """
+    v = read.verdict if read else None
+    if read is not None and read.status == "failed":
+        return _no_cell("✗", "failed", "The read did not come back")
+    if v is None:
+        return (
+            '<div class="mc"><span class="mwait">Euros once both reads agree</span>'
+            '<div class="mbar skel"></div></div>'
+        )
+    if v.status == "registered":
+        return _no_cell("◷", "reg", "Registered: no rate yet")
+    if v.status == "to_person":
+        refused = read is not None and read.fetched is not None and read.fetched.refusal
+        why = "Python could not read the table: a person reads it" if refused else ""
+        return _no_cell("!", "", why or "A person reads this act first")
+    change = _change(celex, v)
+    if change is None:
+        return _no_cell("i", "", _no_euros(stage.ACTS[celex].company, read))
+    counted, _, low, high, known = change
+    act = stage.ACTS[celex]
+    if known and low == high == 0:
+        rate = str(act.before).replace(".", ",")
+        return (
+            '<div class="mc"><span class="mfig zero">0 euros more</span>'
+            f'<div class="mbar"></div><span class="mwhy">No change: {_e(rate)}{NB}%, '
+            f"{_e(_short(act.before_text))}</span></div>"
+        )
+    if low < 0 or not scale:
+        head, _ = _headline(low, high, known)
+        fig = _between(low, high) if low >= 0 else head.rstrip(":")
+        return f'<div class="mc"><span class="mfig">{_e(fig)}</span></div>'
+    solid = f"{float(low) / scale * 100:.2f}%"
+    striped = f"{float(high - low) / scale * 100:.2f}%"
+    track = f'<span class="s sol" style="left:0;width:{solid}"></span>'
+    why = ""
+    if high != low:
+        track += f'<span class="s str" style="left:{solid};width:{striped}"></span>'
+        shorts = [_range_short(s) for s in counted if s.low != s.high]
+        why = (
+            '<span class="mwhy"><span class="sw striped"></span>'
+            f"Striped: {_e('; '.join(shorts))}</span>"
+        )
+    return (
+        f'<div class="mc"><span class="mfig">{_e(_between(low, high))}</span>'
+        f'<div class="mbar">{track}</div>{why}</div>'
+    )
+
+
+# ------------------------------------------------------------------ the watchlist
+
+
+@st.fragment(run_every=1)
+def _watchlist() -> None:
+    """
+    The five acts, one row each. Rows fill in as each read lands; a row opens its company.
+    """
+    board = _board()
+    reads = board.state()
+    if bool(reads) != st.session_state.get("started", False):
+        st.rerun()  # started or reset in another tab: draw the screen again
+    found = stage.companies(COUNTRY)
+    acts = stage.all_acts()
+    country = next(c.name for c in stage.COUNTRIES if c.code == COUNTRY)
+    model = _model(reads)
+    model_html = f'<div class="model">AI model: {_e(model)}</div>' if model else ""
+    _html(
+        f'<div class="ghead"><div><div class="t">{_e(country)}</div><div class="sub">'
+        f"{NUMBERS[len(found)]} importers. {NUMBERS[len(acts)]} recent acts.</div></div>"
+        f'<div class="gcount"><div class="big">{_e(board.summary())}</div>{model_html}</div></div>'
+    )
+    if not reads:
+        st.button("Read the five acts", key="start-reads", on_click=_start_here, type="primary")
+    scale, step = _scale(reads)
+    with st.container(key="wl", gap=None):
+        _html(
+            '<div class="wl-h"><span class="wl-t">Watchlist</span><span class="wl-s">'
+            "from the EU's Official Journal</span></div>"
+            '<div class="wrow wcols"><span>Act</span><span>Goods, from</span><span>Company</span>'
+            "<span><b>Would cost, at last year's volumes</b>extra a year"
+            f"{_axis(scale, step)}</span><span>Status</span></div>"
+        )
+        for celex in acts:
+            act, read = stage.ACTS[celex], reads.get(celex)
+            name = stage.company(act.company).name
+            row = (
+                f'<div class="wrow">{_act_tag(celex)}'
+                f'<div class="goods">{_e(act.product)}<small>{_e(_origin(act.origin))}</small>'
+                f'</div><div class="co">{_e(name)}</div>{_cost_cell(celex, read, scale)}'
+                f'<div class="stc">{_chip(read, short=True)}</div></div>'
+            )
+            if _hit(f"row-{celex}", row, f"Open {name}, act {act.number}"):
+                _go(company=act.company, act=celex)
+                st.rerun()
+
+
+# ------------------------------------------------------------------ one act on a company page
+
+
+def _steps(read: stage_reads.Read | None) -> str:
+    """
+    The five steps every act goes through, in order, each with what it did.
+    """
+    f = read.fetched if read else None
+    landed = read is not None and read.verdict is not None
+    failed = read is not None and read.stage == "failed"
+    ai = "✗" if failed else ("✓" if landed else '<span class="dot">●</span>')
+    now = "landed" if landed else "failed" if failed else "reading"
+    if read is None:
+        ai, now = "○", "waiting"
+    seconds = rows = quotes = ""  # what steps 3 to 5 found, once the read is back
+    if read is not None and read.verdict is not None:
+        t = read.verdict.tally
+        seconds = f"{read.seconds:.0f} s"
+        rows = f"{t.rows_agree} of {_count(t.rows, 'row')}" if t.rows else "no duty rows"
+        quotes = f"{t.quotes_found} of {_count(t.quotes, 'quote')}" if t.quotes else "no quotes"
+        if read.verdict.status == "to_person":
+            rows = quotes = "a person does this"
+    if f is None:
+        python = ("○", "Python reads the duty table", "row by row, with fixed rules", "")
+    elif f.refusal:
+        python = ("!", "Python could not read the duty table", "so a person reads it", "")
+    else:
+        python = (
+            "✓",
+            "Python read the duty table",
+            "row by row, with fixed rules",
+            _count(len(f.rows), "row"),
+        )
+    steps = [
+        (
+            "✓" if f else "○",
+            "Fetched the act" if f else "Fetch the act",
+            "fresh from the EU Publications Office",
+            f"{_comma(f.seconds)} s" if f else "",
+        ),
+        python,
+        (
+            ai,
+            AI_STEP[now],
+            "on its own, without Python's answer",
+            "reading now" if now == "reading" else seconds,
+        ),
+        (
+            "✓" if landed else "○",
+            "Compared the two reads" if landed else "Compare the two reads",
+            "every duty rate must be the same in both",
+            rows,
+        ),
+        (
+            "✓" if landed else "○",
+            "Checked the AI model's answers" if landed else "Check the AI model's answers",
+            "the text it cites must stand word for word in the act",
+            quotes,
+        ),
+    ]
+    if f is not None and f.refusal:  # nothing to compare with: say so, do not tick it
+        steps[3] = ("○", "Compare the two reads", "skipped: Python had no table", "")
+    out = ""
+    for n, (icon, text, why, note) in enumerate(steps, 1):
+        muted = ' class="muted"' if icon == "○" else ""
+        out += (
+            f'<li{muted}><span class="n">{n}</span><span><span class="ic">{icon}</span>'
+            f'{_e(text)}<span class="why">{_e(why)}</span></span>'
+            f'<span class="note">{_e(note)}</span></li>'
+        )
+    return f'<ol class="tdd-steps">{out}</ol>'
+
+
+def _verdict(read: stage_reads.Read) -> str:
+    """
+    The answer in one word and one line: Accepted, To a person or Registered.
+    """
+    v = read.verdict
+    assert v is not None
+    model = getattr(v.outcome.extraction, "model", None)
+    by = ", ".join(["New read", *([model] if model else []), f"{read.seconds:.0f} s"])
+    word = STATUS[v.status][1]
+    if v.status == "registered":
+        word = "Registered"
+        line = "Duty may be collected later. Both reads agree: no duty rows."
+    elif v.status == "to_person":
+        # the reason ends by saying no euros are summed: the money box says that
+        line = v.reason.replace("The parser", "Python").removesuffix(
+            " No euros are summed until then."
+        )
+    else:
+        t = v.tally
+        agree = "agrees" if t.rows == 1 else "agree"
+        line = f"{t.rows_agree} of {_count(t.rows, 'row')} {agree}."
+        if t.quotes:
+            line += f" {t.quotes_found} of {t.quotes} quotes found word for word."
+    icon = STATUS[v.status][0]
+    return (
+        f'<div class="verdict v-{v.status}"><div class="vword"><span class="vi">{icon}</span>'
+        f'{_e(word)}</div><div class="vline">{_e(line)}</div>'
+        f'<div class="vmeta">{_e(by)}</div></div>'
+    )
+
+
+def _reading(celex: str, read: stage_reads.Read) -> str:
+    """
+    While the AI model reads: the seconds so far, and what is ready already.
+    """
+    _, _, label = _status(read)
+    if read.fetched is None:
+        ready = "The act is on its way."
+    elif read.fetched.refusal:
+        ready = "Python could not read the table, so a person reads this act."
+    else:
+        ready = "Python's table is ready."
+    if read.slow:
+        ready = "This read is taking longer than usual. " + ready
+    return (
+        f'<div class="reading"><span class="spin rd-spin"></span><div>'
+        f'<div class="rd-word">{_e(label)}<span class="rd-el">{read.seconds:.0f} s</span></div>'
+        f'<div class="rd-what">The AI model reads act {_act_tag(celex)} on its own and must '
+        f"quote it. {_e(ready)}</div></div></div>"
+    )
+
+
+def _left(key: str, celex: str, read: stage_reads.Read | None, reads: dict) -> None:
+    """
+    The answer: the verdict and what it would cost, or the read still under way.
+    """
+    if read is None:
+        _html(
+            '<div class="verdict v-idle"><div class="vword"><span class="vi">○</span>Not started'
+            '</div><div class="vline">Start the reads to fetch the act and ask the AI model.'
+            "</div></div>"
+        )
+        st.button("Read the five acts", key="start-reads", on_click=_start_here, type="primary")
+        return
+    if read.status == "reading":
+        _html(_reading(celex, read))
+        return
+    if read.status == "failed":
+        body = (
+            '<div class="verdict v-failed"><div class="vword"><span class="vi">✗</span>'
+            f'This read did not come back</div><div class="vline">{_e(read.reason)}</div>'
+        )
+        if read.fetched is not None:
+            body += '<div class="vmeta">Nothing from this read is shown.</div>'
+        _html(body + "</div>")
+        label = "Read it again" if read.fetched else "Fetch it again"
+        if st.button(label, key=f"again-{celex}-{read.attempt}"):
+            _board().retry(celex)
+            st.rerun()
+        return
+    _html(_verdict(read) + _euros(key, celex, read, _top(key, reads)))
 
 
 def _quote(act: demo.Act, views: list[demo.RowView], view: demo.RowView) -> tuple[str, str]:
@@ -880,37 +1246,64 @@ def _upper(text: str) -> str:
 
 def _in_short(views: list[demo.RowView]) -> str:
     """
-    The table in one line, rate by rate: "39,8 %: Hubei Unibon. 48,1 %: Changde, all others."
+    The table in a few chips, rate by rate: "39,8 % Hubei Unibon nonwovens Co Ltd".
     """
     by_rate: dict[str, list[str]] = {}
     for v in views:
         by_rate.setdefault(v.rate, []).append(v.company)
-    return " ".join(
-        f"<b>{_e(rate)}:</b> {_e(', '.join(names).rstrip('.'))}." for rate, names in by_rate.items()
+    chips = "".join(
+        f'<span class="chip"><b>{_e(rate)}</b>{_e(", ".join(names).rstrip("."))}</span>'
+        for rate, names in by_rate.items()
     )
+    return f'<div class="short">{chips}</div>'
 
 
 def _own_words(f: stage.Fetched | None, read: stage_reads.Read | None) -> None:
-    with st.expander("The act's own words"):
-        if f is None:
-            _html('<div class="tdd-small">Shown once the act is fetched.</div>')
-            return
-        if read is not None and read.verdict and read.verdict.rows:
-            about = "In short: " + _in_short(read.verdict.rows) + "<br>Below, where each rate "
-            about += "comes from. Highlighted: the names and rates both reads agree on."
-            parts = _words(f.act, read.verdict.rows)
-        else:
-            about = (
-                "Article 1 of the act, as published. Marked: what the act does, "
-                "the product codes and any rates."
-            )
-            parts = _article_one(f.act)
-        _html(f'<div class="tdd-small">{about}</div>')
-        for section_id, lines in parts.items():
-            _html(
-                f'<div class="tdd-small place"><b>{_e(_upper(f.act.place(section_id)))}</b></div>'
-                f'<div class="tdd-quote">{"<br>".join(lines)}</div>'
-            )
+    if f is None:
+        _html('<div class="note">Shown once the act is fetched.</div>')
+        return
+    link = (
+        f'<a class="plain" href="{_url(f.celex)}" target="_blank" rel="noopener">'
+        f'the full act on EUR-Lex<span class="ext">↗</span></a>'
+    )
+    if f.refusal:  # its table did not read cleanly, so it is not quoted here
+        _html(
+            f'<div class="why-r">This act\'s duty table has {_e(_refusal(f))}, so Python '
+            f"could not read it and it is not quoted here. Read {link}.</div>"
+        )
+        return
+    if read is not None and read.verdict and read.verdict.rows:
+        top = _in_short(read.verdict.rows)
+        about = "Highlighted: the names and rates both reads agree on."
+        parts = _words(f.act, read.verdict.rows)
+    else:
+        top = ""
+        about = (
+            "Article 1 of the act, as published. Marked: what the act does, "
+            "the product codes and any rates."
+        )
+        parts = _article_one(f.act)
+    quotes = "".join(
+        f'<div class="art">{_e(_upper(f.act.place(section_id)))}</div>'
+        f'<div class="tdd-quote">{"<br>".join(lines)}</div>'
+        for section_id, lines in parts.items()
+    )
+    text = " ".join(" ".join(lines) for lines in parts.values())
+    if len(re.sub(r"<[^>]+>", "", text)) > QUOTE_MAX:  # too long for one screen
+        places = ", ".join(f.act.place(s) for s in parts)
+        quotes = f'<div class="note">Where these rates stand: {_e(places)}. Read {link}.</div>'
+        about = ""
+    note = stage.ACTS[f.celex].note
+    after = f'<div class="note">{_e(note)}</div>' if note else ""
+    about_html = f'<div class="note">{about}</div>' if about else ""
+    _html(f"{top}{about_html}{quotes}{after}")
+
+
+def _refusal(f: stage.Fetched) -> str:
+    """
+    Python's reason without its tail: the verdict already says a person reads the act.
+    """
+    return (f.refusal or "").removesuffix(", a person reads this act").rstrip(".")
 
 
 def _duty_table(f: stage.Fetched | None, read: stage_reads.Read | None) -> str:
@@ -918,12 +1311,24 @@ def _duty_table(f: stage.Fetched | None, read: stage_reads.Read | None) -> str:
     Python's rows beside the AI model's, and whether each stands word for word in the act.
     """
     if f is None:
-        return '<div class="tdd-note tdd-small">The table appears once the act is fetched.</div>'
+        return '<div class="note">The table appears once the act is fetched.</div>'
     if f.refusal:
-        return f'<div class="tdd-note">Python could not read the table: {_e(f.refusal)}</div>'
+        return (
+            '<div class="why-k">Why a person</div>'
+            '<div class="why-big">Python could not read the duty table.</div>'
+            f'<div class="why-r">{_e(_upper(_refusal(f)))}.</div>'
+        )
     if not f.rows:
         note = REGISTERS if f.registration else "This act sets no duty rate."
-        return f'<div class="tdd-note">{note}</div>'
+        both = ""
+        v = read.verdict if read else None
+        if v is not None:  # both reads found no duty rows: say so, side by side
+            ai = "0, agrees" if v.status in ("accepted", "registered") else "differs"
+            both = _table(
+                ["Read", "Rows with a duty rate"],
+                [["Python read", ("0", "rate")], ["AI model read", (ai, "rate")]],
+            )
+        return f'{both}<div class="vline">{note}</div>'
     if read is None:
         return ""
     cls = " landed" if read.verdict and _fresh(read) else ""
@@ -935,52 +1340,32 @@ def _duty_table(f: stage.Fetched | None, read: stage_reads.Read | None) -> str:
         )
     head = [
         "Producer in the act",
-        ("Python read", PYTHON_HELP),
-        "AI model read",
-        "In the act, word for word?",
+        ("Python", "Python's read: " + PYTHON_HELP),
+        ("AI model", "the AI model's own read"),
+        ("In the act", "the names and the rate stand word for word in the act's own text"),
     ]
-    return _table(head, rows)
+    return _table(head, rows, "tdd-table dense" if len(rows) > 3 else "tdd-table")
 
 
-@st.fragment(run_every=1)
-def _act(celex: str, key: str) -> None:
+def _evidence(key: str, celex: str, read: stage_reads.Read | None, reads: dict) -> None:
     """
-    One act in its own card: it redraws itself every second, so a landing never moves the
-    rest of the page.
+    The proof behind the answer, one tab each.
     """
-    board = _board()
-    read = board.get(celex)
-    act = stage.ACTS[celex]
     f = read.fetched if read else None
-    heading = f.heading if f else f"Regulation (EU) {act.number}"
-    date = f'<div class="r-date">of {_e(f.date)}</div>' if f and f.date else ""
-    link = (
-        f'<a href="{_url(celex)}" target="_blank" rel="noopener" title="Open it on EUR-Lex">'
-        f'{_e(heading)}</a><span class="ext">↗</span>'
-    )
-    with st.container(border=True, key=f"act-{celex}"):
-        _html(
-            f'<div class="tdd-act">{_origin(act.origin)}'
-            f'<div class="act-title">{link}</div>{date}</div>'
-        )
-        # the answer first: the table beside the verdict, then the euros, then how
-        twice = f is None or bool(f.rows)
-        _section("The duty table, read twice" if twice else "The duty table", cls="first")
-        _html(f'<div class="tdd-answer"><div>{_duty_table(f, read)}</div>{_band(read)}</div>')
-        if read is not None and read.status == "failed":
-            label = "Read it again" if read.fetched else "Fetch it again"
-            if st.button(label, key=f"again-{celex}-{read.attempt}"):
-                board.retry(celex)
-                st.rerun()
-        _section("What it would cost")
-        _html(_euros(key, celex, read, _top(key, board.state())))
-        with st.expander("How the desk read this act"):
-            _html(
-                '<div class="tdd-small">Every act goes through the same five steps. Euros come '
-                "only after both reads agree.</div>"
-            )
-            _html(_steps(read))
-        _own_words(f, read)
+    with st.container(key="ev"):
+        twice, names, words, steps = st.tabs(TABS, key=f"tabs-{celex}")
+        with twice:
+            title = "The duty table, read twice" if f is None or f.rows else "The duty table"
+            if f is not None and f.refusal:  # the why block says it all
+                title = ""
+            head = f'<div class="ph">{title}</div>' if title else ""
+            _html(f"{head}{_duty_table(f, read)}")
+        with names:
+            _lines(key, celex, reads)
+        with words:
+            _own_words(f, read)
+        with steps:
+            _html('<div class="steps-h">Same five steps for every act.</div>' + _steps(read))
 
 
 # ------------------------------------------------------------------ the purchase lines
@@ -995,7 +1380,7 @@ def _name(c: stage.LineCheck, f: stage.Fetched) -> str:
     if c.match:
         return TIER[c.match.tier]
     if f.refusal:
-        return "a person reads the act"
+        return "waits for a person"
     if not f.rows:
         return "no duty rate yet"
     if any(r.category == "country_wide" for r in f.rows):
@@ -1007,196 +1392,244 @@ def _cost(read: stage_reads.Read, line_id: str) -> str | tuple[str, str]:
     verdict = read.verdict
     if verdict is None:
         return "no answer yet" if read.status == "failed" else "waits for both reads"
-    if verdict.status == "registered":
-        return "no duty rate yet"
-    if verdict.status == "to_person":
-        return "nothing summed: a person reads the act"
-    stake = next(s for s in verdict.stakes if s.line.line_id == line_id)
+    if verdict.status in ("registered", "to_person"):
+        return "no euros yet"
+    stake = next((s for s in verdict.stakes if s.line.line_id == line_id), None)
+    if stake is None:
+        return "no euros yet"
     money = _between(stake.low, stake.high)
     return (money, "r-money") if stake.counted and money else stake.note
 
 
-@st.fragment(run_every=1)
-def _lines(key: str) -> None:
-    company = stage.company(key)
-    reads = _board().state()
-    checks = []
-    for celex in company.acts:
-        read = reads.get(celex)
-        if read is not None and read.fetched is not None:
-            checks.append(_checks(key, celex, read.attempt, read.fetched))
-    _section(f"{company.name}'s purchase lines", cls="page")
-    if checks:
-        _line_table(company, checks, reads)
+SUFFIXES = {"co", "ltd", "inc", "limited", "company", "corp", "gmbh"}
+
+
+def _word(word: str) -> str:
+    return word.lower().strip(".,;()")
+
+
+def _marked(name: str, other: str) -> str:
+    """
+    A name with the words the other name lacks marked: "Hi-Tech" against "High-Tech".
+    """
+    theirs = {_word(w) for w in other.split()}
+    out = []
+    for w in name.split():
+        differs = _word(w) not in theirs and _word(w) not in SUFFIXES
+        out.append(f"<mark>{_e(w)}</mark>" if differs else _e(w))
+    return " ".join(out)
+
+
+def _goods(text: str) -> str:
+    """
+    A line's goods without the sizes: "Car tyres, for BMW complete summer wheel sets".
+    """
+    words = [p for p in text.split(", ") if not re.search(r"\d", p)]
+    if not words:
+        return text
+    return ", ".join(dict.fromkeys([words[0], words[-1]]))
+
+
+def _line_card(c: stage.LineCheck, read: stage_reads.Read) -> str:
+    """
+    One purchase line: the invoice's name against the act's, then the checks and the cost.
+    """
+    line = c.line
+    assert read.fetched is not None
+    act = c.match.name if c.match and c.match.name else ""
+    ours, theirs = _marked(line.producer_name, act), _marked(act, line.producer_name)
+    if act and "<mark>" in ours + theirs:  # spelled differently: show both, marked
+        names = (
+            f'<div class="nm"><span>Invoice</span><div>{ours}</div></div>'
+            f'<div class="nm"><span>Act</span><div>{theirs}</div></div>'
+        )
     else:
-        _html('<div class="tdd-about">Shown once the first act is fetched.</div>')
+        names = f'<div class="nm"><span>Invoice</span><div>{_e(line.producer_name)}</div></div>'
+    cost = _cost(read, line.line_id)
+    if isinstance(cost, tuple):  # euros: big
+        cost_html = f'<div class="cost">{_e(cost[0])}</div>'
+    else:
+        cost_html = f'<div class="cost none">{_e(cost)}</div>'
+
+    goods = _e(f"{_goods(line.description)}, {_origin(line.origin)}")
+    return (
+        f'<div class="ncard"><div class="lid"><b>{_e(line.line_id)}</b>'
+        f'<span title="{goods}">{goods}</span></div><div>{names}</div>'
+        f'<div class="nv"><div class="tier">{_e(_name(c, read.fetched))}</div>'
+        f"<div>{_e(_product(c.scope))}</div>{cost_html}</div></div>"
+    )
 
 
-def _line_table(company: stage.Company, checks: list[stage.Checks], reads: dict) -> None:
-    problems = checks[0].problems
-    rows = []
-    for found in checks:
-        read = reads[found.celex]
-        for c in found.covered:
-            rows.append(
-                [
-                    (c.line.line_id, "code"),
-                    Raw(_act_tag(found.celex)),
-                    (c.line.description, "r-goods"),
-                    (stage.ORIGINS.get(c.line.origin, c.line.origin), "r-origin"),
-                    c.line.producer_name,
-                    _name(c, read.fetched),
-                    _product(c.scope),
-                    _cost(read, c.line.line_id),
-                ]
-            )
-    done = len(checks) == len(company.acts)
-    others = stage.not_covered(checks) if done else []
-    on_file = len(checks[0].lines)
-    listed = len({r[0][0] for r in rows})  # a line two acts may cover is listed twice
-    about = f"{_count(on_file, 'line')} on file. {listed} may be covered by these acts"
-    about += f" and are listed here; {len(others)} not (below)." if done else "."
-    if problems:
-        about += f" {_count(len(problems), 'row')} of the file could not be read (below)."
-    _html(f'<div class="tdd-about">{_e(about)}</div>')
-    head = [
-        "Line",
-        "Act",
-        "Goods",
-        "Made in",
-        "Producer on the invoice",
-        "Name check",
-        "Product covered?",
-        "Would cost",
+def _lines(key: str, celex: str, reads: dict) -> None:
+    """
+    The purchase lines this act may cover: the name check and the product check.
+    """
+    company = stage.company(key)
+    checks = [
+        _checks(key, c, reads[c].attempt, reads[c].fetched)
+        for c in company.acts
+        if c in reads and reads[c].fetched is not None
     ]
-    lines = _table(head, rows, "tdd-table tdd-lines")
-    _html(lines if rows else "<div>No line is covered by these acts.</div>")
-    if done:
-        with st.expander(f"Lines these acts do not cover ({len(others)})"):
-            _html(
-                _table(
-                    ["Line", "Goods", "Made in"],
-                    [
-                        [
-                            (o.line_id, "code"),
-                            (o.description, "r-goods"),
-                            (stage.ORIGINS.get(o.origin, o.origin), "r-origin"),
-                        ]
-                        for o in others
-                    ],
-                    "tdd-table tdd-lines",
-                )
+    found = next((c for c in checks if c.celex == celex), None)
+    if found is None:
+        _html('<div class="note">Shown once the act is fetched.</div>')
+        return
+    read = reads[celex]
+    cards = "".join(_line_card(c, read) for c in found.covered)
+    about = f"{_count(len(found.lines), 'line')} on file."
+    for other in checks:
+        if other.celex != celex and other.covered:
+            ids = ", ".join(c.line.line_id for c in other.covered)
+            about += f" {ids}: {_origin(stage.ACTS[other.celex].origin)} act."
+    if len(checks) == len(company.acts):
+        for o in stage.not_covered(checks):
+            goods = _short(o.description).lower()
+            about += f" {o.line_id}: {goods} from {_origin(o.origin)}, not covered."
+    _html(cards or '<div class="note">No line is covered by this act.</div>')
+    _html(f'<div class="note">{_e(about)}</div>')
+    if found.problems:
+        with st.expander(f"Rows of the file that could not be read ({len(found.problems)})"):
+            _html(_table(["Row", "Why"], [[p.row, p.reason] for p in found.problems]))
+
+
+# ------------------------------------------------------------------ the company page
+
+
+def _strip(celex: str, reads: dict, summary: str) -> None:
+    """
+    The five acts in a row with their status: one click opens any of them.
+    """
+    with st.container(key="strip"):
+        cols = st.columns([1, 1.4, 1.4, 1.4, 1.4, 1.4], vertical_alignment="center")
+        cols[0].markdown(
+            f'<div class="sl"><span class="sl-t">Watchlist</span>'
+            f'<span class="sl-c">{_e(summary)}</span></div>',
+            unsafe_allow_html=True,
+        )
+        for col, other in zip(cols[1:], stage.all_acts(), strict=True):
+            act = stage.ACTS[other]
+            name = stage.company(act.company).name
+            cur = " cur" if other == celex else ""
+            # the country only tells two acts of one company apart
+            several = len(stage.company(act.company).acts) > 1
+            where = f", {_e(_origin(act.origin))}" if several else ""
+            body = (
+                f'<div class="chipa{cur}"><div class="ca-top"><span class="n">'
+                f"{_e(act.number[5:])}</span>{_e(name)}{where}</div>"
+                f"{_chip(reads.get(other), short=True)}</div>"
             )
-    if problems:
-        with st.expander(f"Rows of the file that could not be read ({len(problems)})"):
-            _html(_table(["Row", "Why"], [[p.row, p.reason] for p in problems]))
+            with col:
+                if _hit(f"strip-{other}", body, f"Open {name}, act {act.number}"):
+                    _go(company=act.company, act=other)
+                    st.rerun()
+
+
+def _long(heading: str) -> str:
+    """
+    The act's heading; on a narrow screen "Commission Implementing" is left out.
+    """
+    lead = "Commission Implementing "
+    if not heading.startswith(lead):
+        return _e(heading)
+    return f'<span class="wide">{lead}</span>{_e(heading.removeprefix(lead))}'
+
+
+def _head(company: stage.Company, celex: str, read: stage_reads.Read | None, reads: dict) -> None:
+    """
+    The company, the act on show linked to EUR-Lex, and a chip per act when it has two.
+    """
+    act = stage.ACTS[celex]
+    f = read.fetched if read else None
+    heading = f.heading if f else f"Regulation (EU) {act.number}"
+    date = f" of {f.date}" if f and f.date else ""
+    link = (
+        f'<a href="{_url(celex)}" target="_blank" rel="noopener" title="Open it on EUR-Lex '
+        f'(new tab)">{_long(heading)}{_e(date)}<span class="ext">↗</span></a>'
+    )
+    name = (
+        f'<div class="cname"><span class="t">{_e(company.name)}</span>'
+        f'<span class="cgoods">{_e(company.imports)}</span><div class="atitle">{link}, '
+        f"{_e(act.product.lower())}, {_e(_origin(act.origin))}</div></div>"
+    )
+    if len(company.acts) < 2:
+        _html(name)
+        return
+    cols = st.columns([4, *[1.3] * len(company.acts)], vertical_alignment="bottom")
+    cols[0].markdown(name, unsafe_allow_html=True)
+    for col, other in zip(cols[1:], company.acts, strict=True):
+        cur = " cur" if other == celex else ""
+        origin = _origin(stage.ACTS[other].origin)
+        body = (
+            f'<div class="actb{cur}"><div><span class="from">{_e(origin)}</span>'
+            f'<span class="actn">{_e(stage.ACTS[other].number)}</span></div>'
+            f"{_chip(reads.get(other), short=True)}</div>"
+        )
+        with col:
+            if _hit(f"act-{other}", body, f"{origin} act {stage.ACTS[other].number}"):
+                _go(company=company.key, act=other)
+                st.rerun()
+
+
+@st.fragment(run_every=1)
+def _company(key: str, celex: str) -> None:
+    """
+    One company and one of its acts. It redraws every second, so a read that lands shows
+    at once.
+    """
+    board = _board()
+    reads = board.state()
+    if bool(reads) != st.session_state.get("started", False):
+        st.rerun()  # started or reset in another tab: draw the screen again
+    company = stage.company(key)
+    read = reads.get(celex)
+    _strip(celex, reads, board.summary())
+    _head(company, celex, read, reads)
+    left, right = st.columns([0.44, 0.56], gap="medium")
+    with left:
+        _left(key, celex, read, reads)
+    with right:
+        _evidence(key, celex, read, reads)
 
 
 # ------------------------------------------------------------------ the screens
 
 
 def start_screen() -> None:
+    importers = NUMBERS[len(stage.companies(COUNTRY))]
+    acts = NUMBERS[len(stage.all_acts())]
     _html(
-        '<div class="tdd-title">Trade Defence Desk</div>'
-        '<div class="tdd-lead">Does a new EU duty act hit an importer, and what would it '
-        'cost?</div><div class="tdd-head">Choose a country</div>'
+        '<div class="tdd-start"><div class="tdd-q">Does a new EU duty act hit an importer, '
+        f'and what would it cost?</div><div class="tdd-ctx">{importers} German importers. '
+        f"{acts} recent acts.</div></div>"
     )
-    for col, country in zip(st.columns(len(stage.COUNTRIES)), stage.COUNTRIES, strict=True):
-        col.button(
-            country.name,
-            key=f"country-{country.code}",
-            disabled=not country.active,
-            on_click=_start_country,
-            args=(country.code,),
-            width="stretch",
-        )
+    started = bool(_board().state())
+    label = f"{'Back to' if started else 'Read'} the {acts.lower()} acts"
+    st.button(label, key="read-acts", on_click=_read_acts, type="primary")
 
 
-@st.fragment(run_every=1)
-def _read_count() -> None:
-    """
-    How many acts are read so far, the same count as on the board.
-    """
-    _html(f'<div class="tdd-lead" style="text-align:right">{_e(_board().summary())}</div>')
+def watchlist_screen() -> None:
+    st.session_state["started"] = bool(_board().state())
+    _watchlist()
 
 
-def country_screen(code: str) -> None:
-    board = _board()
-    reads = board.state()
-    st.session_state["started"] = bool(reads)
-    found = stage.companies(code)
-    acts = [celex for c in found for celex in c.acts]
-    name = next(c.name for c in stage.COUNTRIES if c.code == code)
-    left, right = st.columns([3, 1])
-    left.markdown(f'<div class="tdd-title">{_e(name)}</div>', unsafe_allow_html=True)
-    if reads:
-        with right:
-            _read_count()
-    else:
-        right.button("Start the reads", key="start-reads", on_click=_start_country, args=(code,))
-    _html(
-        f'<div class="tdd-lead">{NUMBERS[len(found)]} importers. '
-        f"{NUMBERS[len(acts)]} recent acts.</div>"
-    )
-    _watchlist(())
-    for pair in [found[i : i + 2] for i in range(0, len(found), 2)]:
-        for col, company in zip(st.columns(2), pair, strict=False):
-            with col.container(border=True, key=f"card-{company.key}"):
-                # the acts sit in one row, so every card has the same height
-                acts_html = "".join(
-                    f"<span>{_origin(stage.ACTS[c].origin)}{_act_tag(c)}</span>"
-                    for c in company.acts
-                )
-                _html(
-                    f'<div class="tdd-company">{_e(company.name)}</div>'
-                    f'<div class="r-goods card-goods">{_e(company.imports)}</div>'
-                    f'<div class="card-acts">{acts_html}</div>'
-                )
-                # an invisible button over the whole card: the card itself is the click
-                st.button(
-                    f"Open {company.name}",
-                    key=f"open-{company.key}",
-                    on_click=_go,
-                    kwargs={"country": code, "company": company.key},
-                    width="stretch",
-                )
-
-
-def company_screen(code: str, key: str) -> None:
-    company = stage.company(key)
-    reads = _board().state()
-    st.session_state["started"] = bool(reads)
-    others = stage.companies(code)
-    cols = st.columns([1.2, *[max(1.0, len(o.name) / 8) for o in others], 2.4])
-    cols[0].button("← Germany", key="back", on_click=_go, kwargs={"country": code}, width="stretch")
-    for col, other in zip(cols[1:], others, strict=False):
-        col.button(
-            other.name,
-            key=f"bar-{other.key}",
-            on_click=_go,
-            type="primary" if other.key == key else "secondary",
-            kwargs={"country": code, "company": other.key},
-            width="stretch",
-        )
-    _watchlist(company.acts)
-    goods = f'<span class="r-goods">· {_e(company.imports.lower())}</span>'
-    _html(f'<div class="tdd-company page">{_e(company.name)} {goods}</div>')
-    if not reads:
-        st.button("Start the reads", key="start-reads", on_click=_start_here)
-    for celex in company.acts:
-        _act(celex, key)
-    _lines(key)
+def company_screen(key: str, celex: str) -> None:
+    st.session_state["started"] = bool(_board().state())
+    _company(key, celex)
 
 
 _style()
-_header()
 params = st.query_params
-active = {c.code for c in stage.COUNTRIES if c.active}
-if params.get("country") in active and params.get("company") in {
-    c.key for c in stage.companies(params["country"])
-}:
-    company_screen(params["country"], params["company"])
-elif params.get("country") in active:
-    country_screen(params["country"])
+keys = {c.key: c for c in stage.companies(COUNTRY)}
+if params.get("company") in keys:
+    chosen = keys[params["company"]]
+    shown = params.get("act", "")
+    if shown not in chosen.acts:  # no act asked for: the company's first
+        shown = chosen.acts[0]
+    _header(chosen.key)
+    company_screen(chosen.key, shown)
+elif params.get("view") == "acts" or params.get("country") == COUNTRY:
+    _header(None)
+    watchlist_screen()
 else:
+    _header(None)
     start_screen()
