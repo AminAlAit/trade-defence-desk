@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import html
 import math
-import os
 import re
 import time
 from decimal import Decimal
@@ -668,19 +667,16 @@ def _table(head: list, rows: list[list], cls: str = "tdd-table") -> str:
 def _header(key: str | None) -> None:
     """
     The same bar on every screen: the name, the way back, Start over and the dark mode.
-    The public page has no Start over: every visitor shares the same reads.
+    On the public page Start over clears the shared reads for every visitor.
     """
     with st.container(key="tdd-header"):
         brand, back, over, dark = st.columns([6, 1.5, 1.4, 1.3], vertical_alignment="center")
         brand.markdown('<div class="tdd-brand">Trade Defence Desk</div>', unsafe_allow_html=True)
         if key:
             back.button("← Watchlist", key="back", on_click=_go, kwargs={"view": "acts"})
-        if os.environ.get("TDD_PUBLIC") != "1":  # on the public page the reads are shared
-            with over.popover(
-                "↺ Start over", width="stretch", key="start-over-pop", on_change="rerun"
-            ):
-                _html('<div class="note">Clears every read and goes back to the start.</div>')
-                st.button("Yes, start over", key="start-over", on_click=_start_over, type="primary")
+        with over.popover("↺ Start over", width="stretch", key="start-over-pop", on_change="rerun"):
+            _html('<div class="note">Clears every read and goes back to the start.</div>')
+            st.button("Yes, start over", key="start-over", on_click=_start_over, type="primary")
         dark.toggle("Dark mode", value=_dark(), key="dark-toggle", on_change=_flip_dark)
 
 
