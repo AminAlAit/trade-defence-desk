@@ -74,7 +74,7 @@ LIGHT = {
     "paper": "#F6F4EE",
     "ink": "#172033",
     "muted": "#4B5563",
-    "faint": "#6B7588",
+    "faint": "#5F697B",
     "line": "#E2DED3",
     "rule": "#172033",
     "panel": "#FDFCF9",
@@ -96,6 +96,8 @@ LIGHT = {
     "cream": "#FCE2B0",
     "green": "#2E7D4F",
     "red": "#B3261E",
+    "pill-green": "#2E7D4F",  # white text on a pill needs a dark enough colour
+    "pill-red": "#B3261E",
     "quote": "#FDFCF9",
     "mark": "#FCE2B0",
     "mark-ink": "#172033",
@@ -105,7 +107,7 @@ DARK = {
     "paper": "#0D1220",
     "ink": "#E6EAF2",
     "muted": "#A7B1C2",
-    "faint": "#66728A",
+    "faint": "#8C97AD",
     "line": "#2C3650",
     "rule": "#8D9AB3",
     "panel": "#121928",
@@ -121,6 +123,8 @@ DARK = {
     "rust": "#F2B866",
     "green": "#3FA36B",
     "red": "#E0574F",
+    "pill-green": "#256B42",
+    "pill-red": "#B3261E",
     "quote": "#121A2A",
     "mark": "#5C4520",
     "mark-ink": "#FFF1D6",
@@ -128,7 +132,7 @@ DARK = {
 CSS = """
 /* everything is sized in rem; the root size follows the window, so a projector at
    1920x1080 shows the same layout as a laptop at 1280x720, only larger */
-html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
+html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 32px);}
 #MainMenu, footer, header[data-testid="stHeader"], [data-testid="stToolbar"],
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {display: none !important;}
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {background: var(--paper);
@@ -163,7 +167,7 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 [data-testid="stExpander"] details {border-color: var(--line); background: transparent;}
 [data-testid="stExpander"] summary p {font-size: 0.95rem; color: var(--ink);}
 [data-testid="stExpander"] summary svg {color: var(--ink); fill: var(--ink);}
-.stApp label p {color: var(--ink); font-size: 0.85rem;}
+.stApp label p {color: var(--ink); font-size: max(13px, 0.85rem);}
 
 /* the top bar */
 .st-key-tdd-header {border-bottom: 1px solid var(--line); padding-bottom: 0.35rem;
@@ -171,7 +175,7 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 .tdd-brand {font-family: Georgia, "Times New Roman", serif; font-weight: 700;
   font-size: 1.15rem; white-space: nowrap;}
 .st-key-tdd-header .stButton button p, .st-key-tdd-header [data-testid="stPopover"] button p {
-  font-size: 0.85rem; font-weight: 600;}
+  font-size: max(13px, 0.85rem); font-weight: 600;}
 .st-key-tdd-header .stToggle {justify-content: flex-end;}
 
 /* a block of HTML that is one click: an invisible button lies over it, links stay on top */
@@ -189,14 +193,14 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 /* status chips: an icon and a word, never colour alone */
 .st {display: inline-flex; align-items: center; gap: 0.4em; padding: 0.2em 0.6em;
   border-radius: 0.35em; font-weight: 700; white-space: nowrap; line-height: 1.2;}
-.st-accepted {background: var(--green); color: #FFFFFF;}
+.st-accepted {background: var(--pill-green); color: #FFFFFF;}
 .st-to_person {background: var(--amber); color: #172033;}
 .st-registered {background: var(--cream); color: #172033;}
-.st-failed {background: var(--red); color: #FFFFFF;}
+.st-failed {background: var(--pill-red); color: #FFFFFF;}
 .st-reading {border: 2px dashed currentColor; padding: calc(0.2em - 2px) calc(0.6em - 2px);
   font-weight: 600; color: var(--amber);}
 .st-idle {border: 2px dashed var(--board-muted); color: var(--board-muted); font-weight: 600;}
-.st .el {font-variant-numeric: tabular-nums; font-weight: 400; opacity: 0.85;}
+.st .el {font-variant-numeric: tabular-nums; font-weight: 400;}
 .spin {display: inline-block; width: 0.85em; height: 0.85em; border: 0.15em solid currentColor;
   border-right-color: transparent; border-radius: 50%; animation: tdd-spin 1s linear infinite;
   box-sizing: border-box;}
@@ -236,12 +240,12 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 .ghead .sub {margin-top: 0.25rem; font-size: 1.2rem; color: var(--muted);}
 .gcount {text-align: right;}
 .gcount .big {font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums;}
-.gcount .model {font-size: 0.85rem; color: var(--muted);}
+.gcount .model {font-size: max(13px, 0.85rem); color: var(--muted);}
 .st-key-wl {background: var(--board); border: 1px solid var(--board-edge); border-radius: 0.7rem;
   padding: 0.75rem 1.1rem 0.55rem;}
 .wl-h {display: flex; gap: 0.8rem; align-items: baseline; margin-bottom: 0.4rem;}
 .wl-t {color: var(--amber); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;}
-.wl-s {color: var(--board-muted); font-size: 0.85rem;}
+.wl-s {color: var(--board-muted); font-size: max(13px, 0.85rem);}
 .wrow {display: grid; grid-template-columns: 7.2rem 13rem 9.6rem minmax(0, 1fr) 10rem;
   column-gap: 1rem; align-items: center; padding: 0.6rem; min-height: 5rem;
   color: #FFFFFF; border-radius: 0.3rem; box-sizing: border-box;}
@@ -250,18 +254,20 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 [class*="st-key-hit-row-"]:hover .wrow {background: var(--board-row);}
 .wrow a.r-link {color: var(--board-muted) !important; font-size: 0.95rem;}
 .wrow a.r-link:hover {color: #FFFFFF !important;}
-.wcols {min-height: 0; color: var(--board-muted); font-size: 0.74rem; text-transform: uppercase;
+.wcols {min-height: 0; color: var(--board-muted); font-size: max(12px, 0.74rem);
+  text-transform: uppercase;
   letter-spacing: 0.08em; padding: 0.15rem 0.6rem 0.35rem; border-bottom: 1px solid
   var(--board-mine); border-radius: 0; align-items: end;}
 .wcols b {display: block; color: var(--amber); font-weight: 800;}
 .axis {position: relative; height: 0.95rem; margin-top: 0.15rem; text-transform: none;
-  letter-spacing: 0; font-size: 0.66rem; color: var(--board-muted);
+  letter-spacing: 0; font-size: max(12px, 0.66rem); color: var(--board-muted);
   font-variant-numeric: tabular-nums;}
 .axis span {position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap;}
 .axis span:first-child {transform: none;}
 .axis span:last-child {transform: translateX(-100%);}
 .goods {font-size: 1.15rem; font-weight: 600; line-height: 1.2;}
-.goods small {display: block; font-size: 0.76rem; letter-spacing: 0.12em; font-weight: 700;
+.goods small {display: block; font-size: max(12px, 0.76rem); letter-spacing: 0.12em;
+  font-weight: 700;
   color: var(--board-muted); margin-top: 0.15rem; text-transform: uppercase;}
 .wrow .co {font-size: 1.25rem; font-weight: 800; white-space: nowrap;}
 .stc {font-size: 0.92rem;}
@@ -272,7 +278,7 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 .mfig.zero, .mnone2 {color: #FFFFFF;}
 .mfig .u {font-size: 0.8em; font-weight: 700; margin-left: 0.3em;}
 .mnone2 .i {display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem;
-  border-radius: 50%; font-size: 0.8rem; background: var(--amber); color: #172033;
+  border-radius: 50%; font-size: max(13px, 0.8rem); background: var(--amber); color: #172033;
   margin-right: 0.45rem; vertical-align: 0.1em;}
 .mnone2.reg .i {background: var(--cream);}
 .mnone2.failed .i {background: var(--red); color: #FFFFFF;}
@@ -285,7 +291,7 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 .mbar.skel {background: linear-gradient(90deg, var(--board-mine) 0%, #344670 50%,
   var(--board-mine) 100%); background-size: 200% 100%; animation: tdd-sh 1.6s linear infinite;}
 @keyframes tdd-sh {to {background-position: -200% 0;}}
-.mwhy {font-size: 0.82rem; color: var(--pale); white-space: nowrap; overflow: hidden;
+.mwhy {font-size: max(13px, 0.82rem); color: var(--pale); white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis;}
 .mwait {font-size: 0.95rem; color: var(--board-muted); font-weight: 600;}
 .sw {display: inline-block; width: 0.9rem; height: 0.55rem; margin-right: 0.4rem;
@@ -298,35 +304,37 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 .st-key-strip {background: var(--board); border-radius: 0.6rem; padding: 0.35rem 0.8rem;
   margin-bottom: 0.2rem;}
 .sl {display: flex; flex-direction: column;}
-.sl-t {color: var(--amber); font-weight: 800; font-size: 0.75rem; letter-spacing: 0.12em;
+.sl-t {color: var(--amber); font-weight: 800; font-size: max(12px, 0.75rem); letter-spacing: 0.12em;
   text-transform: uppercase;}
 .sl-c {color: #FFFFFF; font-weight: 800; font-variant-numeric: tabular-nums;}
 .chipa {background: var(--board-row); border: 2px solid transparent; border-radius: 0.45rem;
   padding: 0.2rem 0.6rem; color: #FFFFFF; min-height: 3rem; display: flex;
   flex-direction: column; justify-content: center; gap: 0.15rem;}
-[class*="st-key-hit-strip-"]:hover .chipa {border-color: #41507A;}
+[class*="st-key-hit-strip-"]:hover .chipa {background: #34466E; border-color: #5A6C96;}
 .chipa.cur {border-color: var(--amber) !important;}
-.ca-top {font-size: 0.85rem; font-weight: 700; white-space: nowrap; overflow: hidden;
+.ca-top {font-size: max(13px, 0.85rem); font-weight: 700; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis;}
 .ca-top .n {font-family: Consolas, "Courier New", monospace; color: var(--amber);
   margin-right: 0.35rem;}
-.chipa .st {font-size: 0.78rem; align-self: flex-start;}
+.chipa .st {font-size: max(12px, 0.78rem); align-self: flex-start;}
 
 /* a company page: the name, the act, and the act chips */
 .cname .t {font-family: Georgia, "Times New Roman", serif; font-size: 2.1rem; font-weight: 700;
   line-height: 1.05;}
 .cname .cgoods {font-family: Georgia, "Times New Roman", serif; font-style: italic;
   font-size: 1.3rem; color: var(--muted); margin-left: 0.6rem;}
-.cname .atitle {margin: 0.2rem 0 0.3rem; font-size: 0.88rem; color: var(--muted);}
+.cname .atitle {margin: 0.2rem 0 0.3rem; font-size: max(13px, 0.88rem); color: var(--muted);}
 .stMarkdown .atitle a {color: var(--muted); text-underline-offset: 0.2em;}
 .stMarkdown .atitle a:hover {color: var(--ink);}
+@media (max-width: 1180px) {.atitle .wide {display: none;}}
 .actb {background: var(--panel); border: 2px solid var(--line); border-radius: 0.5rem;
   padding: 0.4rem 0.7rem; font-size: 0.95rem; display: flex; flex-direction: column;
   gap: 0.2rem;}
-.actb .from {font-size: 0.75rem; letter-spacing: 0.12em; font-weight: 700; color: var(--muted);
+.actb .from {font-size: max(12px, 0.75rem); letter-spacing: 0.12em; font-weight: 700;
+  color: var(--muted);
   text-transform: uppercase; margin-right: 0.4rem;}
-.actb .st {font-size: 0.85rem; align-self: flex-start;}
-[class*="st-key-hit-act-"]:hover .actb {border-color: var(--hover);}
+.actb .st {font-size: max(13px, 0.85rem); align-self: flex-start;}
+[class*="st-key-hit-act-"]:hover .actb:not(.cur) {background: var(--tabbar);}
 .actb.cur {border-color: var(--ink); box-shadow: inset 0 -0.25rem 0 var(--amber);}
 
 /* left: the verdict and the money */
@@ -341,7 +349,7 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
   line-height: 1.15; display: flex; align-items: center; gap: 0.55rem;}
 .vword .vi {font-family: "Segoe UI", Arial, sans-serif; font-size: 1.15rem; width: 1.9rem;
   height: 1.9rem; border-radius: 50%; display: inline-grid; place-items: center; flex: none;
-  background: var(--green); color: #FFFFFF;}
+  background: var(--pill-green); color: #FFFFFF;}
 .v-to_person .vi {background: var(--amber); color: #172033;}
 .v-registered .vi {background: var(--cream); color: #172033;}
 .v-failed .vi {background: var(--red);}
@@ -349,31 +357,32 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 .v-accepted .vword {color: var(--green);}
 .v-to_person .vword {color: var(--rust);}
 .vline {margin-top: 0.3rem; font-size: 1.05rem;}
-.vmeta {margin-top: 0.2rem; font-size: 0.8rem; color: var(--muted);}
+.vmeta {margin-top: 0.2rem; font-size: max(13px, 0.8rem); color: var(--muted);}
 .money {background: var(--board); border: 1px solid var(--board-edge); color: #FFFFFF;
   border-radius: 0.7rem; padding: 1rem 1.2rem;}
 .money.landed {animation: tdd-money 1.5s ease-out;}
 @keyframes tdd-money {from {background: #F2A541;} to {background: var(--board);}}
-.mlab {color: var(--amber); font-weight: 800; font-size: 0.8rem; letter-spacing: 0.1em;
+.mlab {color: var(--amber); font-weight: 800; font-size: max(13px, 0.8rem); letter-spacing: 0.1em;
   text-transform: uppercase;}
 .mhead {font-size: 1.1rem; font-weight: 700; margin: 0.35rem 0 0.1rem; color: #FFFFFF;}
 .bignum {font-size: 2.5rem; font-weight: 800; color: var(--amber); line-height: 1.1;
   display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4rem;
   font-variant-numeric: lining-nums tabular-nums;}
+.bignum .nw {white-space: nowrap; display: inline-flex; align-items: baseline; column-gap: 0.4rem;}
 .bignum .to {font-size: 1.5rem; font-weight: 600;}
 .bignum .eu {font-size: 1.35rem; font-weight: 700;}
 .bars {display: grid; grid-template-columns: max-content minmax(3rem, 1fr) auto; column-gap: 0.8rem;
   row-gap: 0.6rem; align-items: center; margin-top: 0.6rem;}
 .bl b {display: block; font-size: 0.95rem; color: #FFFFFF;}
-.bl small {display: block; font-size: 0.82rem; color: #C3CBD8; line-height: 1.25;
+.bl small {display: block; font-size: max(13px, 0.82rem); color: #C3CBD8; line-height: 1.25;
   white-space: nowrap;}
 .track {height: 1.45rem; background: var(--board-mine); border-radius: 0.2rem; display: flex;
   overflow: hidden; border-left: 3px solid #FFFFFF;}
 .track .solid {background: var(--amber);}
 .bv {font-weight: 800; font-size: 0.95rem; font-variant-numeric: tabular-nums;
   white-space: nowrap; color: #FFFFFF;}
-.mbase {margin-top: 0.5rem; font-size: 0.88rem; color: var(--pale);}
-.mstripe {margin-top: 0.5rem; font-size: 0.82rem; color: var(--pale);
+.mbase {margin-top: 0.5rem; font-size: max(13px, 0.88rem); color: var(--pale);}
+.mstripe {margin-top: 0.5rem; font-size: max(13px, 0.82rem); color: var(--pale);
   border-top: 1px solid var(--board-mine); padding-top: 0.5rem; display: flex; gap: 0.6rem;}
 .mstripe .sw {flex: none; margin-top: 0.2rem; width: 1.1rem; height: 0.7rem;}
 .mnone {display: flex; gap: 0.9rem; align-items: center; margin-top: 0.8rem;}
@@ -407,7 +416,8 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 /* a long tab scrolls inside its card, never the page */
 .st-key-ev [data-testid="stTabPanel"] {padding-top: 0.5rem; max-height: calc(100vh - 20.6rem);
   overflow-y: auto; padding-right: 0.3rem;}
-.why-k {font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--rust);
+.why-k {font-size: max(13px, 0.8rem); text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--rust);
   font-weight: 800;}
 .why-big {font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; font-weight: 700;
   margin: 0.3rem 0 0.2rem; line-height: 1.2;}
@@ -416,12 +426,13 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
   line-height: 1.3; border-left: 4px solid var(--amber); padding-left: 0.9rem;}
 .ph {font-family: Georgia, "Times New Roman", serif; font-size: 1.3rem; margin: 0.2rem 0 0.6rem;
   font-weight: 700;}
-.note {font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0;}
+.note {font-size: max(13px, 0.85rem); color: var(--muted); margin: 0.4rem 0;}
 .tdd-table {width: 100%; border-collapse: collapse; margin: 0.2rem 0 0.6rem;}
 .stMarkdown .tdd-table th, .stMarkdown .tdd-table td {border: none;
   border-bottom: 1px solid var(--line); padding: 0.45rem 0.5rem; text-align: left;
   font-size: 0.95rem; vertical-align: top; color: var(--ink);}
-.stMarkdown .tdd-table th {white-space: nowrap; font-size: 0.75rem; text-transform: uppercase;
+.stMarkdown .tdd-table th {white-space: nowrap; font-size: max(12px, 0.75rem);
+  text-transform: uppercase;
   letter-spacing: 0.05em; color: var(--muted);
   border-bottom: 2px solid var(--rule); vertical-align: bottom;}
 .stMarkdown .tdd-table td.rate {white-space: nowrap; font-weight: 800; font-size: 1.1rem;}
@@ -429,34 +440,36 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 .stMarkdown .tdd-table td.no {color: var(--red); font-weight: 700;}
 .stMarkdown .tdd-table td.code {font-family: Consolas, "Courier New", monospace; font-weight: 700;}
 .stMarkdown .tdd-table td.r-money {font-weight: 800; white-space: nowrap;}
-.stMarkdown .tdd-table.dense td {padding: 0.25rem 0.5rem; font-size: 0.88rem;}
+.stMarkdown .tdd-table.dense td {padding: 0.25rem 0.5rem; font-size: max(13px, 0.88rem);}
 .stMarkdown .tdd-table.dense td.rate {font-size: 0.95rem;}
 .ncard {display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 0.25rem 1.1rem; border: 1px solid var(--line); border-radius: 0.5rem;
   padding: 0.4rem 0.8rem; margin-bottom: 0.4rem; background: var(--paper);}
 .ncard .lid {grid-column: 1 / 3; display: flex; gap: 0.6rem; align-items: baseline;
-  font-size: 0.8rem; color: var(--muted); min-width: 0;}
+  font-size: max(13px, 0.8rem); color: var(--muted); min-width: 0;}
 .ncard .lid b {font-family: Consolas, "Courier New", monospace; color: var(--ink);
   font-size: 0.9rem;}
 
-.nm {display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); align-items: baseline;
+.nm {display: grid; grid-template-columns: max(3.6rem, 5em) minmax(0, 1fr);
+  align-items: baseline;
   font-size: 0.95rem; line-height: 1.35;}
-.nm > span {font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em;
+.nm > span {font-size: max(12px, 0.7rem); text-transform: uppercase; letter-spacing: 0.06em;
   color: var(--faint);}
 .nm mark, .nv mark {background: var(--mark); color: var(--mark-ink); padding: 0 0.12em;
   border-radius: 0.15em;}
-.nv {font-size: 0.88rem; line-height: 1.3;}
+.nv {font-size: max(13px, 0.88rem); line-height: 1.3;}
 .nv .tier {font-weight: 700; font-size: 0.92rem;}
 .nv .cost {font-weight: 800; font-size: 1.1rem; font-variant-numeric: tabular-nums;
   margin-top: 0.15rem;}
-.nv .cost.none {font-weight: 600; font-size: 0.88rem; color: var(--muted);}
+.nv .cost.none {font-weight: 600; font-size: max(13px, 0.88rem); color: var(--muted);}
 .landed {animation: tdd-wash 1.5s ease-out;}
 @keyframes tdd-wash {from {background: var(--cream);} to {background: transparent;}}
 .short {display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.6rem;}
 .chip {background: var(--paper); border: 1px solid var(--line); border-radius: 0.4rem;
   padding: 0.35rem 0.7rem;}
 .chip b {font-size: 1.2rem; margin-right: 0.4rem;}
-.art {font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+.art {font-size: max(12px, 0.78rem); text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--muted);
   margin: 0.6rem 0 0.3rem; font-weight: 700;}
 .tdd-quote {font-family: Georgia, "Times New Roman", serif; font-size: 1.02rem; line-height: 1.5;
   background: var(--quote); border-left: 4px solid var(--amber); padding: 0.2rem 0 0.2rem 0.9rem;}
@@ -473,8 +486,9 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
   font-size: 0.9rem;}
 .stMarkdown ol.tdd-steps li.muted .n {background: var(--line); color: var(--muted);}
 .stMarkdown ol.tdd-steps .ic {display: inline-block; width: 1.4em; font-weight: 700;}
-.stMarkdown ol.tdd-steps .why {display: block; font-size: 0.85rem; color: var(--muted);}
-.stMarkdown ol.tdd-steps .note {font-size: 0.85rem; color: var(--muted); text-align: right;
+.stMarkdown ol.tdd-steps .why {display: block; font-size: max(13px, 0.85rem); color: var(--muted);}
+.stMarkdown ol.tdd-steps .note {font-size: max(13px, 0.85rem); color: var(--muted);
+  text-align: right;
   white-space: nowrap; font-variant-numeric: tabular-nums; margin: 0;}
 .stMarkdown ol.tdd-steps li.muted, .stMarkdown ol.tdd-steps li.muted span {color: var(--faint);}
 .dot {color: var(--amber); animation: tdd-pulse 1.6s ease-in-out infinite;}
@@ -723,8 +737,8 @@ def _big(low, high) -> str:
     if low == high:
         return f'<span>{_money(low)}</span><span class="eu">euros</span>'
     return (
-        f'<span>{_money(low)}</span><span class="to">to</span><span>{_money(high)}</span>'
-        '<span class="eu">euros</span>'
+        f'<span>{_money(low)}</span><span class="to">to</span><span class="nw">'
+        f'<span>{_money(high)}</span><span class="eu">euros</span></span>'
     )
 
 
@@ -1468,7 +1482,7 @@ def _lines(key: str, celex: str, reads: dict) -> None:
     if len(checks) == len(company.acts):
         for o in stage.not_covered(checks):
             goods = _short(o.description).lower()
-            about += f" {o.line_id} {goods}, {_origin(o.origin)}: not covered."
+            about += f" {o.line_id}: {goods} from {_origin(o.origin)}, not covered."
     _html(cards or '<div class="note">No line is covered by this act.</div>')
     _html(f'<div class="note">{_e(about)}</div>')
     if found.problems:
@@ -1494,15 +1508,28 @@ def _strip(celex: str, reads: dict, summary: str) -> None:
             act = stage.ACTS[other]
             name = stage.company(act.company).name
             cur = " cur" if other == celex else ""
+            # the country only tells two acts of one company apart
+            several = len(stage.company(act.company).acts) > 1
+            where = f", {_e(_origin(act.origin))}" if several else ""
             body = (
                 f'<div class="chipa{cur}"><div class="ca-top"><span class="n">'
-                f"{_e(act.number[5:])}</span>{_e(name)}, {_e(_origin(act.origin))}</div>"
+                f"{_e(act.number[5:])}</span>{_e(name)}{where}</div>"
                 f"{_chip(reads.get(other), short=True)}</div>"
             )
             with col:
                 if _hit(f"strip-{other}", body, f"Open {name}, act {act.number}"):
                     _go(company=act.company, act=other)
                     st.rerun()
+
+
+def _long(heading: str) -> str:
+    """
+    The act's heading; on a narrow screen "Commission Implementing" is left out.
+    """
+    lead = "Commission Implementing "
+    if not heading.startswith(lead):
+        return _e(heading)
+    return f'<span class="wide">{lead}</span>{_e(heading.removeprefix(lead))}'
 
 
 def _head(company: stage.Company, celex: str, read: stage_reads.Read | None, reads: dict) -> None:
@@ -1515,7 +1542,7 @@ def _head(company: stage.Company, celex: str, read: stage_reads.Read | None, rea
     date = f" of {f.date}" if f and f.date else ""
     link = (
         f'<a href="{_url(celex)}" target="_blank" rel="noopener" title="Open it on EUR-Lex '
-        f'(new tab)">{_e(heading + date)}<span class="ext">↗</span></a>'
+        f'(new tab)">{_long(heading)}{_e(date)}<span class="ext">↗</span></a>'
     )
     name = (
         f'<div class="cname"><span class="t">{_e(company.name)}</span>'

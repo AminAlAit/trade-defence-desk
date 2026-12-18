@@ -249,7 +249,7 @@ def test_a_company_while_reading(monkeypatch):
     assert "<mark>Hi-Tech</mark>" in marked and "<mark>High-Tech</mark>" in marked
     assert "<mark>Ltd.</mark>" not in marked
     assert "TARIC code in the act" in cards
-    assert "4 lines on file. L03: Korea act. L04 bath towels, Pakistan: not covered." in cards
+    assert "4 lines on file. L03: Korea act. L04: bath towels from Pakistan, not covered." in cards
 
 
 def test_the_act_chips_switch_the_act(monkeypatch):
