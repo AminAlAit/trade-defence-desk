@@ -33,7 +33,7 @@ def words(at: AppTest) -> str:
 def test_router_up_shows_the_stage_page_without_start_over(monkeypatch):
     at = entry(monkeypatch, router=True)
     assert not at.exception
-    assert "Choose a country" in words(at)
+    assert "Does a new EU duty act hit an importer" in words(at)
     assert not [b for b in at.button if b.key == "start-over"]
 
 
@@ -41,5 +41,5 @@ def test_router_up_shows_the_stage_page_without_start_over(monkeypatch):
 def test_otherwise_the_older_page(monkeypatch, router, params):
     at = entry(monkeypatch, router, **params)
     assert not at.exception
-    assert "Choose a country" not in words(at)
+    assert "Does a new EU duty act hit an importer" not in words(at)
     assert "Reads an EU anti-dumping act" in words(at)

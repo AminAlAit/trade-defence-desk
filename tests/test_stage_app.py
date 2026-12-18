@@ -18,8 +18,8 @@ from trade_defence_desk import demo, stage, stage_reads
 PAGE = Path(stage.__file__).with_name("stage_app.py")
 ACTS = Path(__file__).parent / "fixtures" / "stage"
 TWO_RATES = (
-    "The parser could not read the table: one TARIC additional code with two rates. "
-    "A person reads this act. No euros are summed until then."
+    "Python could not read the table: one TARIC additional code with two rates. "
+    "A person reads this act."
 )
 
 
@@ -125,6 +125,7 @@ def text(at: AppTest) -> str:
     """
     parts = [m.value for m in at.markdown]
     parts += [b.label for b in at.button] + [e.label for e in at.expander]
+    parts += [tab.label for tab in at.tabs]
     joined = re.sub(r"<style>.*?</style>", " ", "\n".join(parts), flags=re.S)
     return html.unescape(re.sub(r"<[^>]+>", " ", joined))
 
@@ -137,76 +138,133 @@ def ours(at: AppTest) -> str:
         re.sub(r'<div class="tdd-quote">.*?</div>', " ", m.value, flags=re.S) for m in at.markdown
     ]
     parts += [b.label for b in at.button] + [e.label for e in at.expander]
+    parts += [tab.label for tab in at.tabs]
     joined = re.sub(r"<style>.*?</style>", " ", "\n".join(parts), flags=re.S)
     return html.unescape(re.sub(r"<[^>]+>", " ", joined))
 
 
-def test_start_shows_five_countries_and_only_germany_opens(monkeypatch):
+def flat(at: AppTest) -> str:
+    return " ".join(text(at).split())  # a no-break space counts as a space
+
+
+def param(at: AppTest, name: str) -> str:
+    value = at.query_params[name]
+    return value[0] if isinstance(value, list) else value
+
+
+def test_start_asks_the_question_and_has_one_button(monkeypatch):
     at = page(monkeypatch, FakeBoard())
     assert not at.exception
-    countries = {b.label: b.disabled for b in at.button if b.key.startswith("country-")}
-    assert countries == {c.name: not c.active for c in stage.COUNTRIES}
-    assert [name for name, off in countries.items() if not off] == ["Germany"]
-    assert "Not yet" not in text(at)
-    assert "Trade Defence Desk" in text(at)
+    shown = flat(at)
+    assert "Does a new EU duty act hit an importer, and what would it cost?" in shown
+    assert "Four German importers. Five recent acts." in shown
+    assert at.button(key="read-acts").label == "Read the five acts"
+    assert not [b for b in at.button if b.key.startswith("country-")]
+    assert "Germany" not in shown and "France" not in shown
+    assert "Trade Defence Desk" in shown
 
 
-def test_the_germany_click_starts_the_board_once(monkeypatch):
+def test_the_start_button_starts_the_board_once(monkeypatch):
     board = FakeBoard()
     at = page(monkeypatch, board)
-    at.button(key="country-DE").click().run()
+    at.button(key="read-acts").click().run()
     assert board.started == 1
-    assert at.query_params["country"] == ["DE"] or at.query_params["country"] == "DE"
+    assert param(at, "view") == "acts"
     board.reads = {c: read(c, "waiting") for c in stage.all_acts()}
-    at.run()  # F5 on Germany starts nothing
+    at.run()  # F5 on the watchlist starts nothing
     assert board.started == 1
     shown = text(at)
     assert "Four importers. Five recent acts." in shown
     for company in stage.companies("DE"):
-        assert company.name in shown and company.imports in shown
+        assert company.name in shown
 
 
-def test_the_arrivals_board_in_mixed_states(monkeypatch):
-    at = page(monkeypatch, FakeBoard(MIXED), country="DE")
+def test_the_start_button_after_the_reads_goes_to_the_watchlist(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED))
+    assert at.button(key="read-acts").label == "Back to the five acts"
+    at.button(key="read-acts").click().run()
+    assert param(at, "view") == "acts"
+    assert "5 of 5 read" in text(at)
+
+
+def test_the_watchlist_in_mixed_states(monkeypatch):
+    at = page(monkeypatch, FakeBoard(MIXED), view="acts")
     assert not at.exception
-    shown = text(at)
-    assert "WATCHLIST" in shown and "2 of 5 read" in shown
+    shown = flat(at)
+    assert "Watchlist" in shown and "2 of 5 read" in shown
     for label in [
         "AI reading",
         "Accepted",
-        "Registered: duty may be collected later",
-        "Python read the table",
-        "Read failed: try again",
+        "Registered",
+        "Python read",
+        "Read failed",
+        "Euros once both reads agree",
+        "No change: 15,8 %, already in force",
     ]:
         assert label in shown
     for celex in stage.all_acts():
         assert stage.ACTS[celex].number in shown
 
 
+def test_the_watchlist_when_every_read_landed(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED), view="acts")
+    assert not at.exception
+    shown = flat(at)
+    assert "5 of 5 read" in shown and "AI model: glm-5.3" in shown
+    assert "Would cost, at last year's volumes" in shown
+    assert "984,000 to 1,755,450 euros" in shown
+    assert "Striped: no signed declaration on L01 yet" in shown
+    assert "Striped: a person checks the J01 name" in shown
+    assert "0 euros more" in shown
+    assert "No euros yet Registered: no rate yet" in shown
+    assert "No euros yet Python could not read the table: a person reads it" in shown
+    assert "0 1,000,000 2,000,000" in shown or "0 500,000 1,000,000" in shown
+
+
+def test_a_watchlist_row_opens_its_company(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED), view="acts")
+    at.button(key="go-row-32026R2311").click().run()
+    assert not at.exception
+    assert param(at, "company") == "lidl" and param(at, "act") == "32026R2311"
+    assert "1 of 1 row agrees." in flat(at)
+
+
 def test_a_company_while_reading(monkeypatch):
-    at = page(monkeypatch, FakeBoard(MIXED), country="DE", company="lidl")
+    at = page(monkeypatch, FakeBoard(MIXED), company="lidl")
     assert not at.exception
     shown = text(at)
     assert "China" in shown and "Korea" in shown
-    assert "How the desk read this act" in shown and "The duty table, read twice" in shown
-    assert "What it would cost" in shown and "Lidl's purchase lines" in shown
+    for tab in ["Read twice", "Name check", "The act's words", "Five steps"]:
+        assert tab in shown
+    assert "The duty table, read twice" in shown
     assert "Commission Implementing Regulation (EU) 2026/2656" in flat(at)
     row = stage.python_table(fetched("32026R2656"))[0]
     assert row["company"] in shown and row["rate"] in shown
-    assert "The AI model is reading the act." in shown and "reading now" in shown
-    assert "waits for both reads" in shown
-    assert "Guangdong Guanhao Hi-Tech Co., Ltd." in shown
-    assert "very likely the same" in shown and "Name check" in shown
-    assert "Product covered?" in shown
-    assert "4 lines on file. 3 may be covered by these acts and are listed here" in flat(at)
-    assert "Lines these acts do not cover (1)" in shown
+    assert "AI reading" in shown and "Python's table is ready." in shown
+    assert "reading now" in shown and "waits for both reads" in shown
+    cards = flat(at)
+    assert "Invoice Guangdong Guanhao Hi-Tech Co., Ltd." in cards
+    assert "Act Guangdong Guanhao High-Tech Co. ✓ very likely the same" in cards
+    marked = " ".join(m.value for m in at.markdown if "ncard" in m.value)
+    assert "<mark>Hi-Tech</mark>" in marked and "<mark>High-Tech</mark>" in marked
+    assert "<mark>Ltd.</mark>" not in marked
+    assert "TARIC code in the act" in cards
+    assert "4 lines on file. L03: Korea act. L04: bath towels from Pakistan, not covered." in cards
+
+
+def test_the_act_chips_switch_the_act(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED), company="lidl")
+    at.button(key="go-act-32026R2311").click().run()
+    assert not at.exception
+    assert param(at, "act") == "32026R2311"
+    assert "Commission Implementing Regulation (EU) 2026/2311" in flat(at)
 
 
 def test_a_slow_read_is_taking_longer_not_failed(monkeypatch):
     board = FakeBoard(MIXED)
     slow = dataclasses.replace(board.reads["32026R2656"], stage="ai_reading", slow=True)
     board.reads["32026R2656"] = slow
-    at = page(monkeypatch, board, country="DE", company="lidl")
+    at = page(monkeypatch, board, company="lidl")
     assert not at.exception
     shown = text(at)
     assert "Taking longer, still reading" in shown
@@ -215,59 +273,83 @@ def test_a_slow_read_is_taking_longer_not_failed(monkeypatch):
 
 
 def test_a_name_inside_another_name_is_still_found(monkeypatch):
-    at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="jack_wolfskin")
+    at = page(monkeypatch, FakeBoard(LANDED), company="jack_wolfskin")
     assert not at.exception
     shown = text(at)
     assert "Changde Tiandingfeng Nonwovens Co Ltd / Tiandingfeng Nonwovens Co Ltd" in shown
     assert "✓ yes" in shown and "not found" not in shown
-    assert "In short: 39,8 %: Hubei Unibon nonwovens Co Ltd." in flat(at) and "Ltd.." not in shown
-    assert "Striped part: J01: the invoice names Hubei Unibon Non-Woven Fabric Co." in flat(at)
-
-
-def flat(at: AppTest) -> str:
-    return " ".join(text(at).split())  # a no-break space counts as a space
+    assert "39,8 % Hubei Unibon nonwovens Co Ltd" in flat(at) and "Ltd.." not in shown
+    assert "Why a range: J01: the invoice says Hubei Unibon Non-Woven Fabric Co." in flat(at)
 
 
 def test_accepted_with_euros(monkeypatch):
-    at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="lidl")
+    at = page(monkeypatch, FakeBoard(LANDED), company="lidl")
     shown = flat(at)
-    assert "Accepted" in shown and "2 of 2 rows agree" in shown and "1 of 1 row agrees" in shown
+    assert "Accepted" in shown and "2 of 2 rows agree." in shown
     assert "Would cost, at last year's volumes" in shown
-    assert "984,000 to 1,755,450 euros" in shown and "66,360 euros" in shown
     assert "984 000" not in shown
-    assert "Extra a year, compared with last year: 984,000 to 1,755,450 euros" in shown
-    assert "No change from last year: 0 euros more a year" in shown
-    assert "at least 984,000 euros up to 1,755,450 euros" in shown
-    assert "Last year 0 %: none in 2025" in shown and "15,8 %: already in force" in shown
+    assert "Extra a year: 984,000 to 1,755,450 euros" in shown
+    assert "Last year 0 %, none in 2025" in shown
     assert "With this act 28,8 % to 70,5 %" in shown
     assert "registered imports from 10 May 2026" in shown
-    assert "On 2 purchase lines worth 2,490,000 euros last year." in shown
-    assert "Striped part: L01: 28,8 % needs a signed declaration on the invoice" in shown
-    assert "28,8 %, agrees ✓ yes" in shown and "15,8 %, agrees ✓ yes" in shown
+    assert "2 purchase lines, worth 2,490,000 euros last year." in shown
+    assert "Why a range: L01 gets 28,8 % only with a signed declaration" in shown
+    assert "28,8 %, agrees ✓ yes" in shown
     assert "New read, glm-5.3, 50 s" in shown
-    assert "The act's own words" in shown
+    assert "The act's words" in shown
+
+
+def test_no_change_from_last_year(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED), company="lidl", act="32026R2311")
+    shown = flat(at)
+    assert "1 of 1 row agrees." in shown and "15,8 %, agrees ✓ yes" in shown
+    assert "No change from last year: 0 euros more a year" in shown
+    assert "Last year 15,8 %, already in force" in shown and "66,360 euros" in shown
 
 
 def test_bmw_goes_to_a_person(monkeypatch):
     assert fetched("32026R2650").refusal  # the real tyres act: the parser refuses its table
-    at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="bmw")
+    at = page(monkeypatch, FakeBoard(LANDED), company="bmw")
     shown = flat(at)
     assert "! To a person " + TWO_RATES in shown
     assert "Compare the two reads skipped: Python had no table" in shown
-    assert "Python could not read the table" in shown
-    assert "Shandong Linglong Tyre Co., Ltd. a person reads the act" in shown
+    assert "Why a person Python could not read the duty table." in shown
+    assert "Shandong Linglong Tyre Co., Ltd. waits for a person" in shown
     assert "one rate for the whole country" not in shown
-    assert "euros" not in shown.replace("No euros are summed", "").replace("No euros summed", "")
+    assert "euros" not in shown.lower().replace("no euros yet", "")
+    assert "The parser" not in shown and "Anything it cannot prove" not in shown
+    assert shown.count("a person reads this act") + shown.count("A person reads this act") == 1
+    assert "This act's duty table has one TARIC additional code with two rates" in shown
+    assert "Shandong" not in " ".join(m.value for m in at.markdown if "tdd-quote" in m.value)
+
+
+def test_the_acts_words_fit_one_screen(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED), company="jack_wolfskin")
+    shown = flat(at)
+    assert "Where these rates stand: Article 1(2), the Annex, part 2." in shown
+    assert "the full act on EUR-Lex" in shown
+    assert not any('<div class="tdd-quote">' in m.value for m in at.markdown)
+
+
+def test_goods_drop_the_sizes(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED), company="jack_wolfskin")
+    shown = flat(at)
+    assert (
+        "J01 Needle-punched polyester filament sheet, stiffener for backpack back panels" in shown
+    )
+    assert "120 g/m2" not in shown
 
 
 def test_basf_is_registered(monkeypatch):
-    at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="basf")
+    at = page(monkeypatch, FakeBoard(LANDED), company="basf")
     shown = text(at)
-    assert "Registered: duty may be collected later" in shown
-    assert "Both reads agree: no duty rows. No euros summed." in shown
+    assert "Registered Duty may be collected later." in " ".join(shown.split())
+    assert "Both reads agree: no duty rows." in shown
+    assert " ".join(shown.split()).count("sets no duty rate yet") == 1
+    assert "No euros yet" in shown and "No euros summed" not in shown
     assert "This act registers imports. It sets no duty rate yet." in shown
     assert "Producer in the act" not in shown
-    assert "The act's own words" in shown and "Article 1 of the act, as published." in shown
+    assert "The act's words" in shown and "Article 1 of the act, as published." in shown
     marked = " ".join(m.value for m in at.markdown if "tdd-quote" in m.value)
     assert (
         "<mark>registration</mark>" in marked.lower()
@@ -279,7 +361,7 @@ def test_basf_is_registered(monkeypatch):
 
 def test_a_failed_read_can_be_read_again(monkeypatch):
     board = FakeBoard(MIXED)
-    at = page(monkeypatch, board, country="DE", company="bmw")
+    at = page(monkeypatch, board, company="bmw")
     shown = text(at)
     assert "This read did not come back" in shown
     assert "The AI Router gave no answer within 3.5 minutes." in shown
@@ -296,13 +378,13 @@ def test_a_failed_fetch_says_why(monkeypatch):
     board.reads = {
         "32026R2650": stage_reads.Read("32026R2650", "bmw", "failed", 0, 1, None, None, why, 1)
     }
-    shown = text(page(monkeypatch, board, country="DE", company="bmw"))
+    shown = text(page(monkeypatch, board, company="bmw"))
     assert why in shown and "Fetch it again" in shown
 
 
 def test_a_company_before_the_reads_start(monkeypatch):
     board = FakeBoard()
-    at = page(monkeypatch, board, country="DE", company="lidl")
+    at = page(monkeypatch, board, company="lidl")
     shown = text(at)
     assert "Not started" in shown and "The AI model is reading the act" not in shown
     assert "reading now" not in shown
@@ -310,59 +392,66 @@ def test_a_company_before_the_reads_start(monkeypatch):
     assert board.started == 1
 
 
-@pytest.mark.parametrize("params", [{}, {"country": "DE"}, {"country": "DE", "company": "bmw"}])
+@pytest.mark.parametrize("params", [{}, {"view": "acts"}, {"company": "bmw"}])
 def test_start_over_is_on_every_screen(monkeypatch, params):
     board = FakeBoard(LANDED)
     at = page(monkeypatch, board, **params)
     assert at.toggle(key="dark-toggle") is not None
     at.button(key="start-over").click().run()
     assert board.resets == 1
-    assert "Choose a country" in text(at)
+    assert "Read the five acts" in text(at)
 
 
-def test_the_public_page_has_no_start_over(monkeypatch):
+@pytest.mark.parametrize("params", [{"view": "acts"}, {"company": "lidl"}])
+def test_the_public_page_has_no_start_over(monkeypatch, params):
     monkeypatch.setenv("TDD_PUBLIC", "1")
-    at = page(monkeypatch, FakeBoard(LANDED), country="DE")
+    at = page(monkeypatch, FakeBoard(LANDED), **params)
     assert not at.exception and "Lidl" in text(at)
     assert not [b for b in at.button if b.key == "start-over"]
 
 
-def test_the_old_hand_over_address_opens_the_start(monkeypatch):
+def test_the_old_addresses_still_open(monkeypatch):
     at = page(monkeypatch, FakeBoard(LANDED), screen="next")
-    assert not at.exception and "Choose a country" in text(at)
+    assert not at.exception and "Does a new EU duty act hit an importer" in text(at)
+    at = page(monkeypatch, FakeBoard(LANDED), country="DE")
+    assert not at.exception and "Watchlist" in text(at)
+    at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="basf", act="nonsense")
+    assert not at.exception and "Registered Duty may be collected later" in flat(at)
 
 
 def test_every_act_links_to_eur_lex(monkeypatch):
-    for params in ({"country": "DE"}, {"country": "DE", "company": "lidl"}):
+    for params in ({"view": "acts"}, {"company": "lidl"}):
         page_html = " ".join(
             m.value for m in page(monkeypatch, FakeBoard(LANDED), **params).markdown
         )
-        celexes = stage.all_acts() if "company" not in params else stage.company("lidl").acts
+        # on a company page only the act shown links out: its chips switch the act
+        celexes = stage.all_acts() if "company" not in params else stage.company("lidl").acts[:1]
         for celex in celexes:
             assert (
                 f'href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:{celex}"'
                 in page_html
             )
+        assert 'target="_blank" rel="noopener"' in page_html
 
 
 def test_dark_mode_stays_on(monkeypatch):
-    at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="lidl")
+    at = page(monkeypatch, FakeBoard(LANDED), company="lidl")
     assert "--paper: #F6F4EE" in at.markdown[0].value
     at.toggle(key="dark-toggle").set_value(True).run()
     assert not at.exception
     assert at.query_params["theme"] in ("dark", ["dark"])
-    at.button(key="bar-bmw").click().run()
+    at.button(key="go-strip-32026R2650").click().run()
     assert not at.exception
     assert at.query_params["theme"] in ("dark", ["dark"])
     assert "--paper: #0D1220" in at.markdown[0].value
-    assert "BMW · car tyres" in flat(at)
+    assert "BMW Car tyres" in flat(at)
     at.toggle(key="dark-toggle").set_value(False).run()
     assert "theme" not in at.query_params
     assert "--paper: #F6F4EE" in at.markdown[0].value
 
 
 def test_a_refresh_in_dark_mode_stays_dark(monkeypatch):
-    at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="basf", theme="dark")
+    at = page(monkeypatch, FakeBoard(LANDED), company="basf", theme="dark")
     assert not at.exception
     assert "--paper: #0D1220" in at.markdown[0].value
     assert at.toggle(key="dark-toggle").value is True
@@ -370,13 +459,11 @@ def test_a_refresh_in_dark_mode_stays_dark(monkeypatch):
 
 SCREENS = [
     ({}, MIXED),
-    ({"country": "DE"}, MIXED),
+    ({"view": "acts"}, MIXED),
+    ({"view": "acts"}, LANDED),
     ({"screen": "next"}, MIXED),
-    *[
-        ({"country": "DE", "company": c.key}, s)
-        for c in stage.companies("DE")
-        for s in (MIXED, LANDED)
-    ],
+    ({"company": "lidl", "act": "32026R2311"}, LANDED),
+    *[({"company": c.key}, s) for c in stage.companies("DE") for s in (MIXED, LANDED)],
 ]
 
 
@@ -387,9 +474,18 @@ def test_no_forbidden_words(monkeypatch, params, states):
     shown = ours(at)
     for name in ["Amin", "Suma", "Shiar"]:
         assert name not in text(at), name
-    for word in ["live", "tax", "exempt", "final", "will cost", "recorded", "simulated"]:
+    for word in [
+        "live",
+        "tax",
+        "exempt",
+        "final",
+        "will cost",
+        "recorded",
+        "simulated",
+        "new duty",
+    ]:
         assert not re.search(rf"\b{word}\b", shown, re.I), word
-    assert not any(dash in shown for dash in (chr(0x2014), chr(0x2013), " -" + "- "))
+    assert not any(dash in text(at) for dash in (chr(0x2014), chr(0x2013), " -" + "- "))
 
 
 def test_tdd_demo_opens_the_stage_page_by_default(monkeypatch):
