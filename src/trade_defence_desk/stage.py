@@ -332,6 +332,7 @@ class Rate:
     rate: str  # as the act writes it: "24,01"
     place: str  # "Article 1(2)"
     duty: str  # the table's own heading: "countervailing duty"; "" if not found
+    section_id: str = ""  # the section that has the rate word for word; "" if none
 
 
 @dataclass(frozen=True)
@@ -377,7 +378,7 @@ def _where(act: demo.Act, rate: str, code: str, section_id: str) -> Rate:
         if at >= 0 and (s.section_id == part or s.section_id.startswith(part + ".")):
             heads = list(DUTY_HEAD.finditer(s.text, 0, at))
             duty = heads[-1].group(1).lower() if heads else ""
-            return Rate(rate, act.place(s.section_id), duty)
+            return Rate(rate, act.place(s.section_id), duty, s.section_id)
     return Rate(rate, act.place(section_id), "")
 
 
