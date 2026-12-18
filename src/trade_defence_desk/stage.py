@@ -7,7 +7,9 @@ Acts come only from ALLOWED. The page never reads data/.
 
 from __future__ import annotations
 
+import csv
 import html
+import io
 import re
 import time
 from dataclasses import dataclass
@@ -16,15 +18,16 @@ from functools import cache
 from pathlib import Path
 
 import httpx
+from lxml import etree  # ty: ignore[missing-module-member]
 
-from trade_defence_desk import demo, demo_parts, ingest
+from trade_defence_desk import demo, demo_parts, ingest, parse_tables
 from trade_defence_desk.combine import Outcome
 from trade_defence_desk.contracts.lane_a import ActSection, DutyRow
 from trade_defence_desk.contracts.lane_b import Measure
 from trade_defence_desk.contracts.lane_c import PurchaseLine
 from trade_defence_desk.demo_parts import NameMatch, RowProblem, Scope, Source
 from trade_defence_desk.drafts import SIGNED
-from trade_defence_desk.normalise import normalise
+from trade_defence_desk.normalise import X, normalise
 from trade_defence_desk.parse_tables import parse_duty_rows
 
 REPO = Path(__file__).resolve().parents[2]
@@ -238,6 +241,14 @@ def python_table(fetched: Fetched) -> list[dict]:
 # ------------------------------------------------------------------ purchase lines
 
 
+def producers(key: str) -> list[str]:
+    """
+    The producer names on a company's invoices.
+    """
+    rows = csv.DictReader(io.StringIO(purchases(key)))
+    return [r["producer_name"] for r in rows if r.get("producer_name")]
+
+
 def purchases(key: str) -> str:
     return (PURCHASES / f"{company(key).key}.csv").read_text(encoding="utf-8")
 
@@ -311,6 +322,60 @@ def check(key: str, fetched: Fetched) -> Checks:
             match = best(line.producer_name, names)
         out.append(LineCheck(line, scope, match))
     return Checks(fetched.celex, out, problems, [row_source, scope_source, name_source])
+
+
+DUTY_HEAD = re.compile(r"definitive ([a-z-]+ duty) \(%\)", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class Rate:
+    rate: str  # as the act writes it: "24,01"
+    place: str  # "Article 1(2)"
+    duty: str  # the table's own heading: "countervailing duty"; "" if not found
+
+
+@dataclass(frozen=True)
+class TwoRates:
+    code: str
+    names: tuple[str, ...]
+    rates: tuple[Rate, ...]
+
+
+def two_rates(act: demo.Act) -> list[TwoRates]:
+    """
+    Each TARIC additional code the act gives more than one rate, and where each rate stands.
+    """
+    root = etree.fromstring(act.raw)
+    operative = root.xpath("//*[@id='enc_1']")
+    if not operative:
+        return []
+    by_code: dict[str, list[DutyRow]] = {}
+    for table in operative[0].iter(f"{X}table"):
+        if parse_tables._is_duty_table(table):
+            for row in parse_tables._table_rows(root, table):
+                if row.taric_additional_code:
+                    by_code.setdefault(row.taric_additional_code, []).append(row)
+    out = []
+    for code, rows in by_code.items():
+        if len({r.rate_pct if r.rate_pct is not None else r.rate_text for r in rows}) < 2:
+            continue
+        rates = tuple(_where(act, r.rate_text or "", code, r.section_id) for r in rows)
+        out.append(TwoRates(code, tuple(rows[0].names), rates))
+    return out
+
+
+def _where(act: demo.Act, rate: str, code: str, section_id: str) -> Rate:
+    """
+    The section that has "24,01 88DW" word for word, and the duty named in its table heading.
+    """
+    part = section_id.split(".")[0]
+    for s in act.sections:
+        at = s.text.find(f"{rate} {code}")
+        if at >= 0 and (s.section_id == part or s.section_id.startswith(part + ".")):
+            heads = list(DUTY_HEAD.finditer(s.text, 0, at))
+            duty = heads[-1].group(1).lower() if heads else ""
+            return Rate(rate, act.place(s.section_id), duty)
+    return Rate(rate, act.place(section_id), "")
 
 
 def not_covered(checks: list[Checks]) -> list[PurchaseLine]:

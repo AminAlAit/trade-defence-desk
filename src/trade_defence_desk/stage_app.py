@@ -218,6 +218,12 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 32px);}
 .stMarkdown a.plain:hover {color: var(--hover);}
 .stMarkdown a .ext {font-family: "Segoe UI", Arial, sans-serif; font-size: 0.8em;
   margin-left: 0.15em; opacity: 0.8;}
+.stMarkdown a.act-btn {display: inline-flex; align-items: center; gap: 0.4rem;
+  margin: 0.2rem 0 0.9rem; padding: 0.45rem 0.9rem; border-radius: 0.5rem;
+  background: var(--button); border: 1px solid var(--button-line); color: var(--ink);
+  font-weight: 700; text-decoration: none; white-space: nowrap;}
+.stMarkdown a.act-btn:hover {border-color: var(--hover); color: var(--hover);}
+.stMarkdown a.act-btn .n {font-family: Consolas, "Courier New", monospace;}
 
 /* start */
 .tdd-start {padding: 3.2rem 2.5rem 0; max-width: 66rem;}
@@ -1258,14 +1264,23 @@ def _own_words(f: stage.Fetched | None, read: stage_reads.Read | None) -> None:
     if f is None:
         _html('<div class="note">Shown once the act is fetched.</div>')
         return
+    _html(_act_button(f.celex))
     link = (
         f'<a class="plain" href="{_url(f.celex)}" target="_blank" rel="noopener">'
         f'the full act on EUR-Lex<span class="ext">↗</span></a>'
     )
     if f.refusal:  # its table did not read cleanly, so it is not quoted here
+        clash = _two_rates(f)
+        if not clash:
+            _html(
+                f'<div class="why-r">This act\'s duty table has {_e(_refusal(f))}, so Python '
+                f"could not read it and it is not quoted here. Read {link}.</div>"
+            )
+            return
         _html(
-            f'<div class="why-r">This act\'s duty table has {_e(_refusal(f))}, so Python '
-            f"could not read it and it is not quoted here. Read {link}.</div>"
+            f'<div class="why-r">This act\'s duty table has {_e(_refusal(f))}. Python will '
+            f"not pick one, so a person decides. The two rates, as the act gives them:</div>"
+            f"{clash}"
         )
         return
     if read is not None and read.verdict and read.verdict.rows:
@@ -1293,6 +1308,41 @@ def _own_words(f: stage.Fetched | None, read: stage_reads.Read | None) -> None:
     after = f'<div class="note">{_e(note)}</div>' if note else ""
     about_html = f'<div class="note">{about}</div>' if about else ""
     _html(f"{top}{about_html}{quotes}{after}")
+
+
+def _act_button(celex: str) -> str:
+    """
+    A button that opens the whole act on EUR-Lex in a new tab.
+    """
+    number = _e(stage.ACTS[celex].number)
+    return (
+        f'<a class="act-btn" href="{_url(celex)}" target="_blank" rel="noopener" '
+        f'title="Open {number} on EUR-Lex (new tab)">Open act <span class="n">{number}</span>'
+        f'<span class="ext">↗</span></a>'
+    )
+
+
+def _two_rates(f: stage.Fetched) -> str:
+    """
+    The codes with two rates, for the producers on this company's invoices; else the first two.
+    """
+    found = stage.two_rates(f.act)
+    ours = {_fold(p) for p in stage.producers(stage.ACTS[f.celex].company)}
+    picked = [t for t in found if ours & {_fold(n) for n in t.names}] or found[:2]
+    rows = []
+    for t in picked:
+        mine = [n for n in t.names if _fold(n) in ours]
+        name = (mine or list(t.names) or ["All other imports"])[0]
+        for i, r in enumerate(t.rates):
+            what = f"{r.rate} %" + (f" {r.duty}" if r.duty else "")
+            rows.append([name if i == 0 else "", t.code if i == 0 else "", what, r.place])
+    if not rows:
+        return ""
+    return _table(["Producer in the act", "TARIC additional code", "Rate", "Where"], rows)
+
+
+def _fold(name: str) -> str:
+    return " ".join(name.casefold().split())
 
 
 def _refusal(f: stage.Fetched) -> str:
@@ -1472,17 +1522,7 @@ def _lines(key: str, celex: str, reads: dict) -> None:
         return
     read = reads[celex]
     cards = "".join(_line_card(c, read) for c in found.covered)
-    about = f"{_count(len(found.lines), 'line')} on file."
-    for other in checks:
-        if other.celex != celex and other.covered:
-            ids = ", ".join(c.line.line_id for c in other.covered)
-            about += f" {ids}: {_origin(stage.ACTS[other.celex].origin)} act."
-    if len(checks) == len(company.acts):
-        for o in stage.not_covered(checks):
-            goods = _short(o.description).lower()
-            about += f" {o.line_id}: {goods} from {_origin(o.origin)}, not covered."
     _html(cards or '<div class="note">No line is covered by this act.</div>')
-    _html(f'<div class="note">{_e(about)}</div>')
     if found.problems:
         with st.expander(f"Rows of the file that could not be read ({len(found.problems)})"):
             _html(_table(["Row", "Why"], [[p.row, p.reason] for p in found.problems]))
