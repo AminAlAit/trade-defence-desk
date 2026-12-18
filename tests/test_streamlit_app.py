@@ -30,11 +30,11 @@ def words(at: AppTest) -> str:
     return " ".join(str(m.value) for m in at.markdown)
 
 
-def test_router_up_shows_the_stage_page_without_start_over(monkeypatch):
+def test_router_up_shows_the_stage_page_with_start_over(monkeypatch):
     at = entry(monkeypatch, router=True)
     assert not at.exception
     assert "Does a new EU duty act hit an importer" in words(at)
-    assert not [b for b in at.button if b.key == "start-over"]
+    assert [b for b in at.button if b.key == "start-over"]
 
 
 @pytest.mark.parametrize(("router", "params"), [(False, {}), (True, {"page": "classic"})])
