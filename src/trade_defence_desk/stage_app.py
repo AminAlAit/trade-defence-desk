@@ -27,6 +27,12 @@ STATUS = {
     "failed": ("✗", "Read failed: try again"),
 }
 SHORT = {"registered": "Registered", "failed": "Read failed"}
+SHORT_STEP = {
+    "waiting": "Fetching",
+    "fetched": "Fetched",
+    "python_read": "Python read",
+    "ai_reading": "AI reading",
+}
 STEP = {
     "waiting": "Fetching the act",
     "fetched": "Fetched",
@@ -42,8 +48,8 @@ TIER = {
 NOT_FOUND = "no matching measure found in the acts we read"
 PART = "? a person decides: the act covers part of this code"
 PRODUCT = {
-    "taric_listed": "✓ yes: TARIC code in the act",
-    "cn_listed": "✓ yes: product code in the act",
+    "taric_listed": "✓ product covered: TARIC code in the act",
+    "cn_listed": "✓ product covered: CN code in the act",
     "ex_code_needs_taric": PART,
     "ex_code_without_taric": PART,
 }
@@ -61,6 +67,7 @@ AI_STEP = {
     "failed": "The AI model gave no answer",
 }
 FRESH = 3  # seconds a landing stays highlighted
+QUOTE_MAX = 500  # characters of the act's own words that fit on one screen
 
 # one palette per mode; the CSS below only names these
 LIGHT = {
@@ -126,11 +133,16 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {display: none !important;}
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {background: var(--paper);
   color: var(--ink);}
-.block-container {padding: 0.6rem 1.25rem 1.5rem; max-width: 100%;}
+.block-container {padding: 0.6rem 1.25rem 0.6rem; max-width: 100%;}
 [data-testid="stMarkdownContainer"], .stButton button p, [data-testid="stPopover"] button p,
 .stApp label p, [data-baseweb="tab"] p {font-family: "Segoe UI", system-ui, Roboto, Arial,
   sans-serif;}
 [data-testid="stMarkdownContainer"] {color: var(--ink); font-size: 1rem; line-height: 1.35;}
+/* Streamlit pulls each markdown block up by 1rem to hide a paragraph margin; the blocks here
+   are divs with no such margin, so the pull would make them overlap what follows */
+[data-testid="stMarkdownContainer"] {margin-bottom: 0 !important;}
+/* the page refreshes every second while reads run: no grey flash on each refresh */
+[data-stale="true"], .stale-element {opacity: 1 !important; transition: none !important;}
 
 /* Streamlit's own widgets */
 .stButton button, [data-testid="stPopover"] > div > button {background: var(--button);
@@ -199,6 +211,8 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
   color: inherit; text-decoration: underline dotted; text-underline-offset: 0.22em;
   white-space: nowrap;}
 .stMarkdown a.r-link:hover {text-decoration-style: solid;}
+.stMarkdown a.plain {color: var(--ink); text-underline-offset: 0.2em;}
+.stMarkdown a.plain:hover {color: var(--hover);}
 .stMarkdown a .ext {font-family: "Segoe UI", Arial, sans-serif; font-size: 0.8em;
   margin-left: 0.15em; opacity: 0.8;}
 
@@ -208,6 +222,7 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
   margin: 0 0 2.6rem; font-weight: 700; max-width: 58rem;}
 .tdd-ctx {margin: 0 0 1.4rem; font-size: 1.45rem; color: var(--muted);}
 .st-key-read-acts {padding-left: 2.5rem;}
+.st-key-read-acts button:hover {filter: brightness(1.25); transform: translateY(-1px);}
 .st-key-read-acts button {border-radius: 0.6rem; padding: 1.1rem 1.8rem;
   box-shadow: 0 0.35rem 0 var(--go-edge);}
 .st-key-read-acts button p {font-family: Georgia, "Times New Roman", serif !important;
@@ -227,9 +242,9 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 .wl-h {display: flex; gap: 0.8rem; align-items: baseline; margin-bottom: 0.4rem;}
 .wl-t {color: var(--amber); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;}
 .wl-s {color: var(--board-muted); font-size: 0.85rem;}
-.wrow {display: grid; grid-template-columns: 7.4rem 12.2rem 8rem minmax(0, 1fr) 11.4rem;
-  column-gap: 1rem; align-items: center; padding: 0.55rem 0.6rem; min-height: 4.6rem;
-  color: #FFFFFF; border-radius: 0.3rem;}
+.wrow {display: grid; grid-template-columns: 7.2rem 13rem 9.6rem minmax(0, 1fr) 10rem;
+  column-gap: 1rem; align-items: center; padding: 0.6rem; min-height: 5rem;
+  color: #FFFFFF; border-radius: 0.3rem; box-sizing: border-box;}
 [class*="st-key-hit-row-"] {border-bottom: 1px solid var(--board-mine);}
 [class*="st-key-hit-row-"]:last-child {border-bottom: none;}
 [class*="st-key-hit-row-"]:hover .wrow {background: var(--board-row);}
@@ -248,9 +263,8 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 .goods {font-size: 1.15rem; font-weight: 600; line-height: 1.2;}
 .goods small {display: block; font-size: 0.76rem; letter-spacing: 0.12em; font-weight: 700;
   color: var(--board-muted); margin-top: 0.15rem; text-transform: uppercase;}
-.wrow .co {font-size: 1.25rem; font-weight: 800;}
+.wrow .co {font-size: 1.25rem; font-weight: 800; white-space: nowrap;}
 .stc {font-size: 0.92rem;}
-.stc .st {white-space: normal;}
 .mc {display: flex; flex-direction: column; gap: 0.22rem; min-width: 0;}
 .mfig, .mnone2 {font-size: 1.3rem; font-weight: 800; line-height: 1.15; white-space: nowrap;
   font-variant-numeric: tabular-nums;}
@@ -271,7 +285,7 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 .mbar.skel {background: linear-gradient(90deg, var(--board-mine) 0%, #344670 50%,
   var(--board-mine) 100%); background-size: 200% 100%; animation: tdd-sh 1.6s linear infinite;}
 @keyframes tdd-sh {to {background-position: -200% 0;}}
-.mwhy {font-size: 0.76rem; color: var(--pale); white-space: nowrap; overflow: hidden;
+.mwhy {font-size: 0.82rem; color: var(--pale); white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis;}
 .mwait {font-size: 0.95rem; color: var(--board-muted); font-weight: 600;}
 .sw {display: inline-block; width: 0.9rem; height: 0.55rem; margin-right: 0.4rem;
@@ -281,14 +295,14 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
   0.6rem); box-shadow: inset 0 0 0 2px var(--amber);}
 
 /* the strip of five acts on a company page */
-.st-key-strip {background: var(--board); border-radius: 0.6rem; padding: 0.4rem 0.8rem;
-  margin-bottom: 0.4rem;}
+.st-key-strip {background: var(--board); border-radius: 0.6rem; padding: 0.35rem 0.8rem;
+  margin-bottom: 0.2rem;}
 .sl {display: flex; flex-direction: column;}
 .sl-t {color: var(--amber); font-weight: 800; font-size: 0.75rem; letter-spacing: 0.12em;
   text-transform: uppercase;}
 .sl-c {color: #FFFFFF; font-weight: 800; font-variant-numeric: tabular-nums;}
 .chipa {background: var(--board-row); border: 2px solid transparent; border-radius: 0.45rem;
-  padding: 0.25rem 0.6rem; color: #FFFFFF; min-height: 3.3rem; display: flex;
+  padding: 0.2rem 0.6rem; color: #FFFFFF; min-height: 3rem; display: flex;
   flex-direction: column; justify-content: center; gap: 0.15rem;}
 [class*="st-key-hit-strip-"]:hover .chipa {border-color: #41507A;}
 .chipa.cur {border-color: var(--amber) !important;}
@@ -296,14 +310,14 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
   text-overflow: ellipsis;}
 .ca-top .n {font-family: Consolas, "Courier New", monospace; color: var(--amber);
   margin-right: 0.35rem;}
-.chipa .st {font-size: 0.78rem;}
+.chipa .st {font-size: 0.78rem; align-self: flex-start;}
 
 /* a company page: the name, the act, and the act chips */
-.cname .t {font-family: Georgia, "Times New Roman", serif; font-size: 2.35rem; font-weight: 700;
+.cname .t {font-family: Georgia, "Times New Roman", serif; font-size: 2.1rem; font-weight: 700;
   line-height: 1.05;}
 .cname .cgoods {font-family: Georgia, "Times New Roman", serif; font-style: italic;
   font-size: 1.3rem; color: var(--muted); margin-left: 0.6rem;}
-.cname .atitle {margin: 0.3rem 0 0.4rem; font-size: 0.88rem; color: var(--muted);}
+.cname .atitle {margin: 0.2rem 0 0.3rem; font-size: 0.88rem; color: var(--muted);}
 .stMarkdown .atitle a {color: var(--muted); text-underline-offset: 0.2em;}
 .stMarkdown .atitle a:hover {color: var(--ink);}
 .actb {background: var(--panel); border: 2px solid var(--line); border-radius: 0.5rem;
@@ -348,10 +362,11 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
   font-variant-numeric: lining-nums tabular-nums;}
 .bignum .to {font-size: 1.5rem; font-weight: 600;}
 .bignum .eu {font-size: 1.35rem; font-weight: 700;}
-.bars {display: grid; grid-template-columns: 8.6rem minmax(0, 1fr) auto; column-gap: 0.8rem;
+.bars {display: grid; grid-template-columns: max-content minmax(3rem, 1fr) auto; column-gap: 0.8rem;
   row-gap: 0.6rem; align-items: center; margin-top: 0.6rem;}
 .bl b {display: block; font-size: 0.95rem; color: #FFFFFF;}
-.bl small {display: block; font-size: 0.7rem; color: var(--board-muted); line-height: 1.25;}
+.bl small {display: block; font-size: 0.82rem; color: #C3CBD8; line-height: 1.25;
+  white-space: nowrap;}
 .track {height: 1.45rem; background: var(--board-mine); border-radius: 0.2rem; display: flex;
   overflow: hidden; border-left: 3px solid #FFFFFF;}
 .track .solid {background: var(--amber);}
@@ -379,31 +394,62 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
 
 /* right: the evidence tabs */
 .st-key-ev {background: var(--panel); border: 1px solid var(--line); border-radius: 0.7rem;
-  padding: 0.3rem 1rem 1rem;}
-.st-key-ev [data-baseweb="tab-list"] {gap: 0.4rem; background: var(--tabbar);
-  border-radius: 0.45rem 0.45rem 0 0; padding: 0 0.4rem;}
-.st-key-ev [data-baseweb="tab"] p {font-size: 1rem; font-weight: 600; color: var(--muted);}
-.st-key-ev [aria-selected="true"] p {color: var(--ink);}
-.st-key-ev [data-baseweb="tab-highlight"] {background-color: var(--amber);}
+  padding: 0 1rem 1rem; overflow: hidden;}
+.st-key-ev [role="tablist"] {gap: 0.25rem; background: var(--tabbar);
+  border-radius: 0.45rem 0.45rem 0 0; padding: 0.35rem 0.4rem 0; margin: 0 -1rem;}
+.st-key-ev [data-testid="stTab"] {padding: 0.45rem 0.8rem 0.5rem; border-radius: 0.45rem 0.45rem
+  0 0;}
+.st-key-ev [data-testid="stTab"] p {font-size: 1rem; font-weight: 600; color: var(--muted);}
+.st-key-ev [data-testid="stTab"]:hover p {color: var(--ink);}
+.st-key-ev [data-testid="stTab"][aria-selected="true"] {background: var(--panel);}
+.st-key-ev [data-testid="stTab"][aria-selected="true"] p {color: var(--ink);}
+.st-key-ev .react-aria-SelectionIndicator {background-color: var(--amber);}
+/* a long tab scrolls inside its card, never the page */
+.st-key-ev [data-testid="stTabPanel"] {padding-top: 0.5rem; max-height: calc(100vh - 20.6rem);
+  overflow-y: auto; padding-right: 0.3rem;}
+.why-k {font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--rust);
+  font-weight: 800;}
+.why-big {font-family: Georgia, "Times New Roman", serif; font-size: 1.6rem; font-weight: 700;
+  margin: 0.3rem 0 0.2rem; line-height: 1.2;}
+.why-r {font-size: 1.15rem; margin-bottom: 0.8rem;}
+.pull {font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 1.35rem;
+  line-height: 1.3; border-left: 4px solid var(--amber); padding-left: 0.9rem;}
 .ph {font-family: Georgia, "Times New Roman", serif; font-size: 1.3rem; margin: 0.2rem 0 0.6rem;
   font-weight: 700;}
 .note {font-size: 0.85rem; color: var(--muted); margin: 0.4rem 0;}
-.checks {display: flex; gap: 0.7rem; flex-wrap: wrap; margin-top: 0.9rem;}
-.checks span {background: #E7F1EA; color: #1F5A38; border-radius: 0.4rem; padding: 0.4rem 0.75rem;
-  font-weight: 700;}
 .tdd-table {width: 100%; border-collapse: collapse; margin: 0.2rem 0 0.6rem;}
 .stMarkdown .tdd-table th, .stMarkdown .tdd-table td {border: none;
   border-bottom: 1px solid var(--line); padding: 0.45rem 0.5rem; text-align: left;
   font-size: 0.95rem; vertical-align: top; color: var(--ink);}
-.stMarkdown .tdd-table th {font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;
-  color: var(--muted); border-bottom: 2px solid var(--rule); vertical-align: bottom;}
+.stMarkdown .tdd-table th {white-space: nowrap; font-size: 0.75rem; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--muted);
+  border-bottom: 2px solid var(--rule); vertical-align: bottom;}
 .stMarkdown .tdd-table td.rate {white-space: nowrap; font-weight: 800; font-size: 1.1rem;}
 .stMarkdown .tdd-table td.yes {color: var(--green); font-weight: 700; white-space: nowrap;}
 .stMarkdown .tdd-table td.no {color: var(--red); font-weight: 700;}
 .stMarkdown .tdd-table td.code {font-family: Consolas, "Courier New", monospace; font-weight: 700;}
 .stMarkdown .tdd-table td.r-money {font-weight: 800; white-space: nowrap;}
-.stMarkdown .tdd-lines td {font-size: 0.88rem;}
-.actname {font-size: 0.78rem; color: var(--muted); margin-top: 0.15rem;}
+.stMarkdown .tdd-table.dense td {padding: 0.25rem 0.5rem; font-size: 0.88rem;}
+.stMarkdown .tdd-table.dense td.rate {font-size: 0.95rem;}
+.ncard {display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 0.25rem 1.1rem; border: 1px solid var(--line); border-radius: 0.5rem;
+  padding: 0.4rem 0.8rem; margin-bottom: 0.4rem; background: var(--paper);}
+.ncard .lid {grid-column: 1 / 3; display: flex; gap: 0.6rem; align-items: baseline;
+  font-size: 0.8rem; color: var(--muted); min-width: 0;}
+.ncard .lid b {font-family: Consolas, "Courier New", monospace; color: var(--ink);
+  font-size: 0.9rem;}
+
+.nm {display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); align-items: baseline;
+  font-size: 0.95rem; line-height: 1.35;}
+.nm > span {font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--faint);}
+.nm mark, .nv mark {background: var(--mark); color: var(--mark-ink); padding: 0 0.12em;
+  border-radius: 0.15em;}
+.nv {font-size: 0.88rem; line-height: 1.3;}
+.nv .tier {font-weight: 700; font-size: 0.92rem;}
+.nv .cost {font-weight: 800; font-size: 1.1rem; font-variant-numeric: tabular-nums;
+  margin-top: 0.15rem;}
+.nv .cost.none {font-weight: 600; font-size: 0.88rem; color: var(--muted);}
 .landed {animation: tdd-wash 1.5s ease-out;}
 @keyframes tdd-wash {from {background: var(--cream);} to {background: transparent;}}
 .short {display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.6rem;}
@@ -418,11 +464,14 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 26px);}
   border-radius: 0.15em;}
 .steps-h {margin: 0.2rem 0 0.5rem; font-weight: 700; font-size: 1.05rem;}
 .stMarkdown ol.tdd-steps {list-style: none; margin: 0; padding: 0;}
-.stMarkdown ol.tdd-steps li {display: grid; grid-template-columns: 2rem 1fr auto;
-  align-items: baseline; gap: 0.3rem; padding: 0.45rem 0; margin: 0;
+.stMarkdown ol.tdd-steps li {display: grid; grid-template-columns: 2.4rem 1fr auto;
+  align-items: center; gap: 0.3rem; padding: 0.45rem 0; margin: 0;
   border-bottom: 1px solid var(--line); font-size: 1rem;}
 .stMarkdown ol.tdd-steps li:last-child {border-bottom: none;}
-.stMarkdown ol.tdd-steps .n {font-family: Georgia, serif; font-weight: 700; color: var(--muted);}
+.stMarkdown ol.tdd-steps .n {display: grid; place-items: center; width: 1.7rem; height: 1.7rem;
+  border-radius: 50%; background: var(--ink); color: var(--paper); font-weight: 800;
+  font-size: 0.9rem;}
+.stMarkdown ol.tdd-steps li.muted .n {background: var(--line); color: var(--muted);}
 .stMarkdown ol.tdd-steps .ic {display: inline-block; width: 1.4em; font-weight: 700;}
 .stMarkdown ol.tdd-steps .why {display: block; font-size: 0.85rem; color: var(--muted);}
 .stMarkdown ol.tdd-steps .note {font-size: 0.85rem; color: var(--muted); text-align: right;
@@ -458,6 +507,8 @@ def _checks(key: str, celex: str, attempt: int, _fetched: stage.Fetched) -> stag
 
 
 def _html(text: str) -> None:
+    # acts use long dashes; the page never shows one
+    text = text.replace("\N{EM DASH}", "-").replace("\N{EN DASH}", "-")
     st.markdown(text, unsafe_allow_html=True)
 
 
@@ -639,6 +690,8 @@ def _chip(read: stage_reads.Read | None, short: bool = False) -> str:
     status, icon, label = _status(read)
     flip = " flip" if _fresh(read) else ""
     if status == "reading":
+        if short:
+            label = "Still reading" if read.slow else SHORT_STEP[read.stage]
         return (
             f'<span class="st st-reading"><span class="spin"></span>{_e(label)}'
             f'<span class="el">{read.seconds:.0f} s</span></span>'
@@ -701,14 +754,14 @@ def _no_euros(key: str, read: stage_reads.Read | None) -> str:
     if read is None or read.status == "reading":
         return WAITING
     if read.status == "failed":
-        return "No euros summed: the AI model gave no answer yet."
+        return "No euros yet: the AI model gave no answer."
     v = read.verdict
     assert v is not None
     if v.status == "registered":
-        return "No euros summed: this act sets no duty rate yet."
+        return "No euros yet: no duty rate to apply."
     if v.status == "to_person":
-        return "No euros summed until a person reads this act."
-    return "No euros summed. " + (
+        return "No euros yet: this act waits for a person."
+    return "No euros yet. " + (
         v.reason or f"No purchase line of {stage.company(key).name} is covered by this act."
     )
 
@@ -855,7 +908,7 @@ def _scale(reads: dict) -> tuple[float, float]:
 
 def _axis(scale: float, step: float) -> str:
     if not scale:
-        return ""
+        return '<div class="axis"></div>'  # keeps its height, so the rows do not move later
     marks = "".join(
         f'<span style="left:{i * step / scale * 100:.2f}%">{_money(i * step)}</span>'
         for i in range(round(scale / step) + 1)
@@ -897,7 +950,7 @@ def _cost_cell(celex: str, read: stage_reads.Read | None, scale: float) -> str:
     if known and low == high == 0:
         rate = str(act.before).replace(".", ",")
         return (
-            '<div class="mc"><span class="mfig zero">0<span class="u">euros more</span></span>'
+            '<div class="mc"><span class="mfig zero">0 euros more</span>'
             f'<div class="mbar"></div><span class="mwhy">No change: {_e(rate)}{NB}%, '
             f"{_e(_short(act.before_text))}</span></div>"
         )
@@ -962,7 +1015,7 @@ def _watchlist() -> None:
                 f'<div class="wrow">{_act_tag(celex)}'
                 f'<div class="goods">{_e(act.product)}<small>{_e(_origin(act.origin))}</small>'
                 f'</div><div class="co">{_e(name)}</div>{_cost_cell(celex, read, scale)}'
-                f'<div class="stc">{_chip(read)}</div></div>'
+                f'<div class="stc">{_chip(read, short=True)}</div></div>'
             )
             if _hit(f"row-{celex}", row, f"Open {name}, act {act.number}"):
                 _go(company=act.company, act=celex)
@@ -983,6 +1036,14 @@ def _steps(read: stage_reads.Read | None) -> str:
     now = "landed" if landed else "failed" if failed else "reading"
     if read is None:
         ai, now = "○", "waiting"
+    seconds = rows = quotes = ""  # what steps 3 to 5 found, once the read is back
+    if read is not None and read.verdict is not None:
+        t = read.verdict.tally
+        seconds = f"{read.seconds:.0f} s"
+        rows = f"{t.rows_agree} of {_count(t.rows, 'row')}" if t.rows else "no duty rows"
+        quotes = f"{t.quotes_found} of {_count(t.quotes, 'quote')}" if t.quotes else "no quotes"
+        if read.verdict.status == "to_person":
+            rows = quotes = "a person does this"
     if f is None:
         python = ("○", "Python reads the duty table", "row by row, with fixed rules", "")
     elif f.refusal:
@@ -1006,19 +1067,19 @@ def _steps(read: stage_reads.Read | None) -> str:
             ai,
             AI_STEP[now],
             "on its own, without Python's answer",
-            "reading now" if now == "reading" else "",
+            "reading now" if now == "reading" else seconds,
         ),
         (
             "✓" if landed else "○",
             "Compared the two reads" if landed else "Compare the two reads",
             "every duty rate must be the same in both",
-            "",
+            rows,
         ),
         (
             "✓" if landed else "○",
             "Checked the AI model's answers" if landed else "Check the AI model's answers",
             "the text it cites must stand word for word in the act",
-            "",
+            quotes,
         ),
     ]
     if f is not None and f.refusal:  # nothing to compare with: say so, do not tick it
@@ -1042,17 +1103,22 @@ def _verdict(read: stage_reads.Read) -> str:
     assert v is not None
     model = getattr(v.outcome.extraction, "model", None)
     by = ", ".join(["New read", *([model] if model else []), f"{read.seconds:.0f} s"])
+    word = STATUS[v.status][1]
     if v.status == "registered":
-        line = "Both reads agree: no duty rows. This act sets no duty rate yet."
+        word = "Registered"
+        line = "Duty may be collected later. Both reads agree: no duty rows."
     elif v.status == "to_person":
-        line = v.reason
+        # the reason ends by saying no euros are summed: the money box says that
+        line = v.reason.replace("The parser", "Python").removesuffix(
+            " No euros are summed until then."
+        )
     else:
         t = v.tally
         agree = "agrees" if t.rows == 1 else "agree"
         line = f"{t.rows_agree} of {_count(t.rows, 'row')} {agree}."
         if t.quotes:
             line += f" {t.quotes_found} of {t.quotes} quotes found word for word."
-    icon, word = STATUS[v.status]
+    icon = STATUS[v.status][0]
     return (
         f'<div class="verdict v-{v.status}"><div class="vword"><span class="vi">{icon}</span>'
         f'{_e(word)}</div><div class="vline">{_e(line)}</div>'
@@ -1182,6 +1248,16 @@ def _own_words(f: stage.Fetched | None, read: stage_reads.Read | None) -> None:
     if f is None:
         _html('<div class="note">Shown once the act is fetched.</div>')
         return
+    link = (
+        f'<a class="plain" href="{_url(f.celex)}" target="_blank" rel="noopener">'
+        f'the full act on EUR-Lex<span class="ext">↗</span></a>'
+    )
+    if f.refusal:  # its table did not read cleanly, so it is not quoted here
+        _html(
+            f'<div class="why-r">This act\'s duty table has {_e(_refusal(f))}, so Python '
+            f"could not read it and it is not quoted here. Read {link}.</div>"
+        )
+        return
     if read is not None and read.verdict and read.verdict.rows:
         top = _in_short(read.verdict.rows)
         about = "Highlighted: the names and rates both reads agree on."
@@ -1198,9 +1274,22 @@ def _own_words(f: stage.Fetched | None, read: stage_reads.Read | None) -> None:
         f'<div class="tdd-quote">{"<br>".join(lines)}</div>'
         for section_id, lines in parts.items()
     )
+    text = " ".join(" ".join(lines) for lines in parts.values())
+    if len(re.sub(r"<[^>]+>", "", text)) > QUOTE_MAX:  # too long for one screen
+        places = ", ".join(f.act.place(s) for s in parts)
+        quotes = f'<div class="note">Where these rates stand: {_e(places)}. Read {link}.</div>'
+        about = ""
     note = stage.ACTS[f.celex].note
     after = f'<div class="note">{_e(note)}</div>' if note else ""
-    _html(f'{top}<div class="note">{about}</div>{quotes}{after}')
+    about_html = f'<div class="note">{about}</div>' if about else ""
+    _html(f"{top}{about_html}{quotes}{after}")
+
+
+def _refusal(f: stage.Fetched) -> str:
+    """
+    Python's reason without its tail: the verdict already says a person reads the act.
+    """
+    return (f.refusal or "").removesuffix(", a person reads this act").rstrip(".")
 
 
 def _duty_table(f: stage.Fetched | None, read: stage_reads.Read | None) -> str:
@@ -1210,10 +1299,22 @@ def _duty_table(f: stage.Fetched | None, read: stage_reads.Read | None) -> str:
     if f is None:
         return '<div class="note">The table appears once the act is fetched.</div>'
     if f.refusal:
-        return f'<div class="vline">Python could not read the table: {_e(f.refusal)}</div>'
+        return (
+            '<div class="why-k">Why a person</div>'
+            '<div class="why-big">Python could not read the duty table.</div>'
+            f'<div class="why-r">{_e(_upper(_refusal(f)))}.</div>'
+        )
     if not f.rows:
         note = REGISTERS if f.registration else "This act sets no duty rate."
-        return f'<div class="vline">{note}</div>'
+        both = ""
+        v = read.verdict if read else None
+        if v is not None:  # both reads found no duty rows: say so, side by side
+            ai = "0, agrees" if v.status in ("accepted", "registered") else "differs"
+            both = _table(
+                ["Read", "Rows with a duty rate"],
+                [["Python read", ("0", "rate")], ["AI model read", (ai, "rate")]],
+            )
+        return f'{both}<div class="vline">{note}</div>'
     if read is None:
         return ""
     cls = " landed" if read.verdict and _fresh(read) else ""
@@ -1225,23 +1326,11 @@ def _duty_table(f: stage.Fetched | None, read: stage_reads.Read | None) -> str:
         )
     head = [
         "Producer in the act",
-        ("Python read", PYTHON_HELP),
-        "AI model read",
-        "In the act, word for word?",
+        ("Python", "Python's read: " + PYTHON_HELP),
+        ("AI model", "the AI model's own read"),
+        ("In the act", "the names and the rate stand word for word in the act's own text"),
     ]
-    return _table(head, rows)
-
-
-def _tally(read: stage_reads.Read | None) -> str:
-    v = read.verdict if read else None
-    if v is None or v.status != "accepted":
-        return ""
-    t = v.tally
-    agree = "agrees" if t.rows == 1 else "agree"
-    items = [f"{t.rows_agree} of {_count(t.rows, 'row')} {agree}"]
-    if t.quotes:
-        items.append(f"{t.quotes_found} of {t.quotes} quotes found word for word")
-    return '<div class="checks">' + "".join(f"<span>✓ {_e(i)}</span>" for i in items) + "</div>"
+    return _table(head, rows, "tdd-table dense" if len(rows) > 3 else "tdd-table")
 
 
 def _evidence(key: str, celex: str, read: stage_reads.Read | None, reads: dict) -> None:
@@ -1250,10 +1339,13 @@ def _evidence(key: str, celex: str, read: stage_reads.Read | None, reads: dict) 
     """
     f = read.fetched if read else None
     with st.container(key="ev"):
-        twice, names, words, steps = st.tabs(TABS, key=f"tabs-{celex}", on_change="rerun")
+        twice, names, words, steps = st.tabs(TABS, key=f"tabs-{celex}")
         with twice:
             title = "The duty table, read twice" if f is None or f.rows else "The duty table"
-            _html(f'<div class="ph">{title}</div>{_duty_table(f, read)}{_tally(read)}')
+            if f is not None and f.refusal:  # the why block says it all
+                title = ""
+            head = f'<div class="ph">{title}</div>' if title else ""
+            _html(f"{head}{_duty_table(f, read)}")
         with names:
             _lines(key, celex, reads)
         with words:
@@ -1274,7 +1366,7 @@ def _name(c: stage.LineCheck, f: stage.Fetched) -> str:
     if c.match:
         return TIER[c.match.tier]
     if f.refusal:
-        return "a person reads the act"
+        return "waits for a person"
     if not f.rows:
         return "no duty rate yet"
     if any(r.category == "country_wide" for r in f.rows):
@@ -1282,27 +1374,74 @@ def _name(c: stage.LineCheck, f: stage.Fetched) -> str:
     return "no name in the act to compare"
 
 
-def _name_cell(c: stage.LineCheck, f: stage.Fetched) -> Raw:
-    """
-    The name check, and the act's own name when it is spelled differently.
-    """
-    out = _e(_name(c, f))
-    if c.match and c.match.name and c.match.name != c.line.producer_name:
-        out += f'<div class="actname">Act: {_e(c.match.name)}</div>'
-    return Raw(out)
-
-
 def _cost(read: stage_reads.Read, line_id: str) -> str | tuple[str, str]:
     verdict = read.verdict
     if verdict is None:
         return "no answer yet" if read.status == "failed" else "waits for both reads"
-    if verdict.status == "registered":
-        return "no duty rate yet"
-    if verdict.status == "to_person":
-        return "nothing summed: a person reads the act"
+    if verdict.status in ("registered", "to_person"):
+        return "no euros yet"
     stake = next(s for s in verdict.stakes if s.line.line_id == line_id)
     money = _between(stake.low, stake.high)
     return (money, "r-money") if stake.counted and money else stake.note
+
+
+SUFFIXES = {"co", "ltd", "inc", "limited", "company", "corp", "gmbh"}
+
+
+def _word(word: str) -> str:
+    return word.lower().strip(".,;()")
+
+
+def _marked(name: str, other: str) -> str:
+    """
+    A name with the words the other name lacks marked: "Hi-Tech" against "High-Tech".
+    """
+    theirs = {_word(w) for w in other.split()}
+    out = []
+    for w in name.split():
+        differs = _word(w) not in theirs and _word(w) not in SUFFIXES
+        out.append(f"<mark>{_e(w)}</mark>" if differs else _e(w))
+    return " ".join(out)
+
+
+def _goods(text: str) -> str:
+    """
+    A line's goods without the sizes: "Car tyres, for BMW complete summer wheel sets".
+    """
+    words = [p for p in text.split(", ") if not re.search(r"\d", p)]
+    if not words:
+        return text
+    return ", ".join(dict.fromkeys([words[0], words[-1]]))
+
+
+def _line_card(c: stage.LineCheck, read: stage_reads.Read) -> str:
+    """
+    One purchase line: the invoice's name against the act's, then the checks and the cost.
+    """
+    line = c.line
+    assert read.fetched is not None
+    act = c.match.name if c.match and c.match.name else ""
+    ours, theirs = _marked(line.producer_name, act), _marked(act, line.producer_name)
+    if act and "<mark>" in ours + theirs:  # spelled differently: show both, marked
+        names = (
+            f'<div class="nm"><span>Invoice</span><div>{ours}</div></div>'
+            f'<div class="nm"><span>Act</span><div>{theirs}</div></div>'
+        )
+    else:
+        names = f'<div class="nm"><span>Invoice</span><div>{_e(line.producer_name)}</div></div>'
+    cost = _cost(read, line.line_id)
+    if isinstance(cost, tuple):  # euros: big
+        cost_html = f'<div class="cost">{_e(cost[0])}</div>'
+    else:
+        cost_html = f'<div class="cost none">{_e(cost)}</div>'
+
+    goods = _e(f"{_goods(line.description)}, {_origin(line.origin)}")
+    return (
+        f'<div class="ncard"><div class="lid"><b>{_e(line.line_id)}</b>'
+        f'<span title="{goods}">{goods}</span></div><div>{names}</div>'
+        f'<div class="nv"><div class="tier">{_e(_name(c, read.fetched))}</div>'
+        f"<div>{_e(_product(c.scope))}</div>{cost_html}</div></div>"
+    )
 
 
 def _lines(key: str, celex: str, reads: dict) -> None:
@@ -1320,43 +1459,18 @@ def _lines(key: str, celex: str, reads: dict) -> None:
         _html('<div class="note">Shown once the act is fetched.</div>')
         return
     read = reads[celex]
-    rows = [
-        [
-            (c.line.line_id, "code"),
-            c.line.description,
-            c.line.producer_name,
-            _name_cell(c, read.fetched),
-            _product(c.scope),
-            _cost(read, c.line.line_id),
-        ]
-        for c in found.covered
-    ]
-    about = f"{_count(len(found.lines), 'line')} on file. {len(rows)} may be covered by this act."
+    cards = "".join(_line_card(c, read) for c in found.covered)
+    about = f"{_count(len(found.lines), 'line')} on file."
     for other in checks:
         if other.celex != celex and other.covered:
             ids = ", ".join(c.line.line_id for c in other.covered)
             about += f" {ids}: {_origin(stage.ACTS[other.celex].origin)} act."
-    head = [
-        "Line",
-        "Goods",
-        "Producer on the invoice",
-        "Name check",
-        "Product covered?",
-        "Would cost",
-    ]
-    table = _table(head, rows, "tdd-table tdd-lines")
-    _html(table if rows else '<div class="note">No line is covered by this act.</div>')
-    _html(f'<div class="note">{_e(about)}</div>')
     if len(checks) == len(company.acts):
-        others = stage.not_covered(checks)
-        with st.expander(f"Lines these acts do not cover ({len(others)})"):
-            _html(
-                _table(
-                    ["Line", "Goods", "Made in"],
-                    [[(o.line_id, "code"), o.description, _origin(o.origin)] for o in others],
-                    "tdd-table tdd-lines",
-                )
-            )
+        for o in stage.not_covered(checks):
+            goods = _short(o.description).lower()
+            about += f" {o.line_id} {goods}, {_origin(o.origin)}: not covered."
+    _html(cards or '<div class="note">No line is covered by this act.</div>')
+    _html(f'<div class="note">{_e(about)}</div>')
     if found.problems:
         with st.expander(f"Rows of the file that could not be read ({len(found.problems)})"):
             _html(_table(["Row", "Why"], [[p.row, p.reason] for p in found.problems]))
@@ -1418,7 +1532,8 @@ def _head(company: stage.Company, celex: str, read: stage_reads.Read | None, rea
         origin = _origin(stage.ACTS[other].origin)
         body = (
             f'<div class="actb{cur}"><div><span class="from">{_e(origin)}</span>'
-            f"{_act_tag(other)}</div>{_chip(reads.get(other), short=True)}</div>"
+            f'<span class="actn">{_e(stage.ACTS[other].number)}</span></div>'
+            f"{_chip(reads.get(other), short=True)}</div>"
         )
         with col:
             if _hit(f"act-{other}", body, f"{origin} act {stage.ACTS[other].number}"):
@@ -1440,7 +1555,7 @@ def _company(key: str, celex: str) -> None:
     read = reads.get(celex)
     _strip(celex, reads, board.summary())
     _head(company, celex, read, reads)
-    left, right = st.columns([0.42, 0.58], gap="medium")
+    left, right = st.columns([0.44, 0.56], gap="medium")
     with left:
         _left(key, celex, read, reads)
     with right:

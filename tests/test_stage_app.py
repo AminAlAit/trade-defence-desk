@@ -18,8 +18,8 @@ from trade_defence_desk import demo, stage, stage_reads
 PAGE = Path(stage.__file__).with_name("stage_app.py")
 ACTS = Path(__file__).parent / "fixtures" / "stage"
 TWO_RATES = (
-    "The parser could not read the table: one TARIC additional code with two rates. "
-    "A person reads this act. No euros are summed until then."
+    "Python could not read the table: one TARIC additional code with two rates. "
+    "A person reads this act."
 )
 
 
@@ -195,9 +195,9 @@ def test_the_watchlist_in_mixed_states(monkeypatch):
     for label in [
         "AI reading",
         "Accepted",
-        "Registered: duty may be collected later",
-        "Python read the table",
-        "Read failed: try again",
+        "Registered",
+        "Python read",
+        "Read failed",
         "Euros once both reads agree",
         "No change: 15,8 %, already in force",
     ]:
@@ -242,11 +242,14 @@ def test_a_company_while_reading(monkeypatch):
     assert row["company"] in shown and row["rate"] in shown
     assert "AI reading" in shown and "Python's table is ready." in shown
     assert "reading now" in shown and "waits for both reads" in shown
-    assert "Guangdong Guanhao Hi-Tech Co., Ltd." in shown
-    assert "very likely the same" in shown and "Act: Guangdong Guanhao High-Tech Co." in shown
-    assert "Product covered?" in shown
-    assert "4 lines on file. 2 may be covered by this act. L03: Korea act." in flat(at)
-    assert "Lines these acts do not cover (1)" in shown
+    cards = flat(at)
+    assert "Invoice Guangdong Guanhao Hi-Tech Co., Ltd." in cards
+    assert "Act Guangdong Guanhao High-Tech Co. ✓ very likely the same" in cards
+    marked = " ".join(m.value for m in at.markdown if "ncard" in m.value)
+    assert "<mark>Hi-Tech</mark>" in marked and "<mark>High-Tech</mark>" in marked
+    assert "<mark>Ltd.</mark>" not in marked
+    assert "TARIC code in the act" in cards
+    assert "4 lines on file. L03: Korea act. L04 bath towels, Pakistan: not covered." in cards
 
 
 def test_the_act_chips_switch_the_act(monkeypatch):
@@ -310,17 +313,40 @@ def test_bmw_goes_to_a_person(monkeypatch):
     shown = flat(at)
     assert "! To a person " + TWO_RATES in shown
     assert "Compare the two reads skipped: Python had no table" in shown
-    assert "Python could not read the table" in shown
-    assert "Shandong Linglong Tyre Co., Ltd. a person reads the act" in shown
+    assert "Why a person Python could not read the duty table." in shown
+    assert "Shandong Linglong Tyre Co., Ltd. waits for a person" in shown
     assert "one rate for the whole country" not in shown
-    assert "euros" not in shown.replace("No euros are summed", "").replace("No euros summed", "")
+    assert "euros" not in shown.lower().replace("no euros yet", "")
+    assert "The parser" not in shown and "Anything it cannot prove" not in shown
+    assert shown.count("a person reads this act") + shown.count("A person reads this act") == 1
+    assert "This act's duty table has one TARIC additional code with two rates" in shown
+    assert "Shandong" not in " ".join(m.value for m in at.markdown if "tdd-quote" in m.value)
+
+
+def test_the_acts_words_fit_one_screen(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED), company="jack_wolfskin")
+    shown = flat(at)
+    assert "Where these rates stand: Article 1(2), the Annex, part 2." in shown
+    assert "the full act on EUR-Lex" in shown
+    assert not any('<div class="tdd-quote">' in m.value for m in at.markdown)
+
+
+def test_goods_drop_the_sizes(monkeypatch):
+    at = page(monkeypatch, FakeBoard(LANDED), company="jack_wolfskin")
+    shown = flat(at)
+    assert (
+        "J01 Needle-punched polyester filament sheet, stiffener for backpack back panels" in shown
+    )
+    assert "120 g/m2" not in shown
 
 
 def test_basf_is_registered(monkeypatch):
     at = page(monkeypatch, FakeBoard(LANDED), company="basf")
     shown = text(at)
-    assert "Registered: duty may be collected later" in shown
+    assert "Registered Duty may be collected later." in " ".join(shown.split())
     assert "Both reads agree: no duty rows." in shown
+    assert " ".join(shown.split()).count("sets no duty rate yet") == 1
+    assert "No euros yet" in shown and "No euros summed" not in shown
     assert "This act registers imports. It sets no duty rate yet." in shown
     assert "Producer in the act" not in shown
     assert "The act's words" in shown and "Article 1 of the act, as published." in shown
@@ -390,7 +416,7 @@ def test_the_old_addresses_still_open(monkeypatch):
     at = page(monkeypatch, FakeBoard(LANDED), country="DE")
     assert not at.exception and "Watchlist" in text(at)
     at = page(monkeypatch, FakeBoard(LANDED), country="DE", company="basf", act="nonsense")
-    assert not at.exception and "Registered: duty may be collected later" in text(at)
+    assert not at.exception and "Registered Duty may be collected later" in flat(at)
 
 
 def test_every_act_links_to_eur_lex(monkeypatch):
@@ -398,7 +424,8 @@ def test_every_act_links_to_eur_lex(monkeypatch):
         page_html = " ".join(
             m.value for m in page(monkeypatch, FakeBoard(LANDED), **params).markdown
         )
-        celexes = stage.all_acts() if "company" not in params else stage.company("lidl").acts
+        # on a company page only the act shown links out: its chips switch the act
+        celexes = stage.all_acts() if "company" not in params else stage.company("lidl").acts[:1]
         for celex in celexes:
             assert (
                 f'href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:{celex}"'
@@ -458,7 +485,7 @@ def test_no_forbidden_words(monkeypatch, params, states):
         "new duty",
     ]:
         assert not re.search(rf"\b{word}\b", shown, re.I), word
-    assert not any(dash in shown for dash in (chr(0x2014), chr(0x2013), " -" + "- "))
+    assert not any(dash in text(at) for dash in (chr(0x2014), chr(0x2013), " -" + "- "))
 
 
 def test_tdd_demo_opens_the_stage_page_by_default(monkeypatch):
