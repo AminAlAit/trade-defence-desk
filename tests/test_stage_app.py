@@ -320,7 +320,7 @@ def test_bmw_goes_to_a_person(monkeypatch):
     assert "The parser" not in shown and "Anything it cannot prove" not in shown
     assert shown.count("a person reads this act") + shown.count("A person reads this act") == 1
     assert "This act sets two duties on the same producers" in shown
-    assert "Shandong" not in " ".join(m.value for m in at.markdown if "tdd-quote" in m.value)
+    assert "<mark>88DW</mark>" in " ".join(m.value for m in at.markdown if "tdd-quote" in m.value)
 
 
 def test_the_acts_words_fit_one_screen(monkeypatch):
@@ -353,11 +353,14 @@ def test_bmw_shows_the_two_rates(monkeypatch):
     shown = " ".join(flat(at).split())
     assert "a countervailing duty and an anti-dumping duty" in shown
     assert "pick one" not in shown
-    assert "Shandong Linglong Tyre Co., Ltd. 88DW 24,01 % countervailing duty Article 1(2)" in shown
-    assert "6,87 % anti-dumping duty Article 2" in shown
-    assert "Jiangsu Hankook Tire Co., Ltd. 88CO 23,94 % countervailing duty" in shown
-    assert "0,00 % anti-dumping duty" in shown
-    assert "not quoted here" not in shown
+    assert "Article 1(2) Definitive countervailing duty (%)" in shown
+    assert "Shandong Linglong Tyre Co., Ltd. 24,01 88DW" in shown
+    assert "Article 2 Definitive anti-dumping duty (%)" in shown
+    assert "Shandong Linglong Tyre Co., Ltd. 6,87 88DW" in shown
+    assert "Jiangsu Hankook Tire Co., Ltd. ... 0,00 88CO" in shown
+    quotes = " ".join(m.value for m in at.markdown if "tdd-quote" in m.value)
+    assert "<mark>24,01</mark>" in quotes and "<mark>6,87</mark>" in quotes
+    assert "<table" not in quotes
 
 
 def test_two_rates_are_found_only_where_the_act_has_them():
