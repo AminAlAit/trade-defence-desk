@@ -319,7 +319,7 @@ def test_bmw_goes_to_a_person(monkeypatch):
     assert "euros" not in shown.lower().replace("no euros yet", "")
     assert "The parser" not in shown and "Anything it cannot prove" not in shown
     assert shown.count("a person reads this act") + shown.count("A person reads this act") == 1
-    assert "This act's duty table has one TARIC additional code with two rates" in shown
+    assert "This act sets two duties on the same producers" in shown
     assert "Shandong" not in " ".join(m.value for m in at.markdown if "tdd-quote" in m.value)
 
 
@@ -351,7 +351,8 @@ def test_the_acts_words_open_the_act(monkeypatch, company, celex):
 def test_bmw_shows_the_two_rates(monkeypatch):
     at = page(monkeypatch, FakeBoard(LANDED), company="bmw")
     shown = " ".join(flat(at).split())
-    assert "Python will not pick one, so a person decides." in shown
+    assert "a countervailing duty and an anti-dumping duty" in shown
+    assert "pick one" not in shown
     assert "Shandong Linglong Tyre Co., Ltd. 88DW 24,01 % countervailing duty Article 1(2)" in shown
     assert "6,87 % anti-dumping duty Article 2" in shown
     assert "Jiangsu Hankook Tire Co., Ltd. 88CO 23,94 % countervailing duty" in shown

@@ -1278,8 +1278,9 @@ def _own_words(f: stage.Fetched | None, read: stage_reads.Read | None) -> None:
             )
             return
         _html(
-            f'<div class="why-r">This act\'s duty table has {_e(_refusal(f))}. Python will '
-            f"not pick one, so a person decides. The two rates, as the act gives them:</div>"
+            '<div class="why-r">This act sets two duties on the same producers: a '
+            "countervailing duty and an anti-dumping duty. Python reads one rate per code, so "
+            "it stops here and a person reads the act. The rates, as the act gives them:</div>"
             f"{clash}"
         )
         return
@@ -1324,11 +1325,11 @@ def _act_button(celex: str) -> str:
 
 def _two_rates(f: stage.Fetched) -> str:
     """
-    The codes with two rates, for the producers on this company's invoices; else the first two.
+    The codes with two rates, for the producers on this company's invoices.
     """
     found = stage.two_rates(f.act)
     ours = {_fold(p) for p in stage.producers(stage.ACTS[f.celex].company)}
-    picked = [t for t in found if ours & {_fold(n) for n in t.names}] or found[:2]
+    picked = [t for t in found if ours & {_fold(n) for n in t.names}]
     rows = []
     for t in picked:
         mine = [n for n in t.names if _fold(n) in ours]

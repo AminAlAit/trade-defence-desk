@@ -345,7 +345,10 @@ def two_rates(act: demo.Act) -> list[TwoRates]:
     """
     Each TARIC additional code the act gives more than one rate, and where each rate stands.
     """
-    root = etree.fromstring(act.raw)
+    try:
+        root = etree.fromstring(act.raw)
+    except Exception:  # the parser already failed on it; the plain message shows
+        return []
     operative = root.xpath("//*[@id='enc_1']")
     if not operative:
         return []
@@ -353,7 +356,7 @@ def two_rates(act: demo.Act) -> list[TwoRates]:
     for table in operative[0].iter(f"{X}table"):
         if parse_tables._is_duty_table(table):
             for row in parse_tables._table_rows(root, table):
-                if row.taric_additional_code:
+                if row.taric_additional_code and row.rate_text:
                     by_code.setdefault(row.taric_additional_code, []).append(row)
     out = []
     for code, rows in by_code.items():
