@@ -1280,8 +1280,8 @@ def _own_words(f: stage.Fetched | None, read: stage_reads.Read | None) -> None:
         _html(
             '<div class="why-r">This act sets two duties on the same producers: a '
             "countervailing duty and an anti-dumping duty. Python reads one rate per code, so "
-            "it stops here and a person reads the act. Highlighted: the producers on the "
-            "invoices and their rates, in the act's own words.</div>"
+            "it stops here and a person reads the act. Quoted from the act, highlighted: "
+            "each producer on the invoices, its rate and its TARIC additional code.</div>"
             f"{clash}"
         )
         return
