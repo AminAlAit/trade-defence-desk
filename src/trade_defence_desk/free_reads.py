@@ -1,0 +1,160 @@
+"""
+The reads on the public page: free models only, through tdd-combo on OmniRoute.
+Only a few new reads a day. After that, or when no free model answers, the page shows a saved
+read with its date. To save new ones: uv run python -m trade_defence_desk.free_reads MODEL
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+from openai import AsyncOpenAI
+from pydantic_ai import Agent, PromptedOutput
+from pydantic_ai.messages import ModelResponse
+from pydantic_ai.models import Model
+from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
+from pydantic_ai.profiles.openai import OpenAIModelProfile
+from pydantic_ai.providers.openai import OpenAIProvider
+from pydantic_ai.usage import UsageLimits
+
+from trade_defence_desk import demo, extract, stage, stage_reads
+
+COMBO = "tdd-combo"
+READS_A_DAY = 5  # full reads of all five acts; the key has its own limit on the server
+SAVED = Path(__file__).with_name("saved_reads")
+SETTINGS = OpenAIChatModelSettings(
+    temperature=0, max_tokens=32000, timeout=240, openai_reasoning_effort="low"
+)
+BUDGET = UsageLimits(request_limit=2)  # an answer, and one retry
+FRESH = {"X-OmniRoute-No-Cache": "true"}  # else it repeats its last answer to the same act
+# The free models trip over the quote tool. Code checks every quote after the answer anyway.
+TOOL_LINE = "- Check all your quotes with one call of the tool check_quotes, then answer.\n"
+INSTRUCTIONS = extract.INSTRUCTIONS.replace(TOOL_LINE, "")
+PROMPT_VERSION = "free-" + hashlib.sha256(INSTRUCTIONS.encode()).hexdigest()[:8]
+
+
+def _model(name: str) -> Model:
+    url, key = os.environ.get("OMNIROUTE_URL"), os.environ.get("OMNIROUTE_KEY")
+    if not url or not key:  # never call without the key: its limits only count with it
+        raise demo.LiveFailed("no address or key for the free AI models")
+    client = AsyncOpenAI(base_url=url, api_key=key, max_retries=0, default_headers=FRESH)
+    one_message = OpenAIModelProfile(openai_chat_supports_multiple_system_messages=False)
+    return OpenAIChatModel(name, provider=OpenAIProvider(openai_client=client), profile=one_message)
+
+
+def short_name(served: str) -> str:
+    """
+    A model's name for the page: "prime-intellect/intellect-4:free" is "intellect-4".
+    """
+    return served.split("/")[-1].removesuffix(":free")
+
+
+def read(fetched: stage.Fetched, name: str = COMBO) -> dict:
+    """
+    A new read of one act by a free model, in the same shape as extract.ask gives it.
+    """
+    agent = Agent(
+        _model(name),
+        output_type=PromptedOutput(extract.Reading),
+        instructions=INSTRUCTIONS,
+        model_settings=SETTINGS,
+        retries={"output": 1},
+    )
+    start = time.perf_counter()
+    result = agent.run_sync(extract.act_text(fetched.act.sections), usage_limits=BUDGET)
+    served = [m.model_name or "" for m in result.all_messages() if isinstance(m, ModelResponse)]
+    return {
+        "celex": fetched.celex,
+        "provider": "omniroute",
+        "model": short_name(served[-1]) or name,
+        "served": served,
+        "prompt_version": PROMPT_VERSION,
+        "reading": result.output.model_dump(mode="json"),
+        "tokens_in": result.usage.input_tokens,
+        "tokens_out": result.usage.output_tokens,
+        "requests": result.usage.requests,
+        "latency_ms": round((time.perf_counter() - start) * 1000),
+    }
+
+
+class Allowance:
+    """
+    How many acts may still be read today (UTC). A restart of the app starts the count again;
+    the limit on the key does not.
+    """
+
+    def __init__(self, acts: int | None = None):
+        self.acts = READS_A_DAY * len(stage.all_acts()) if acts is None else acts
+        self._lock = threading.Lock()
+        self._day = self._today()
+        self._used = 0
+
+    @staticmethod
+    def _today() -> date:
+        return datetime.now(UTC).date()
+
+    def take(self) -> bool:
+        with self._lock:
+            if (today := self._today()) != self._day:
+                self._day, self._used = today, 0
+            if self._used >= self.acts:
+                return False
+            self._used += 1
+            return True
+
+
+def saved(celex: str) -> tuple[dict, str] | None:
+    """
+    The saved read of one act and its date in words, or None.
+    """
+    path = SAVED / f"{stage.guard(celex).celex}.json"
+    if not path.exists():
+        return None
+    kept = json.loads(path.read_text(encoding="utf-8"))
+    day = date.fromisoformat(kept["read_on"])
+    return kept["answer"], f"{day.day} {day:%b %Y}"
+
+
+def board() -> stage_reads.Board:
+    return stage_reads.Board(read, saved=saved, allowed=Allowance().take)
+
+
+def save(celex: str, name: str) -> str:
+    """
+    Read one act and keep the answer with today's date. One line on how it went.
+    """
+    fetched = stage.fetch_and_prepare(celex)
+    try:
+        answer = read(fetched, name)
+        verdict = stage.verdict(stage.guard(celex).company, fetched, answer)
+    except Exception as e:  # the older saved read stays
+        return f"{celex} NOT saved: {type(e).__name__}"
+    kept = {"read_on": Allowance._today().isoformat(), "answer": answer}
+    text = json.dumps(kept, indent=1, ensure_ascii=False) + "\n"
+    (SAVED / f"{celex}.json").write_text(text, encoding="utf-8", newline="\n")
+    return f"{celex} {verdict.status} {answer['model']} {answer['latency_ms'] / 1000:.0f} s"
+
+
+def main(argv: list[str]) -> int:
+    """
+    Read the five acts at once, as the page does, and save each answer.
+    """
+    name = argv[0] if argv else COMBO
+    SAVED.mkdir(exist_ok=True)
+    stage._matcher()  # loads once, before the threads
+    with ThreadPoolExecutor() as pool:
+        lines = list(pool.map(lambda celex: save(celex, name), stage.all_acts()))
+    print("\n".join(lines))
+    return int(any("NOT saved" in line for line in lines))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

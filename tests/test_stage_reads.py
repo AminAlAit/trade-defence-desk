@@ -120,7 +120,7 @@ def test_too_slow_fails_then_a_late_answer_is_still_used():
         wait_for(lambda: board.get("32026R2656").stage == "failed")
         now = board.get("32026R2656")
         assert now.status == "failed"
-        assert now.reason == "The AI Router gave no answer within 0.3 seconds."
+        assert now.reason == "The AI model gave no answer within 0.3 seconds."
         assert now.finished == now.started + 0.3
     finally:
         go.set()
@@ -129,7 +129,7 @@ def test_too_slow_fails_then_a_late_answer_is_still_used():
 
 
 def test_the_limit_reads_like_the_design():
-    assert stage_reads.too_slow(210) == "The AI Router gave no answer within 3.5 minutes."
+    assert stage_reads.too_slow(210) == "The AI model gave no answer within 3.5 minutes."
 
 
 def test_the_limit_from_the_environment(monkeypatch):

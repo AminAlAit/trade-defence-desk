@@ -1,0 +1,109 @@
+{
+ "read_on": "2026-12-27",
+ "answer": {
+  "celex": "32026R2656",
+  "provider": "omniroute",
+  "model": "intellect-4",
+  "served": [
+   "prime-intellect/intellect-4:free"
+  ],
+  "prompt_version": "free-75df2bbd",
+  "reading": {
+   "stage": {
+    "value": "definitive",
+    "quote": "imposing a definitive countervailing duty and definitively collecting the provisional duty imposed on imports of certain lightweight thermal paper originating in the People’s Republic of China",
+    "section_id": "tit"
+   },
+   "origins": [
+    {
+     "value": "the People’s Republic of China",
+     "quote": "originating in the People’s Republic of China",
+     "section_id": "art_1.1"
+    }
+   ],
+   "product_text": {
+    "value": "lightweight thermal paper",
+    "quote": "A definitive countervailing duty is imposed on imports of lightweight thermal paper, defined as thermal paper having a basis weight of 65 g/m2 or less",
+    "section_id": "art_1.1"
+   },
+   "cn_codes": [
+    {
+     "value": "ex 4809 90 00",
+     "quote": "currently classified under CN codes ex 4809 90 00 , ex 4811 90 00 , ex 4816 90 00 and ex 4823 90 85",
+     "section_id": "art_1.1"
+    },
+    {
+     "value": "ex 4811 90 00",
+     "quote": "currently classified under CN codes ex 4809 90 00 , ex 4811 90 00 , ex 4816 90 00 and ex 4823 90 85",
+     "section_id": "art_1.1"
+    },
+    {
+     "value": "ex 4816 90 00",
+     "quote": "currently classified under CN codes ex 4809 90 00 , ex 4811 90 00 , ex 4816 90 00 and ex 4823 90 85",
+     "section_id": "art_1.1"
+    },
+    {
+     "value": "ex 4823 90 85",
+     "quote": "currently classified under CN codes ex 4809 90 00 , ex 4811 90 00 , ex 4816 90 00 and ex 4823 90 85",
+     "section_id": "art_1.1"
+    }
+   ],
+   "applies_from_rule": {
+    "value": "the day following that of its publication in the Official Journal of the European Union",
+    "quote": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+    "section_id": "art_4.1"
+   },
+   "previous_act": {
+    "value": "2026/1914",
+    "quote": "The amounts secured by way of the provisional countervailing duty under Implementing Regulation (EU) 2026/1914 imposing a provisional countervailing duty on imports of certain lightweight thermal paper originating in the People’s Republic of China shall be definitively collected.",
+    "section_id": "art_2.1"
+   },
+   "duty_rows": [
+    {
+     "taric_additional_code": "88FO",
+     "category": "individual",
+     "rate_text": "28,8",
+     "names": [
+      "Guangdong Guanhao High-Tech Co."
+     ],
+     "section_id": "art_1.2"
+    },
+    {
+     "taric_additional_code": "8999",
+     "category": "residual",
+     "rate_text": "70,5",
+     "names": [],
+     "section_id": "art_1.2"
+    }
+   ],
+   "conditions": {
+    "invoice_declaration_required": true,
+    "invoice_declaration": {
+     "value": "a valid commercial invoice, on which shall appear a declaration dated and signed by an official of the entity issuing such invoice, identified by name and function",
+     "quote": "The application of the individual countervailing duty rates specified for the company mentioned in paragraph 2 shall be conditional upon presentation to the Member States’ customs authorities of a valid commercial invoice, on which shall appear a declaration dated and signed by an official of the entity issuing such invoice, identified by name and function, drafted as follows",
+     "section_id": "art_1.3"
+    },
+    "provisional_collection": {
+     "value": "shall be definitively collected",
+     "quote": "The amounts secured by way of the provisional countervailing duty under Implementing Regulation (EU) 2026/1914 imposing a provisional countervailing duty on imports of certain lightweight thermal paper originating in the People’s Republic of China shall be definitively collected.",
+     "section_id": "art_2.1"
+    },
+    "retroactive_collection": {
+     "value": "The duty is applicable as of 10 May 2026 at the rates set out in Article 1(2).",
+     "quote": "The duty is applicable as of 10 May 2026 at the rates set out in Article 1(2).",
+     "section_id": "art_3.1"
+    },
+    "new_exporter_clause": null,
+    "registration_celex": {
+     "value": "Implementing Regulation (EU) 2026/313",
+     "quote": "which were registered under Implementing Regulation (EU) 2026/313",
+     "section_id": "art_3.1"
+    }
+   }
+  },
+  "tokens_in": 2457,
+  "tokens_out": 2421,
+  "requests": 1,
+  "latency_ms": 25763
+ }
+}
