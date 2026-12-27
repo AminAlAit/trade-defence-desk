@@ -307,6 +307,19 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 32px);}
 .sw.dash {border: 1.5px dashed #5B6A8C;}
 .striped {background: repeating-linear-gradient(45deg, var(--amber) 0 0.3rem, transparent 0.3rem
   0.6rem); box-shadow: inset 0 0 0 2px var(--amber);}
+/* a phone: the act and its status, then the goods and the company, then the euros */
+@media (max-width: 760px) {
+  .wrow {grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.45rem; padding: 0.8rem 0.2rem;}
+  .wrow > :nth-child(1) {order: 1;} .wrow > :nth-child(2) {order: 3;}
+  .wrow > :nth-child(3) {order: 4;} .wrow > :nth-child(5) {order: 2;}
+  .wrow > :nth-child(4) {order: 5; grid-column: 1 / -1;}
+  .wcols > :not(:nth-child(4)) {display: none;}
+  .wrow > :nth-child(3), .wrow > :nth-child(5) {justify-self: end;}
+  .axis span:nth-last-child(2) {display: none;}
+  .mwhy {white-space: normal;}
+  .ghead {gap: 1rem;} .gcount .big {font-size: 1.4rem; white-space: nowrap;}
+}
+
 /* the strip of five acts on a company page */
 .st-key-strip {background: var(--board); border-radius: 0.6rem; padding: 0.35rem 0.8rem;
   margin-bottom: 0.2rem;}
