@@ -1,7 +1,7 @@
 """
 The demo page for Streamlit Community Cloud, which runs this file from the repository root.
-With a Tailscale key in the app's secrets, the stage page reaches the AI Router over Tailscale.
-When the router cannot be reached, or with ?page=classic, it shows the older demo page.
+With the keys in the app's secrets, the stage page asks free AI models over Tailscale. Without
+them it shows saved reads. With ?page=classic it shows the older demo page.
 On a laptop, use: uv run tdd demo
 """
 
@@ -32,7 +32,7 @@ HOME = Path("/tmp/tdd-tailscale")
 SOCK = HOME / "tailscaled.sock"
 PROXY = "localhost:1055"
 RETRY = 300  # seconds before a failed connection is tried again
-SECRETS = ("ROUTER_URL", "ROUTER_TOKEN", "TS_AUTHKEY")
+SECRETS = ("OMNIROUTE_URL", "OMNIROUTE_KEY", "TS_AUTHKEY")
 
 
 def copy_secrets() -> None:
@@ -112,7 +112,7 @@ def state(folder: Path) -> str:
         return "unknown"
 
 
-@st.cache_resource(show_spinner="Connecting to the AI Router...")
+@st.cache_resource(show_spinner="Connecting to the AI models...")
 def join_tailnet() -> tuple[str, float]:
     """
     Join the tailnet once per server and send plain http calls through it.
@@ -155,29 +155,12 @@ def join_tailnet() -> tuple[str, float]:
     return "connected", time.time()
 
 
-@st.cache_data(ttl=60, show_spinner=False)
-def router_ok() -> bool:
-    """
-    Does the AI Router answer? Checked at most once a minute.
-    """
-    from trade_defence_desk import demo
-
-    try:
-        demo.load_env()  # a laptop keeps the router in .env; the cloud in its secrets
-        up = demo.router_up(timeout=5)
-    except Exception as e:  # never show the address in a traceback
-        print("router check failed:", type(e).__name__)
-        up = False
-    print("router", "up" if up else "NOT reachable")
-    return up
-
-
 copy_secrets()
 result, when = join_tailnet()
 if result not in ("connected", "no Tailscale") and time.time() - when > RETRY:
     join_tailnet.clear()  # try again on the next click
-if st.query_params.get("page") != "classic" and router_ok():
-    os.environ["TDD_PUBLIC"] = "1"  # the reads are shared by every visitor
+if st.query_params.get("page") != "classic":
+    os.environ["TDD_PUBLIC"] = "1"  # shared reads, free models, saved reads as the fallback
     runpy.run_path(str(PAGES / "stage_app.py"), run_name="__main__")
 else:
     runpy.run_path(str(PAGES / "demo_app.py"), run_name="__main__")

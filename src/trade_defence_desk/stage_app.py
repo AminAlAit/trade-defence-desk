@@ -9,15 +9,18 @@ from __future__ import annotations
 
 import html
 import math
+import os
 import re
 import time
 from decimal import Decimal
 
 import streamlit as st
 
-from trade_defence_desk import demo, stage, stage_reads
+from trade_defence_desk import demo, free_reads, stage, stage_reads
 
 COUNTRY = "DE"  # the one market on stage
+PUBLIC = os.environ.get("TDD_PUBLIC") == "1"  # streamlit_app.py sets it: free models only
+INVENTED = "The companies are real. Their purchases and every euro amount are invented."
 STATUS = {
     "reading": ("●", "Reading now"),
     "accepted": ("✓", "Accepted"),
@@ -304,7 +307,6 @@ html {font-size: 16px; font-size: clamp(14px, min(1.25vw, 2.2222vh), 32px);}
 .sw.dash {border: 1.5px dashed #5B6A8C;}
 .striped {background: repeating-linear-gradient(45deg, var(--amber) 0 0.3rem, transparent 0.3rem
   0.6rem); box-shadow: inset 0 0 0 2px var(--amber);}
-
 /* the strip of five acts on a company page */
 .st-key-strip {background: var(--board); border-radius: 0.6rem; padding: 0.35rem 0.8rem;
   margin-bottom: 0.2rem;}
@@ -517,7 +519,7 @@ class Raw(str):
 
 @st.cache_resource
 def _board() -> stage_reads.Board:
-    return stage_reads.Board()
+    return free_reads.board() if PUBLIC else stage_reads.Board()
 
 
 @st.cache_resource(show_spinner=False)
@@ -642,14 +644,25 @@ def _hit(name: str, body: str, label: str) -> bool:
 
 def _model(reads: dict) -> str:
     """
-    The AI model's name, from the first read that came back.
+    The names of the AI models that read the acts so far, usually just one.
     """
+    found = []
     for read in reads.values():
         if read.verdict is not None:
             model = getattr(read.verdict.outcome.extraction, "model", None)
-            if model:
-                return model
-    return ""
+            if model and model not in found:
+                found.append(model)
+    return ", ".join(found)
+
+
+def _saved_note(reads: dict) -> str:
+    """
+    One line when some reads are saved ones, with their dates. Empty when all are new.
+    """
+    days = list(dict.fromkeys(r.saved for r in reads.values() if r.saved))
+    if not days:
+        return ""
+    return f"Reads marked saved are from {', '.join(days)}: no new read was possible just now."
 
 
 def _table(head: list, rows: list[list], cls: str = "tdd-table") -> str:
@@ -681,7 +694,8 @@ def _header(key: str | None) -> None:
         if key:
             back.button("← Watchlist", key="back", on_click=_go, kwargs={"view": "acts"})
         with over.popover("↺ Start over", width="stretch", key="start-over-pop", on_change="rerun"):
-            _html('<div class="note">Clears every read and goes back to the start.</div>')
+            whose = " for every visitor" if PUBLIC else ""
+            _html(f'<div class="note">Clears every read{whose} and goes back to the start.</div>')
             st.button("Yes, start over", key="start-over", on_click=_start_over, type="primary")
         dark.toggle("Dark mode", value=_dark(), key="dark-toggle", on_change=_flip_dark)
 
@@ -714,7 +728,8 @@ def _chip(read: stage_reads.Read | None, short: bool = False) -> str:
         )
     if short:
         label = SHORT.get(status, label)
-    return f'<span class="st st-{status}{flip}"><span>{icon}</span>{_e(label)}</span>'
+    kept = '<span class="el">saved</span>' if read.saved else ""
+    return f'<span class="st st-{status}{flip}"><span>{icon}</span>{_e(label)}{kept}</span>'
 
 
 # ------------------------------------------------------------------ what it would cost
@@ -1010,7 +1025,8 @@ def _watchlist() -> None:
     model_html = f'<div class="model">AI model: {_e(model)}</div>' if model else ""
     _html(
         f'<div class="ghead"><div><div class="t">{_e(country)}</div><div class="sub">'
-        f"{NUMBERS[len(found)]} importers. {NUMBERS[len(acts)]} recent acts.</div></div>"
+        f"{NUMBERS[len(found)]} importers. {NUMBERS[len(acts)]} recent acts.</div>"
+        f'<div class="note">{_e(INVENTED)} {_e(_saved_note(reads))}</div></div>'
         f'<div class="gcount"><div class="big">{_e(board.summary())}</div>{model_html}</div></div>'
     )
     if not reads:
@@ -1055,7 +1071,7 @@ def _steps(read: stage_reads.Read | None) -> str:
     seconds = rows = quotes = ""  # what steps 3 to 5 found, once the read is back
     if read is not None and read.verdict is not None:
         t = read.verdict.tally
-        seconds = f"{read.seconds:.0f} s"
+        seconds = f"saved, {read.saved}" if read.saved else f"{read.seconds:.0f} s"
         rows = f"{t.rows_agree} of {_count(t.rows, 'row')}" if t.rows else "no duty rows"
         quotes = f"{t.quotes_found} of {_count(t.quotes, 'quote')}" if t.quotes else "no quotes"
         if read.verdict.status == "to_person":
@@ -1118,7 +1134,9 @@ def _verdict(read: stage_reads.Read) -> str:
     v = read.verdict
     assert v is not None
     model = getattr(v.outcome.extraction, "model", None)
-    by = ", ".join(["New read", *([model] if model else []), f"{read.seconds:.0f} s"])
+    when = [f"Saved read of {read.saved}"] if read.saved else ["New read"]
+    took = [] if read.saved else [f"{read.seconds:.0f} s"]
+    by = ", ".join(when + ([model] if model else []) + took)
     word = STATUS[v.status][1]
     if v.status == "registered":
         word = "Registered"
@@ -1639,6 +1657,7 @@ def _company(key: str, celex: str) -> None:
     left, right = st.columns([0.44, 0.56], gap="medium")
     with left:
         _left(key, celex, read, reads)
+        _html(f'<div class="note">{_e(INVENTED)}</div>')
     with right:
         _evidence(key, celex, read, reads)
 
@@ -1652,7 +1671,7 @@ def start_screen() -> None:
     _html(
         '<div class="tdd-start"><div class="tdd-q">Does a new EU duty act hit an importer, '
         f'and what would it cost?</div><div class="tdd-ctx">{importers} German importers. '
-        f"{acts} recent acts.</div></div>"
+        f'{acts} recent acts.</div><div class="note">{_e(INVENTED)}</div></div>'
     )
     started = bool(_board().state())
     label = f"{'Back to' if started else 'Read'} the {acts.lower()} acts"

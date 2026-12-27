@@ -61,7 +61,7 @@ def read(celex: str, now: str) -> stage_reads.Read:
         return stage_reads.Read(celex, key, now, started, 1)
     f = fetched(celex)
     if now == "failed":
-        reason = "The AI Router gave no answer within 3.5 minutes."
+        reason = "The AI model gave no answer within 3.5 minutes."
         return stage_reads.Read(celex, key, now, started, 1, f, None, reason, started + 50)
     if now != "done":
         return stage_reads.Read(celex, key, now, started, 1, f)
@@ -111,7 +111,7 @@ LANDED = dict.fromkeys(MIXED, "done")
 
 def page(monkeypatch, board: FakeBoard, **params) -> AppTest:
     monkeypatch.setattr(demo, "load_env", lambda *_: None)
-    monkeypatch.setattr(stage_reads, "Board", lambda: board)
+    monkeypatch.setattr(stage_reads, "Board", lambda *_, **__: board)
     st.cache_resource.clear()
     at = AppTest.from_file(str(PAGE), default_timeout=60)
     for name, value in params.items():
@@ -407,7 +407,7 @@ def test_a_failed_read_can_be_read_again(monkeypatch):
     at = page(monkeypatch, board, company="bmw")
     shown = text(at)
     assert "This read did not come back" in shown
-    assert "The AI Router gave no answer within 3.5 minutes." in shown
+    assert "The AI model gave no answer within 3.5 minutes." in shown
     again = [b for b in at.button if b.label == "Read it again"]
     assert len(again) == 1
     assert "no answer yet" in shown and "waits for both reads" not in shown
@@ -453,6 +453,32 @@ def test_the_public_page_has_start_over(monkeypatch, params):
     assert not at.exception and "Lidl" in text(at)
     at.button(key="start-over").click().run()
     assert board.resets == 1
+
+
+def test_the_public_page_warns_that_start_over_is_for_everyone(monkeypatch):
+    assert "for every visitor" not in flat(page(monkeypatch, FakeBoard(LANDED)))
+    monkeypatch.setenv("TDD_PUBLIC", "1")
+    assert "Clears every read for every visitor" in flat(page(monkeypatch, FakeBoard(LANDED)))
+
+
+@pytest.mark.parametrize("params", [{}, {"view": "acts"}, {"company": "bmw"}])
+def test_every_screen_says_the_purchases_are_invented(monkeypatch, params):
+    at = page(monkeypatch, FakeBoard(LANDED), **params)
+    assert "Their purchases and every euro amount are invented." in flat(at)
+
+
+def test_a_saved_read_says_so_with_its_date(monkeypatch):
+    board = FakeBoard(LANDED)
+    old = board.reads["32026R2656"]
+    board.reads["32026R2656"] = dataclasses.replace(old, saved="27 Dec 2026")
+    lidl = flat(page(monkeypatch, board, company="lidl", act="32026R2656"))
+    assert "Saved read of 27 Dec 2026, glm-5.3" in lidl and "New read" not in lidl
+    assert "saved, 27 Dec 2026" in lidl  # the AI step
+    acts = flat(page(monkeypatch, board, view="acts"))
+    assert "Accepted saved" in acts and acts.count("saved") == 2  # the row and the note
+    assert "Reads marked saved are from 27 Dec 2026" in acts
+    other = flat(page(monkeypatch, board, company="jack_wolfskin"))
+    assert "New read, glm-5.3" in other
 
 
 def test_the_old_addresses_still_open(monkeypatch):
