@@ -1,36 +1,45 @@
 # Trade Defence Desk
 
 A capstone project by three students of an AI and ML engineering bootcamp.
-It runs from Mon 23 Nov to Fri 18 Dec 2026.
+It ran from Mon 23 Nov to Fri 18 Dec 2026, when we presented it.
 
-This repository is the team's shared memory. Right now it holds the plan, not the code.
-The code arrives during week 1, in this same repository.
+This repository holds the code, the plan we started from, and what came out of it.
+
+To see the demo page: https://trade-defence-desk.streamlit.app (it may need a minute to wake up).
+To run it on a laptop, see [DEMO.md](DEMO.md).
 
 ## Results
 
-Empty until the sealed exam runs once, on Fri 11 Dec. How it is scored is written down
-before the run, in `docs/10_EVALUATION.md` and `docs/18_WRITTEN_PROMISE.md`.
+The sealed exam ran on Fri 11 Dec. How it is scored was written down before the run, in
+`docs/10_EVALUATION.md` and `docs/18_WRITTEN_PROMISE.md`.
 
 ```
-Sealed exam: 25 acts (n = .. with company tables), labelled blind, split by case,
-run once at tag holdout-freeze (2026-12-11), provider and model: .. .
+Sealed exam: 25 acts (n = 19 with company tables), labelled blind, split by case,
+run at tag holdout-freeze (2026-12-11), second run, model: glm-5.3 through the team's AI Router.
 
 Main number: company tables fully correct among accepted acts
-| System      | Correct  | Coverage | 95 % interval |
-| Parser only | .. of .. | 100 %    |               |
-| Model only  | .. of .. | 100 %    |               |
-| Combined    | .. of .. | .. %     |               |
+| System      | Correct | Coverage | 95 % interval  |
+| Parser only | 2 of 19 | 100 %    | 2.9 to 31.4 %  |
+| Model only  | 5 of 19 | 100 %    | 11.8 to 48.8 % |
+| Combined    | 1 of 3  | 16 %     | 6.1 to 79.2 %  |
 
-For information: product codes .., dates .., origins .., quote gate .. %,
-planted errors caught .. of 20. Model-written numbers outside quotes: 0.
-Cost per act .. EUR, slowest 5 % of acts above .. s.
+For information: quote gate 195 of 195 (100 %), technical failures: 1.
 Name matcher: 106 of 107 (99.1 %) right when deciding alone (baseline 107 of 108), 39.2 % sent to a person, n = 291 pairs.
-Scope judge: .. of .. correct, .. missed, .. not sure, n = .. pairs from .. acts.
+Planted errors, scope judge, cost per act and slowest acts: not measured.
 ```
 
-Every ".." is empty on purpose: that result is not in yet. The name matcher line is from
-`reports/b11_name_matcher.md` (B-11, run once on 2026-12-11), for the random forest that
-B-10 kept; the baseline is the plain spelling score.
+**We did not reach our bar.** We had promised at least 90 % for the combined system among the
+acts it accepted. It accepted 3 acts, and 2 of them were wrong. The other 16 went to a person.
+What held is the quote gate: every quote the desk checked was found word for word in the act.
+A quote that exists can still come from the wrong row.
+
+These numbers are from the second run. The first run the same day had 5 technical failures
+(`glm-5.3` gave no answer), so the one extra run our rules allow was used, on the same commit
+and prompt. The first run gave: parser 2 of 19, model 4 of 19, combined 1 of 2 at 11 % coverage,
+quote gate 150 of 150.
+
+The name matcher line is from `reports/b11_name_matcher.md` (B-11, run once on 2026-12-11), for
+the random forest that B-10 kept; the baseline is the plain spelling score.
 
 ## The idea in five sentences
 
@@ -49,6 +58,10 @@ We tell the whole project through one invented company:
 - Bergmann buys from factories outside the EU on about 20 purchase lines.
 
 Bergmann and Thomas are invented. The acts they meet are real and public.
+
+The demo page of the last week uses four real company names instead: Lidl, BASF, Jack Wolfskin and
+BMW. Their purchases and every euro amount are invented. None of these companies took part in
+this project.
 
 ## Read in this order
 

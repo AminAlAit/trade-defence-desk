@@ -13,7 +13,7 @@ Fewer tools, each one used for real. Most come from the bootcamp.
 | Reading the acts | `lxml` | cuts the text into sections and reads the duty table | A |
 | Language model | PydanticAI | calls the model and forces typed, checkable answers | A |
 | Language model | `glm-5.3` through the team's AI Router (lane A); `openai/gpt-oss-120b` on Groq (lane C) | reads the acts and judges the scope; see "The models, piece by piece" | A, C |
-| Model cache | a table in Postgres | the same question is never paid for twice | A |
+| Model cache | files in `data/model_cache` | the same question is never paid for twice | A |
 | Traces and cost | Langfuse Cloud | shows every model call with tokens, cost and time | A |
 | Name matching | `rapidfuzz`, scikit-learn, Optuna | spelling scores, then a small trained model tuned with Optuna | B |
 | Experiment tracking | MLflow, local files | remembers every training run and its numbers | B |
@@ -51,7 +51,8 @@ A left-out tool may come back only if it replaces something. Never on top.
 | Act-type study (B-15, Should) | B | TF-IDF plus logistic regression (scikit-learn), and `openai/gpt-oss-120b` without examples | the title rules |
 | Second model (C-16, Should) | C | `ministral-14b-latest` on Mistral | `openai/gpt-oss-120b` on the same test pairs |
 
-One model for every reported number, so the numbers can be compared (D-24). The name
+Every number of the sealed exam comes from one model, `glm-5.3` (D-28), so they can be compared.
+The scope judge (C-07) and the second model (C-16) were planned and not finished. The name
 matcher's inputs are the signals listed in
 [examples/04_WHOSE_NAME_IS_IT.md](examples/04_WHOSE_NAME_IS_IT.md).
 

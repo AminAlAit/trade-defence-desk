@@ -1,4 +1,41 @@
-# The M2 demo: how to run and present it
+# The demo page: how to run it
+
+There are two pages:
+
+- **The stage page** (since 17 Dec) is what we showed on 18 Dec. It is the one that opens by default.
+- **The M2 page** (since 3 Dec) is the older one, with Bergmann Outdoor. It needs no AI Router.
+
+## The stage page
+
+It reads five real acts, all at once, for four importers. **Read the five acts** starts the reads.
+They take between one and four minutes, and the page shows them landing.
+
+| Act | Importer | What the page shows |
+|---|---|---|
+| 2026/2656 | Lidl | an anti-subsidy duty on goods from China |
+| 2026/2311 | Lidl | an anti-dumping duty on goods from Korea |
+| 2026/2647 | BASF | a registration: duty may be collected later |
+| 2026/2393 | Jack Wolfskin | an anti-dumping duty |
+| 2026/2650 | BMW | two duties on the same producers, so it goes to a person |
+
+**The companies are real, their purchases and every euro amount are invented.** None of them took
+part in this project.
+
+On a laptop, with Tailscale on and the `.env` file in place:
+
+```
+uv sync
+uv run --env-file .env tdd demo
+```
+
+Online: https://trade-defence-desk.streamlit.app. The reads are shared, so **Start over** clears them
+for everyone who has the page open. When the AI Router does not answer, the M2 page shows instead.
+Add `?page=classic` to the address to see the M2 page at any time.
+
+If an act shows an error, click **Fetch it again**. On the public page, BMW's tab **The act's words**
+can stay empty until all five reads are done.
+
+## The M2 page: the older demo of 4 Dec
 
 Five minutes in all:
 
@@ -13,7 +50,8 @@ Five minutes in all:
 
 https://trade-defence-desk.streamlit.app (the name is picked when the page is deployed).
 
-Anyone with the link can use it. The AI Router is private, so on the hosted page the sidebar
+Anyone with the link can use it. This part is about the M2 page, at
+https://trade-defence-desk.streamlit.app/?page=classic. Without the AI Router the sidebar
 says **AI Router offline** and the live button is off. Everything else works: the page shows
 the answer the model gave earlier, and every check runs on it.
 
@@ -26,13 +64,14 @@ Only the owner of the GitHub repository can do this.
 
 1. Go to share.streamlit.io and sign in with GitHub.
 2. **Create app**, then deploy a public app from GitHub.
-3. Repository `AminAlAit/trade-defence-desk`, branch `a/demo-app` (later: `main`), main file
-   `streamlit_app.py`.
+3. Repository `AminAlAit/trade-defence-desk`, branch `a/demo-app`, main file `streamlit_app.py`. The app
+   follows this branch, not `main`, so after a merge bring the branch level with `main`.
 4. App URL: `trade-defence-desk`.
-5. **Advanced settings:** Python **3.13** (the project needs it; the default is older). Leave
-   the secrets empty: the router token never goes to the cloud.
+5. **Advanced settings:** Python **3.13** (the project needs it; the default is older). With
+   no secrets the app shows the M2 page. The stage page needs `ROUTER_URL`, `ROUTER_TOKEN` and
+   `TS_AUTHKEY` there. Never write their values in this repository.
 6. **Deploy.** The first build takes a few minutes.
-7. Check it once: the sidebar says **AI Router offline**, the first tab says **8 of 8** and
+7. Check the M2 page once: the sidebar says **AI Router offline**, the first tab says **8 of 8** and
    **Accepted**, the third tab reads **30** purchase lines, and the fourth tab shows
    **215,720 to 250,120 euros**.
 
@@ -42,10 +81,10 @@ Streamlit Cloud does not always pick up a push. In **Manage app**, click **Reboo
 two minutes, then run the check from the repository root:
 
 ```
-uv run --with playwright python scripts/check_online.py
+uv run --with playwright python scripts/check_online.py "https://trade-defence-desk.streamlit.app/?page=classic"
 ```
 
-It opens the page (and wakes it if it sleeps), then checks the first tab's numbers, that the
+The script knows only the M2 page, so the address ends in `?page=classic`. It opens the page (and wakes it if it sleeps), then checks the first tab's numbers, that the
 sidebar names who made each step, that no part failed to load, and the euro range. It prints
 one line per check and ends with **all checks passed**, or exits with an error.
 
@@ -56,7 +95,7 @@ stand-ins for the teammates' parts. Since 4 Dec the page uses Suma's importer (3
 act may cover) and her trained name matcher, and Shiar's row check. The euro range is the same.
 
 **The story first, before any screen of the app.** Thomas is head of customs at Bergmann
-Outdoor, a garden and camping importer in Hamburg (both invented). Bergmann buys from factories
+Outdoor, a garden and camping importer in Erfurt (both invented). Bergmann buys from factories
 in China. Dumping is selling abroad for less than at home; when it harms producers in the EU,
 the EU adds an extra duty, a charge the importer pays at customs. Each producer gets its own
 rate, written in a long legal act. So when a new act comes out, Thomas has two questions: does
@@ -88,14 +127,14 @@ Needed only for the live read; the hosted page does everything else.
 1. Use the laptop that has the `.env` file with `ROUTER_URL` and `ROUTER_TOKEN`. Never open
    that file on screen.
 2. Tailscale on, Surfshark off. The AI Router is reachable only over Tailscale.
-3. In `team_repo`, on the demo branch:
+3. In the repository:
 
    ```
    uv sync
-   uv run tdd demo
+   uv run tdd demo --page m2
    ```
 
-   The page opens at http://localhost:8501. If that port is busy: `uv run tdd demo --port 8502`.
+   The page opens at http://localhost:8501. If that port is busy, add `--port 8502`.
 4. **AI Router reachable** in green means **Read it live with the AI Router** works. A live read
    takes about 100 seconds; the recorded answer stays on screen meanwhile. When it is done, the
    page says whether the live answer agrees with the recorded one.
