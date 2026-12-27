@@ -1,11 +1,12 @@
 """
 The reads on the public page: free models only, through tdd-combo on OmniRoute.
-Only a few new reads a day. After that, or when no free model answers, the page shows a saved
-read with its date. To save new ones: uv run python -m trade_defence_desk.free_reads MODEL
+Only a few new reads a day, two acts at a time. When no new read comes in 90 seconds, the page
+shows a saved one with its date. To save new ones: uv run python -m trade_defence_desk.free_reads
 """
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import os
@@ -18,8 +19,8 @@ from pathlib import Path
 
 from openai import AsyncOpenAI
 from pydantic_ai import Agent, PromptedOutput
+from pydantic_ai.exceptions import ModelHTTPError
 from pydantic_ai.messages import ModelResponse
-from pydantic_ai.models import Model
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.profiles.openai import OpenAIModelProfile
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -29,6 +30,10 @@ from trade_defence_desk import demo, extract, stage, stage_reads
 
 COMBO = "tdd-combo"
 READS_A_DAY = 5  # full reads of all five acts; the key has its own limit on the server
+AT_ONCE = 2  # the free models refuse more requests at the same time
+PATIENCE = 90.0  # seconds from the click until a saved read shows instead
+ASK_AGAIN = 8.0  # seconds to wait when every model is busy; the key allows 15 requests a minute
+NO_USE = (400, 401, 403)  # a wrong or disabled key: asking again changes nothing
 SAVED = Path(__file__).with_name("saved_reads")
 SETTINGS = OpenAIChatModelSettings(
     temperature=0, max_tokens=32000, timeout=240, openai_reasoning_effort="low"
@@ -41,7 +46,7 @@ INSTRUCTIONS = extract.INSTRUCTIONS.replace(TOOL_LINE, "")
 PROMPT_VERSION = "free-" + hashlib.sha256(INSTRUCTIONS.encode()).hexdigest()[:8]
 
 
-def _model(name: str) -> Model:
+def _model(name: str) -> OpenAIChatModel:
     url, key = os.environ.get("OMNIROUTE_URL"), os.environ.get("OMNIROUTE_KEY")
     if not url or not key:  # never call without the key: its limits only count with it
         raise demo.LiveFailed("no address or key for the free AI models")
@@ -57,19 +62,38 @@ def short_name(served: str) -> str:
     return served.split("/")[-1].removesuffix(":free")
 
 
-def read(fetched: stage.Fetched, name: str = COMBO) -> dict:
+def read(fetched: stage.Fetched, name: str = COMBO, timeout: float | None = None) -> dict:
     """
     A new read of one act by a free model, in the same shape as extract.ask gives it.
+    With a timeout it asks again while the models are busy, and stops when the time is up.
     """
+    model = _model(name)
     agent = Agent(
-        _model(name),
+        model,
         output_type=PromptedOutput(extract.Reading),
         instructions=INSTRUCTIONS,
         model_settings=SETTINGS,
         retries={"output": 1},
     )
     start = time.perf_counter()
-    result = agent.run_sync(extract.act_text(fetched.act.sections), usage_limits=BUDGET)
+    text = extract.act_text(fetched.act.sections)
+
+    async def ask():
+        while True:
+            try:
+                return await agent.run(text, usage_limits=BUDGET)
+            except ModelHTTPError as e:
+                if timeout is None or e.status_code in NO_USE:
+                    raise
+            await asyncio.sleep(ASK_AGAIN)
+
+    async def in_time():
+        try:
+            return await asyncio.wait_for(ask(), timeout)
+        finally:
+            await model.client.close()
+
+    result = asyncio.run(in_time())
     served = [m.model_name or "" for m in result.all_messages() if isinstance(m, ModelResponse)]
     return {
         "celex": fetched.celex,
@@ -124,7 +148,9 @@ def saved(celex: str) -> tuple[dict, str] | None:
 
 
 def board() -> stage_reads.Board:
-    return stage_reads.Board(read, saved=saved, allowed=Allowance().take)
+    return stage_reads.Board(
+        read, saved=saved, allowed=Allowance().take, at_once=AT_ONCE, patience=PATIENCE
+    )
 
 
 def save(celex: str, name: str) -> str:
@@ -145,12 +171,12 @@ def save(celex: str, name: str) -> str:
 
 def main(argv: list[str]) -> int:
     """
-    Read the five acts at once, as the page does, and save each answer.
+    Read the five acts, two at a time like the page, and save each answer.
     """
     name = argv[0] if argv else COMBO
     SAVED.mkdir(exist_ok=True)
     stage._matcher()  # loads once, before the threads
-    with ThreadPoolExecutor() as pool:
+    with ThreadPoolExecutor(AT_ONCE) as pool:
         lines = list(pool.map(lambda celex: save(celex, name), stage.all_acts()))
     print("\n".join(lines))
     return int(any("NOT saved" in line for line in lines))

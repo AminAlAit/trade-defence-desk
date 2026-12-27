@@ -4,12 +4,15 @@ The public page's reads: free models, a daily cap and saved reads. No test here 
 
 import gzip
 import json
+import threading
+import time
 from datetime import date
 from pathlib import Path
 
 import httpx
 import pytest
 from openai import AsyncOpenAI
+from pydantic_ai.exceptions import ModelHTTPError
 
 from trade_defence_desk import demo, free_reads, stage, stage_reads
 
@@ -123,12 +126,92 @@ def test_it_never_asks_without_a_key(monkeypatch, missing):
         free_reads.read(fetched("32026R2311"))
 
 
-def test_what_the_models_are_asked(monkeypatch):
-    seen = []
+def landed(board: stage_reads.Board, seconds: float = 20) -> dict:
+    """
+    Start the board with its threads and wait until every act has landed.
+    """
+    board.start()
+    end = time.time() + seconds
+    while not board.landed() and time.time() < end:
+        time.sleep(0.05)
+    return board.state()
+
+
+def test_at_most_two_acts_are_asked_at_the_same_time():
+    lock, now, most = threading.Lock(), [0], [0]
+
+    def read(f, timeout):
+        with lock:
+            now[0] += 1
+            most[0] = max(most[0], now[0])
+        time.sleep(0.2)
+        with lock:
+            now[0] -= 1
+        return free_reads.saved(f.celex)[0]
+
+    board = stage_reads.Board(read, fake_fetch, saved=free_reads.saved, at_once=2, patience=30)
+    reads = landed(board)
+    assert most[0] == 2
+    assert {c: r.status for c, r in reads.items()} == EXPECTED
+    assert not any(r.saved for r in reads.values())
+
+
+def test_when_the_time_is_up_every_act_shows_its_saved_read(monkeypatch):
+    monkeypatch.setattr(stage_reads, "TOO_LATE", 1.0)
+    asked = []
+
+    def slow(f, timeout):
+        asked.append(f.celex)
+        time.sleep(max(0, timeout))
+        raise TimeoutError
+
+    spent = free_reads.Allowance(acts=25)
+    board = stage_reads.Board(
+        slow, fake_fetch, saved=free_reads.saved, allowed=spent.take, at_once=2, patience=5
+    )
+    reads = landed(board)
+    assert all(r.stage == "done" and r.saved for r in reads.values())
+    assert len(asked) == spent._used <= 2  # an act that never got its turn costs nothing
+
+
+def test_after_start_over_a_waiting_act_is_not_asked():
+    go, asked = threading.Event(), []
+
+    def read(f, timeout):
+        asked.append(f.celex)
+        go.wait(10)
+        return free_reads.saved(f.celex)[0]
+
+    board = stage_reads.Board(read, fake_fetch, saved=free_reads.saved, at_once=2, patience=30)
+    board.start()
+    end = time.time() + 10
+    while time.time() < end and (
+        len(asked) < 2 or any(not r.fetched for r in board.state().values())
+    ):
+        time.sleep(0.05)
+    board.reset()
+    go.set()
+    time.sleep(1)
+    assert len(asked) == 2
+
+
+def test_the_public_board_reads_two_at_a_time_for_90_seconds():
+    board = free_reads.board()
+    assert board.patience == 90 and board._turns._value == 2
+
+
+def models(monkeypatch, *statuses: int) -> list:
+    """
+    A fake server that answers with these statuses in turn; 200 gives a right reading.
+    """
+    seen, left = [], list(statuses)
     reading = free_reads.saved("32026R2311")[0]["reading"]
 
     def server(request: httpx.Request) -> httpx.Response:
         seen.append((request, json.loads(request.content)))
+        status = left.pop(0) if len(left) > 1 else left[0]
+        if status != 200:
+            return httpx.Response(status, json={"error": {"message": "no"}})
         message = {"role": "assistant", "content": json.dumps(reading)}
         return httpx.Response(
             200,
@@ -147,8 +230,14 @@ def test_what_the_models_are_asked(monkeypatch):
         return AsyncOpenAI(**kwargs, http_client=http)
 
     monkeypatch.setattr(free_reads, "AsyncOpenAI", client)
+    monkeypatch.setattr(free_reads, "ASK_AGAIN", 0.05)
     monkeypatch.setenv("OMNIROUTE_URL", "http://models.test/v1")
     monkeypatch.setenv("OMNIROUTE_KEY", "k")
+    return seen
+
+
+def test_what_the_models_are_asked(monkeypatch):
+    seen = models(monkeypatch, 200)
     act = fetched("32026R2311")
     answer = free_reads.read(act)
     [(request, body)] = seen
@@ -157,5 +246,28 @@ def test_what_the_models_are_asked(monkeypatch):
     assert request.headers["Authorization"] == "Bearer k"
     assert "check_quotes" not in json.dumps(body["messages"])
     assert [m["role"] for m in body["messages"]].count("system") == 1
-    assert answer["model"] == "particle-1" and answer["reading"] == reading
+    assert answer["model"] == "particle-1"
+    assert answer["reading"] == free_reads.saved("32026R2311")[0]["reading"]
     assert stage.verdict("lidl", act, answer).status == "accepted"
+
+
+def test_busy_models_are_asked_again(monkeypatch):
+    seen = models(monkeypatch, 429, 503, 200)
+    assert free_reads.read(fetched("32026R2311"), timeout=20)["model"] == "particle-1"
+    assert len(seen) == 3
+
+
+def test_asking_again_stops_when_the_time_is_up(monkeypatch):
+    models(monkeypatch, 429)
+    start = time.time()
+    with pytest.raises(TimeoutError):
+        free_reads.read(fetched("32026R2311"), timeout=1)
+    assert time.time() - start < 5
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_a_refused_key_is_not_asked_again(monkeypatch, status):
+    seen = models(monkeypatch, status)
+    with pytest.raises(ModelHTTPError):
+        free_reads.read(fetched("32026R2311"), timeout=20)
+    assert len(seen) == 1

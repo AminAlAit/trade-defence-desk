@@ -33,9 +33,11 @@ for everyone who has the page open. Add `?page=classic` to the address to see th
 
 The public page does not use the team's AI Router. It asks free AI models through a list called
 `tdd-combo`: when one does not answer, the next one is asked. The page names the model that answered.
+It reads two acts at a time, because free models refuse more at once. When all are busy, it asks again
+after 8 seconds. An act without a new read 90 seconds after the click shows its saved read.
 It allows five new reads of all acts a day, and the key has a daily limit of its own, because a restart
-of the app starts the first count again. After that, or when no free model answers, it shows
-**saved reads**, marked with their date. To save new ones, with `OMNIROUTE_URL` and `OMNIROUTE_KEY` set:
+of the app starts the first count again. After that the page shows only saved reads.
+**Saved reads** are marked with their date. To save new ones, with `OMNIROUTE_URL` and `OMNIROUTE_KEY` set:
 
 ```
 uv run python -m trade_defence_desk.free_reads

@@ -17,6 +17,7 @@ from trade_defence_desk import demo, stage
 
 SLOW = 210.0  # seconds; after this the board says the read is taking longer
 LIMIT = 600.0  # seconds; the router's own lane 1 limit, after this the read has failed
+TOO_LATE = 5.0  # seconds; with less time left a new read is not worth asking for
 READING = ("waiting", "fetched", "python_read", "ai_reading")
 
 
@@ -78,12 +79,14 @@ def _plain(e: Exception, step: str) -> str:
 class Board:
     def __init__(
         self,
-        read: Callable[[stage.Fetched], dict] = read_now,
+        read: Callable[..., dict] = read_now,
         fetch: Callable[[str], bytes] = stage.fetch,
         limit: float | None = None,
         slow: float | None = None,
         saved: Callable[[str], tuple[dict, str] | None] | None = None,
         allowed: Callable[[], bool] | None = None,
+        at_once: int | None = None,
+        patience: float | None = None,
     ):
         self.read = read
         self.fetch = fetch
@@ -91,6 +94,8 @@ class Board:
         self.slow = _slow() if slow is None else slow
         self.saved = saved  # the public page: a saved read when no new one can be had
         self.allowed = allowed  # the public page: may one more act be read today?
+        self.patience = patience  # the public page: seconds from the click to a saved read
+        self._turns = threading.Semaphore(at_once) if at_once else None  # None: all together
         self._lock = threading.Lock()
         self._verdict_lock = threading.Lock()  # the name matcher loads once, not five times
         self._reads: dict[str, Read] = {}
@@ -170,17 +175,41 @@ class Board:
             self._reads[read.celex] = replace(now, **changes)
             return True
 
-    def _answer(self, fetched: stage.Fetched) -> tuple[dict, str]:
+    def _left(self, read: Read) -> float | None:
+        """
+        Seconds until the saved read shows, counted from the click. None: no such limit.
+        """
+        return None if self.patience is None else read.started + self.patience - time.time()
+
+    def _new(self, read: Read, fetched: stage.Fetched) -> dict:
+        """
+        A new answer, once it is this act's turn. Raises when time or today's reads run out.
+        """
+        left = self._left(read)
+        wait = None if left is None else max(0.0, left)
+        if self._turns and not self._turns.acquire(timeout=wait):
+            raise demo.LiveFailed("the other acts took all the time")
+        try:
+            left = self._left(read)
+            if left is not None and left < TOO_LATE:
+                raise demo.LiveFailed("the other acts took all the time")
+            # after Start over nobody waits for this read, so it is not asked
+            if not self._set(read, stage="ai_reading"):
+                raise demo.LiveFailed("the page was started over")
+            if self.allowed is not None and not self.allowed():
+                raise demo.LiveFailed("today's new reads are used up")
+            return self.read(fetched) if left is None else self.read(fetched, timeout=left)
+        finally:
+            if self._turns:
+                self._turns.release()
+
+    def _answer(self, read: Read, fetched: stage.Fetched) -> tuple[dict, str]:
         """
         A new answer and no date, or the saved one and its date when no new one can be had.
         """
         kept = self.saved(fetched.celex) if self.saved else None
-        if self.allowed is not None and not self.allowed():
-            if kept is None:
-                raise demo.LiveFailed("today's new reads are used up")
-            return kept
         try:
-            return self.read(fetched), ""
+            return self._new(read, fetched), ""
         except Exception as e:
             if kept is None:
                 raise
@@ -196,9 +225,8 @@ class Board:
             step = "Python could not read the act"
             fetched = stage.prepare(read.celex, raw, time.perf_counter() - start)
             self._set(read, stage="python_read", fetched=fetched)
-            self._set(read, stage="ai_reading")
             step = "The AI model gave no answer"
-            answer, saved = self._answer(fetched)
+            answer, saved = self._answer(read, fetched)
             step = "The verdict could not be worked out"
             with self._verdict_lock:
                 verdict = stage.verdict(read.company, fetched, answer)
