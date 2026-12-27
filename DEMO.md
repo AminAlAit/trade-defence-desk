@@ -35,7 +35,7 @@ Add `?page=classic` to the address to see the M2 page at any time.
 If an act shows an error, click **Fetch it again**. On the public page, BMW's tab **The act's words**
 can stay empty until all five reads are done.
 
-## The M2 page: how to run and present it
+## The M2 page: the older demo of 4 Dec
 
 Five minutes in all:
 
@@ -81,11 +81,10 @@ Streamlit Cloud does not always pick up a push. In **Manage app**, click **Reboo
 two minutes, then run the check from the repository root:
 
 ```
-uv run --with playwright python scripts/check_online.py
+uv run --with playwright python scripts/check_online.py "https://trade-defence-desk.streamlit.app/?page=classic"
 ```
 
-The script knows only the M2 page, so give it the address with `?page=classic` when the stage page
-is up. It opens the page (and wakes it if it sleeps), then checks the first tab's numbers, that the
+The script knows only the M2 page, so the address ends in `?page=classic`. It opens the page (and wakes it if it sleeps), then checks the first tab's numbers, that the
 sidebar names who made each step, that no part failed to load, and the euro range. It prints
 one line per check and ends with **all checks passed**, or exits with an error.
 

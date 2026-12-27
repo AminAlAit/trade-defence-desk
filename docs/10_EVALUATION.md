@@ -147,7 +147,7 @@ A missed bar is a finding, not a failure.
 
 ```
 Sealed exam: 25 acts (n = 19 with company tables), labelled blind, split by case,
-run at tag holdout-freeze (2026-12-11), provider and model: AI Router, glm-5.3.
+run at tag holdout-freeze (2026-12-11), second run, model: glm-5.3 through the team's AI Router.
 
 Main number: company tables fully correct among accepted acts
 | System      | Correct | Coverage | 95 % interval  |

@@ -157,6 +157,6 @@ This is the plan. Built: `GET /health`, `GET /acts`, `GET /acts/{celex}/text` an
   and `postgres`.
 - **Online:** the demo page on Streamlit Community Cloud (D-26). The daily job runs in
   GitHub Actions.
-- **After every deploy:** `scripts/check_online.py` opens the older demo page online and checks the
-  numbers, who made each step, the euro range and that nothing failed. See DEMO.md.
+- **After every deploy:** `scripts/check_online.py` checks the older demo page online: the
+  numbers, who made each step, the euro range and that nothing failed. Its address is in DEMO.md.
 - **Data:** public acts and a synthetic importer. Nothing else is ever uploaded.

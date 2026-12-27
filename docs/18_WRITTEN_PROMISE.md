@@ -179,4 +179,5 @@ a failure.
   so the one second run was used (`968ad051fcb9`, same commit and prompt version, 1 technical
   failure). The second run is the reported one, with the first next to it. The 90 % bar was not
   reached.
-- **Sun 27 Dec:** the status line at the top was updated. Nothing else changed.
+- **Sun 27 Dec:** the status line at the top and the line about the exam above were
+  written. The promise itself did not change.
