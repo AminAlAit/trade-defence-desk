@@ -12,3 +12,5 @@ mlflow.db
 mlartifacts/
 models/*
 !models/name_matcher/
+.hypothesis/
+.coverage

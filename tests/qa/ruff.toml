@@ -1,0 +1,12 @@
+# Stricter lint for the QA tests only. It extends the root settings, it does not replace them.
+extend = "../../pyproject.toml"
+# Paths in an extending file count from this folder, so point back at the repo root, or
+# the package would stop sorting as first party.
+src = ["../..", "../../src"]
+
+[lint]
+extend-select = ["PT", "SIM", "RET", "ARG", "PERF", "C4"]
+
+[lint.per-file-ignores]
+# find_spec must keep the import system's signature even where it ignores an argument.
+"conftest.py" = ["ARG002"]
