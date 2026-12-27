@@ -1,0 +1,8 @@
+id: C05
+by: lane_c
+celex: 32026R2311
+field: origins[0].value
+was: "Republic of Korea"
+now: "Republic of China"
+expect_caught: true
+why: "the origin country was changed"

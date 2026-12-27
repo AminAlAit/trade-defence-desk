@@ -1,0 +1,8 @@
+id: C01
+by: lane_c
+celex: 32026R2393
+field: duty_rows[0].rate_text
+was: "39,8"
+now: "38,9"
+expect_caught: true
+why: "two digits in the rate were swapped"

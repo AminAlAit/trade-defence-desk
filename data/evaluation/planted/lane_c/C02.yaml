@@ -1,0 +1,8 @@
+id: C02
+by: lane_c
+celex: 32026R2393
+field: cn_codes[1].value
+was: "5603 14 20"
+now: "ex 5603 14 80"
+expect_caught: false
+why: "a different code from the same quoted list was assigned to this entry"

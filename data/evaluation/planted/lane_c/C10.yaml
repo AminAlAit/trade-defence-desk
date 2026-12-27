@@ -1,0 +1,8 @@
+id: C10
+by: lane_c
+celex: 32025R2409
+field: product_text.value
+was: "certain non-woven needle-punched sheets of polyester filaments"
+now: "certain non-woven needle-punched sheets of polypropylene filaments"
+expect_caught: true
+why: "polyester was changed to polypropylene in the product name"
