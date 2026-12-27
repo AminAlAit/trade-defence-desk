@@ -21,7 +21,7 @@ estimates `[EST]`. The watcher raises the risk at the Friday review.
 | R14 | **Hosting surprises** on presentation day. | medium | medium | Check the free-tier limits. Create the online database in week 3. Wake the service before the demo. The laptop version and the backup video are the fallbacks. | lane A |
 | R15 | **A heavy job freezes a laptop.** | medium | low | Small sample first, one job at a time. | lane B |
 | R16 | **Someone reads the desk as legal advice.** | low | medium | The footer and the export say what the desk is not. | lane C |
-| R17 | **Real producer names appear next to an invented importer** and look like an accusation. | low | low | The importer is marked as invented everywhere. Producer names come from public acts and only show how matching works. | lane B |
+| R17 | **Real producer names appear next to an invented importer** and look like an accusation. | low | low | The importer is marked as invented on the older page. The stage page uses four real company names with invented purchases; README and DEMO.md say so. Producer names come from public acts and only show how matching works. | lane B |
 | R18 | **Too few acts of the kind we need.** Only about a third set duties. | high | high | 24 months of acts. Real counts on Tue 24 Nov. At least 12 acts with company tables in the exam. | lane B |
 
 The Friday warning signs are in [09_ROADMAP.md](09_ROADMAP.md).

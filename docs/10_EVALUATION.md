@@ -143,25 +143,32 @@ A missed bar is a finding, not a failure.
 - **Cards:** each model piece gets one page on its training data, test set, number, known
   limits and intended use.
 
-## The results table we will fill in
+## The results table
 
 ```
-Sealed exam: 25 acts (n = .. with company tables), labelled blind, split by case,
-run once at tag holdout-freeze (2026-12-11), provider and model: .. .
+Sealed exam: 25 acts (n = 19 with company tables), labelled blind, split by case,
+run at tag holdout-freeze (2026-12-11), provider and model: AI Router, glm-5.3.
 
 Main number: company tables fully correct among accepted acts
-| System      | Correct  | Coverage | 95 % interval |
-| Parser only | .. of .. | 100 %    |               |
-| Model only  | .. of .. | 100 %    |               |
-| Combined    | .. of .. | .. %     |               |
+| System      | Correct | Coverage | 95 % interval  |
+| Parser only | 2 of 19 | 100 %    | 2.9 to 31.4 %  |
+| Model only  | 5 of 19 | 100 %    | 11.8 to 48.8 % |
+| Combined    | 1 of 3  | 16 %     | 6.1 to 79.2 %  |
 
-For information: product codes .., dates .., origins .., quote gate .. %,
-planted errors caught .. of 20. Model-written numbers outside quotes: 0.
-Cost per act .. EUR, slowest 5 % of acts above .. s.
-Name matcher: .. right when deciding alone (baseline ..), .. % sent to a person, n = .. pairs.
-Scope judge: .. of .. correct, .. missed, .. not sure, n = .. pairs from .. acts.
+For information: quote gate 195 of 195 (100 %), technical failures: 1.
+Name matcher: 106 of 107 (99.1 %) right when deciding alone (baseline 107 of 108), 39.2 % sent to a person, n = 291 pairs.
+Planted errors, scope judge, cost per act and slowest acts: not measured.
 ```
 
-Every ".." is empty on purpose. We have no results yet. An earlier review of the idea
-showed a mock-up of such a table with made-up scores. If you ever meet those numbers,
-they are not ours.
+**We did not reach our bar.** We had promised at least 90 % for the combined system among the
+acts it accepted. It accepted 3 acts, and 2 of them were wrong. The other 16 went to a person.
+What held is the quote gate: every quote the desk checked was found word for word in the act.
+A quote that exists can still come from the wrong row.
+
+These numbers are from the second run. The first run the same day had 5 technical failures
+(`glm-5.3` gave no answer), so the one extra run our rules allow was used, on the same commit
+and prompt. The first run gave: parser 2 of 19, model 4 of 19, combined 1 of 2 at 11 % coverage,
+quote gate 150 of 150.
+
+An earlier review of the idea showed a mock-up of such a table with made-up scores. If you ever
+meet those numbers, they are not ours.

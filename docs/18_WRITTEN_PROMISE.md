@@ -1,8 +1,8 @@
 # 18 The written promise (pre-registration)
 
-**Status: draft, not agreed yet.** Lane A wrote it. Lanes B and C read it and agree before
-it is committed, at the latest with the tag `holdout-freeze` on Thu 10 Dec. After that,
-nothing below changes without a line in "Changes after the commit".
+**Status: used for the sealed exam on Fri 11 Dec 2026**, at the tag `holdout-freeze`. The result
+is in [10_EVALUATION.md](10_EVALUATION.md). The promise below is as it was before the run; anything
+added since has a line in "Changes after the commit".
 
 This page says how the sealed exam will be scored, before anyone sees an exam result. The
 rules come from [10_EVALUATION.md](10_EVALUATION.md). The scoring code is
@@ -175,3 +175,8 @@ a failure.
   three tries a minute apart, before it counts as a technical failure. In a dry run on 21
   practice acts, 6 were technical failures, at least one because the router answered with
   another model while `glm-5.3` was busy. No exam result had been seen.
+- **Fri 11 Dec, the exam:** it ran twice. The first run (`59a802c1d661`) had 5 technical failures,
+  so the one second run was used (`968ad051fcb9`, same commit and prompt version, 1 technical
+  failure). The second run is the reported one, with the first next to it. The 90 % bar was not
+  reached.
+- **Sun 27 Dec:** the status line at the top was updated. Nothing else changed.

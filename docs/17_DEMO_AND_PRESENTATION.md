@@ -1,7 +1,9 @@
 # 17 Demo and final presentation
 
-The plan for the last day. Length and format are `[VERIFY]` with the coaches. This plan
-assumes 12 minutes plus questions.
+**This is the plan from November, kept as it was.** On Fri 18 Dec we showed the stage page instead:
+five real acts read fresh, for four importers, then each lane's part. See [DEMO.md](../DEMO.md).
+
+Length and format are `[VERIFY]` with the coaches. This plan assumes 12 minutes plus questions.
 
 ## The story in one breath
 

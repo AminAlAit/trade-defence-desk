@@ -81,4 +81,6 @@ Keep these labels when you repeat a fact. Never turn an `[EST]` or `[INVENTED]` 
 
 - Real: the acts, their numbers, their producer names, their dates. Four acts are in `data/sample_acts/`.
 - Invented: Bergmann Outdoor GmbH, Thomas, Bergmann's purchases and euro amounts, and any act marked `[INVENTED]`.
-- Not yet existing: every result. Any score in `docs/examples/` is an illustration, not a result of ours.
+- Mixed: the stage page uses the real names Lidl, BASF, Jack Wolfskin and BMW with invented purchases.
+- Real too: the results of the sealed exam, in `README.md` and `docs/10_EVALUATION.md`. Any score in
+  `docs/examples/` is an illustration, not a result of ours.
