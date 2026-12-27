@@ -83,7 +83,7 @@ because they are not steps of one act: the upload, the traces and the evaluation
 | 2 | `triage` | B | the title | the type of act | fixed rules on the title |
 | 3 | `normalise` | A | raw text | title, recitals, articles, annexes, each paragraph with an id | Python (`lxml`) |
 | 4 | `parse_tables` | A | the duty table | one row per code: kind of row, rate, all names in the row | Python, no model |
-| 5 | `extract_llm` | A | the operative part and the annexes | products, codes, origins, stage, dates, which older act it changes; a quote for every field | `gpt-oss-120b` on Groq, typed output through PydanticAI |
+| 5 | `extract_llm` | A | the operative part and the annexes | products, codes, origins, stage, dates, which older act it changes; a quote for every field | `glm-5.3` through the AI Router (D-28), typed output through PydanticAI |
 | 6 | `verify` | A | the extraction and the text | a status per field | quote search, value inside its quote, code list lookup, parser against model |
 | 7 | `ledger` | B | checked extractions | measures with rates, names, products, events and dates | SQL views or a Python build step |
 | | `importer` | C | a CSV upload | checked suppliers and purchase lines | Pydantic |
@@ -128,9 +128,15 @@ Until the real producer of a contract exists, everyone works from example files
 | replay | the screens play back stored run events at a chosen speed, marked "replay" | the presentation |
 | live | one act runs with real model calls, no cache | the live part of the presentation, and the one exam run |
 
+Not built by the end of the project: `scope_judge`, `exposure` and `decisions` as parts of their own. The
+demo pages work out their euro range themselves.
+
 The commands: `tdd backfill`, `tdd daily`, `tdd replay`.
 
 ## The API, first cut
+
+This is the plan. Built: `GET /health`, `GET /acts`, `GET /acts/{celex}/text` and
+`GET /acts/{celex}/rates`.
 
 | Path | Purpose |
 |---|---|
@@ -151,6 +157,6 @@ The commands: `tdd backfill`, `tdd daily`, `tdd replay`.
   and `postgres`.
 - **Online:** the demo page on Streamlit Community Cloud (D-26). The daily job runs in
   GitHub Actions.
-- **After every deploy:** `scripts/check_online.py` opens the online page and checks the
-  numbers, who made each step, the euro range and that nothing failed. See DEMO.md.
+- **After every deploy:** `scripts/check_online.py` checks the older demo page online: the
+  numbers, who made each step, the euro range and that nothing failed. Its address is in DEMO.md.
 - **Data:** public acts and a synthetic importer. Nothing else is ever uploaded.

@@ -1,6 +1,6 @@
 # 09 Roadmap
 
-Mon 23 Nov to Fri 18 Dec 2026. The final presentation is on 17 or 18 Dec `[VERIFY]`.
+Mon 23 Nov to Fri 18 Dec 2026. The final presentation was on Fri 18 Dec.
 Course days still take time, so we count on 14 to 16 real working days per person `[EST]`.
 
 ## Four Fridays
@@ -82,6 +82,9 @@ B-11, C-07 with C-08). They may shrink. Each keeps its test set and its line in 
 | Wed 16 | slides final; rehearsal 2; record the backup video |
 | Thu 17 | rehearsal 3 in the morning, or the presentation itself |
 | Fri 18 | the presentation if it is on the 18th; tag `v1.0` |
+
+**Where we stopped:** the exam ran on 11 Dec and we presented on 18 Dec. The planted-error test, the
+scope judge and the tag `v1.0` were not finished.
 
 ## The weekly rhythm
 

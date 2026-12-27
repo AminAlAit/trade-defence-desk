@@ -9,11 +9,11 @@ Cards). The number at the bottom stays empty until the sealed exam has run.
 |---|---|
 | What it does | Reads one act and gives its fields: the duty table, product, CN codes, origins, the kind of duty, when the act applies, the older act it follows. Every value comes with a quote and the id of the paragraph it is from. |
 | Model | `glm-5.3`, through the team's AI Router. An answer from any other model counts as a technical failure, so a run uses one model (AI rule 6). |
-| Settings | temperature 0, at most 16 000 output tokens, 600 s per call, at most 6 requests per act. Prompt version `v2-0d425a75`. |
+| Settings | temperature 0, at most 32 000 output tokens (16 000 until 9 Dec, raised before the exam, see `docs/18_WRITTEN_PROMISE.md`), 600 s per call, at most 6 requests per act. Prompt version `v2-0d425a75`. |
 | How it answers | A fixed answer shape (`Reading` in `extract.py`). The model checks its quotes once with the tool `check_quotes` before it answers. |
 | Training data | None of ours. The model is used as it is, with written instructions (`INSTRUCTIONS` in `extract.py`). Nothing is fine-tuned. |
 | Tuned on | The practice set only. |
-| Tested on | The sealed exam: 25 acts from 15 cases, labelled blind, run once on Fri 11 Dec. |
+| Tested on | The sealed exam: 25 acts from 15 cases, labelled blind, run on Fri 11 Dec. |
 
 ## Where it sits
 
@@ -41,7 +41,7 @@ Four acts are a smoke test, not a result.
 - **One provider.** When the AI Router fails, the act counts as a technical failure, never as
   a pass. The exam allows one more run after a technical failure, with the same setup.
 - **Slow.** About a minute or two per act.
-- **Small evidence so far.** See above.
+- **Weak on new acts.** In the sealed exam it read 5 of 19 company tables fully right.
 
 ## Intended use
 
@@ -50,10 +50,10 @@ Four acts are a smoke test, not a result.
 
 ## The number
 
-Filled in after the sealed exam, from the results table (`docs/10_EVALUATION.md`):
+From the sealed exam, second run (`docs/10_EVALUATION.md`). The first run is in brackets:
 
 ```
-Model only: .. of .. company tables fully correct, 95 % interval .. to .. %.
-Combined:   .. of .. among accepted acts, coverage .. %.
-Quote gate: .. %. Technical failures: .. .
+Model only: 5 of 19 company tables fully correct, 95 % interval 11.8 to 48.8 % (4 of 19).
+Combined:   1 of 3 among accepted acts, coverage 16 % (1 of 2, 11 %).
+Quote gate: 195 of 195, 100 % (150 of 150). Technical failures: 1 (5).
 ```
