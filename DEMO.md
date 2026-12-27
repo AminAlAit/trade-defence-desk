@@ -29,8 +29,20 @@ uv run --env-file .env tdd demo
 ```
 
 Online: https://trade-defence-desk.streamlit.app. The reads are shared, so **Start over** clears them
-for everyone who has the page open. When the AI Router does not answer, the M2 page shows instead.
-Add `?page=classic` to the address to see the M2 page at any time.
+for everyone who has the page open. Add `?page=classic` to the address to see the M2 page.
+
+The public page does not use the team's AI Router. It asks free AI models through a list called
+`tdd-combo`: when one does not answer, the next one is asked. The page names the model that answered.
+It allows five new reads of all acts a day, and the key has a daily limit of its own, because a restart
+of the app starts the first count again. After that, or when no free model answers, it shows
+**saved reads**, marked with their date. To save new ones, with `OMNIROUTE_URL` and `OMNIROUTE_KEY` set:
+
+```
+uv run python -m trade_defence_desk.free_reads
+```
+
+These free models are not the one in the sealed exam (`glm-5.3`), so the exam results say nothing
+about them.
 
 If an act shows an error, click **Fetch it again**. On the public page, BMW's tab **The act's words**
 can stay empty until all five reads are done.
@@ -68,10 +80,11 @@ Only the owner of the GitHub repository can do this.
    follows this branch, not `main`, so after a merge bring the branch level with `main`.
 4. App URL: `trade-defence-desk`.
 5. **Advanced settings:** Python **3.13** (the project needs it; the default is older). With
-   no secrets the app shows the M2 page. The stage page needs `ROUTER_URL`, `ROUTER_TOKEN` and
+   no secrets the app shows saved reads. New reads need `OMNIROUTE_URL`, `OMNIROUTE_KEY` and
    `TS_AUTHKEY` there. Never write their values in this repository.
 6. **Deploy.** The first build takes a few minutes.
-7. Check the M2 page once: the sidebar says **AI Router offline**, the first tab says **8 of 8** and
+7. Press **Read the five acts** once. All five rows fill in. With no secrets, each one is marked **saved**.
+8. Check the M2 page once, at `?page=classic`: the sidebar says **AI Router offline**, the first tab says **8 of 8** and
    **Accepted**, the third tab reads **30** purchase lines, and the fourth tab shows
    **215,720 to 250,120 euros**.
 
