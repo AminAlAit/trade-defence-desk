@@ -13,6 +13,8 @@ The `tdd` command: one entry point for the team's tools.
     tdd eval run
     tdd demo
     tdd cn-codes 2026
+    tdd study act-type practice
+    tdd study act-type exam LABELS.csv OUT_DIR
 """
 
 from __future__ import annotations
@@ -114,11 +116,30 @@ def main(argv: list[str] | None = None) -> int:
     cn_group = groups.add_parser("cn-codes", help="download the official CN code list")
     cn_group.add_argument("years", nargs="+", type=int, help="the years, like 2026")
 
+    study_group = groups.add_parser("study", help="studies that are not part of the desk")
+    study_commands = study_group.add_subparsers(dest="command", required=True)
+    act_type = study_commands.add_parser("act-type", help="B-15: three ways to find the act type")
+    act_type_runs = act_type.add_subparsers(dest="run", required=True)
+    act_type_runs.add_parser("practice", help="dry run on the practice set, for information")
+    act_type_exam = act_type_runs.add_parser("exam", help="the sealed exam, once")
+    act_type_exam.add_argument(
+        "labels", type=Path, help="celex,act_type by lane C, outside the repo"
+    )
+    act_type_exam.add_argument(
+        "out", type=Path, help="a folder outside the repo for per-act answers"
+    )
+
     args = parser.parse_args(argv)
     if args.group == "cn-codes":
         from trade_defence_desk import cn_codes
 
         return cn_codes.run(args.years)
+    if args.group == "study":
+        from trade_defence_desk import act_type_study
+
+        if args.run == "exam":
+            return act_type_study.exam(args.labels, args.out)
+        return act_type_study.practice()
     if args.group == "backfill":
         ingest.backfill(args.months, args.store, args.report, end=args.end)
         return 0
