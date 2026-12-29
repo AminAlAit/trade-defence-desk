@@ -2,6 +2,7 @@
 The desk page in Streamlit: it shows without a key, and a visitor can only ask for the examples.
 """
 
+import runpy
 from pathlib import Path
 
 import streamlit as st
@@ -29,6 +30,25 @@ def test_one_act_can_be_read_again_and_a_running_read_is_shared():
     board._set(board.get("32026R2656"), stage="done")
     assert board.ask("32026R2656")
     assert set(board.state()) == {"32026R2656"}
+
+
+def test_the_same_question_twice_starts_one_read(monkeypatch):
+    """
+    The page repeats its question every second. Only a new token starts a new read.
+    """
+    asked = []
+    monkeypatch.setattr(stage_reads.Board, "ask", lambda _, celex: asked.append(celex))
+    monkeypatch.setattr(desk_data, "ONLINE", "http://localhost:1/none")
+    at = AppTest.from_file(str(PAGE), default_timeout=60).run()
+    page = runpy.run_path(str(PAGE))
+    state = {}
+    monkeypatch.setattr(st, "session_state", state)
+    for number, token in [("2650", "a"), ("2650", "a"), ("2650", "b"), ("9999", "c"), (None, "d")]:
+        state["desk"] = {"read": {"id": number, "token": token}}
+        page["_ask"]()
+    assert not at.exception
+    assert asked == ["32026R2650", "32026R2650"]
+    assert state["asked"] == {"number": "2650", "token": "b"}
 
 
 def test_the_template_has_no_plain_table_tags():

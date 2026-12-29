@@ -53,33 +53,25 @@ def _file(name: str) -> str:
 def _ask() -> None:
     """
     A visitor wants to see one act read again. Only the acts of the examples can be asked for.
+    The page repeats the question every second with the same token, to see how far the read is.
     """
     wanted = st.session_state["desk"].get("read") or {}
-    celex = f"32026R{wanted.get('id')}"
-    if wanted.get("id") in desk_data.examples():
-        _board().ask(celex)
-        st.session_state["asked"] = {"celex": celex, "token": str(wanted.get("token"))}
+    number, token = wanted.get("id"), str(wanted.get("token"))
+    asked = st.session_state.get("asked") or {}
+    if number in desk_data.examples() and token != asked.get("token"):
+        _board().ask(f"32026R{number}")
+        st.session_state["asked"] = {"number": number, "token": token}
 
 
-def _read():
-    asked = st.session_state.get("asked")
-    return _board().get(asked["celex"]) if asked else None
-
-
-def _reading() -> bool:
-    read = _read()
-    return read is not None and read.stage not in ("done", "failed")
-
-
+@st.fragment
 def _show() -> None:
     data = desk_data.page(_feed())
-    if (read := _read()) is not None:
-        example = data["examples"][read.celex.removeprefix("32026R")]
-        token = st.session_state["asked"]["token"]
-        data["ask"] = desk_data.new_steps(read, example) | {"token": token}
+    if asked := st.session_state.get("asked"):
+        number = asked["number"]
+        if read := _board().get(f"32026R{number}"):
+            steps = desk_data.new_steps(read, data["examples"][number])
+            data["ask"] = steps | {"token": asked["token"]}
     DESK(key="desk", data=data, on_read_change=_ask)
-    if _reading() != st.session_state["following"]:  # start or stop looking every second
-        st.rerun()
 
 
 st.set_page_config("Trade Defence Desk", layout="wide")
@@ -90,6 +82,5 @@ DESK = st.components.v2.component(
     css=_file("page.css"),
     js=_file("page.js"),
 )
-st.session_state["following"] = _reading()
-st.fragment(_show, run_every=1 if st.session_state["following"] else None)()
+_show()
 _get_ready()

@@ -29,6 +29,7 @@ const PILES = [
   { n: 16, icon: 'person', cls: 'crate person', pileCls: 'pile crowd', label: '16 went to a person' },
 ];
 const FIRST = 5; // acts in the list before "Show all"
+const LONGEST = 110000; // milliseconds until the saved read shows if Python stays silent
 const SVG = 'http://www.w3.org/2000/svg';
 
 // ---------------------------------------------------------------- the template
@@ -155,7 +156,7 @@ class Desk {
 
   listen() {
     const stop = new AbortController(), { signal } = stop;
-    this.stop = () => { stop.abort(); clearTimeout(this.later); this.lock(false); };
+    this.stop = () => { stop.abort(); clearTimeout(this.later); clearTimeout(this.next); this.lock(false); };
     history.scrollRestoration = 'manual';
     addEventListener('popstate', () => {
       clearTimeout(this.later);
@@ -191,7 +192,19 @@ class Desk {
   read(id) {
     const token = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     this.set({ watching: true, pick: id, token, saved: false });
-    this.ask({ id, token });
+    this.begun = Date.now();
+    this.look();
+  }
+
+  // Asks Python every second until this read is over. A question that gets lost does no harm.
+  look() {
+    clearTimeout(this.next);
+    const S = this.open, live = this.data.ask;
+    const over = live && live.token === S.token && (live.done >= 5 || live.failed);
+    if (!S.watching || S.saved || over) return;
+    if (Date.now() - this.begun > LONGEST) { this.set({ saved: true }); return; }
+    this.ask({ id: S.pick, token: S.token });
+    this.next = setTimeout(() => this.look(), 1000);
   }
 
   watch(e, id) { this.opener = e.currentTarget; this.read(id); }
