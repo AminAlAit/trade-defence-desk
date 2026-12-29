@@ -1,0 +1,75 @@
+name: feed
+
+# After every daily run: read the new acts twice and write what the desk page shows, as
+# feed.json on the branch desk-data. The page takes that file from there.
+#
+# The AI model needs three secrets: TS_AUTHKEY, OMNIROUTE_URL and OMNIROUTE_KEY, the same as
+# in the app. Without them the record still grows, with Python's read only.
+
+permissions:
+  contents: write # only for the branch desk-data
+
+on:
+  workflow_run:
+    workflows: [daily]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HAS_KEYS: ${{ secrets.TS_AUTHKEY != '' && secrets.OMNIROUTE_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"
+
+      - name: Install
+        run: uv sync --locked
+
+      - name: Take the record from its branch, or start with the copy in the repository
+        run: |
+          mkdir record
+          cd record
+          git init --quiet --initial-branch desk-data
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git fetch --quiet --depth 1 origin desk-data && git reset --quiet --hard FETCH_HEAD || true
+          test -f feed.json || cp ../src/trade_defence_desk/desk_page/feed.json feed.json
+
+      - name: Connect to the free AI models
+        if: env.HAS_KEYS == 'true'
+        uses: tailscale/github-action@v3
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+
+      - name: Read the new acts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          OMNIROUTE_URL: ${{ secrets.OMNIROUTE_URL }}
+          OMNIROUTE_KEY: ${{ secrets.OMNIROUTE_KEY }}
+        run: uv run python -m trade_defence_desk.desk_feed record/feed.json
+
+      - name: Put the record back on its branch
+        run: |
+          cd record
+          git add feed.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "Record of $(date -u +%Y-%m-%d)"
+          git push --quiet origin HEAD:desk-data
