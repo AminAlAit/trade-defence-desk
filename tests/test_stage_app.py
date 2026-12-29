@@ -559,13 +559,15 @@ def test_no_forbidden_words(monkeypatch, params, states):
     assert not any(dash in text(at) for dash in (chr(0x2014), chr(0x2013), " -" + "- "))
 
 
-def test_tdd_demo_opens_the_stage_page_by_default(monkeypatch):
+def test_tdd_demo_opens_the_older_pages_on_request(monkeypatch):
     from trade_defence_desk import cli
 
     started = {}
     monkeypatch.setattr(demo, "load_env", lambda *_: None)
     monkeypatch.setattr(cli.subprocess, "call", lambda command, cwd: started.update(c=command) or 0)
     assert cli.main(["demo"]) == 0
+    assert Path(started["c"][4]).name == "desk_app.py"
+    assert cli.main(["demo", "--page", "stage"]) == 0
     assert Path(started["c"][4]) == PAGE
     assert started["c"][started["c"].index("--server.address") + 1] == "localhost"
     assert cli.main(["demo", "--page", "m2"]) == 0

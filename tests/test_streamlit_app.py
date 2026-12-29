@@ -1,5 +1,5 @@
 """
-The cloud entry file: the stage page with or without keys, and the older page on request.
+The cloud entry file: the desk page with or without keys, and the older pages on request.
 """
 
 from pathlib import Path
@@ -30,8 +30,14 @@ def words(at: AppTest) -> str:
     return " ".join(str(m.value) for m in at.markdown)
 
 
-def test_the_stage_page_shows_even_without_keys(monkeypatch):
+def test_the_desk_page_shows_even_without_keys(monkeypatch):
     at = entry(monkeypatch)
+    assert not at.exception
+    assert "Does a new EU duty act hit an importer" not in words(at)
+
+
+def test_the_stage_page_on_request(monkeypatch):
+    at = entry(monkeypatch, page="stage")
     assert not at.exception
     assert "Does a new EU duty act hit an importer" in words(at)
     assert "for every visitor" in words(at)

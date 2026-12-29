@@ -1,7 +1,7 @@
 """
 The demo page for Streamlit Community Cloud, which runs this file from the repository root.
-With the keys in the app's secrets, the stage page asks free AI models over Tailscale. Without
-them it shows saved reads. With ?page=classic it shows the older demo page.
+With the keys in the app's secrets, the desk page asks free AI models over Tailscale. Without
+them it shows saved reads. ?page=stage and ?page=classic show the two older pages.
 On a laptop, use: uv run tdd demo
 """
 
@@ -13,6 +13,7 @@ import runpy
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -155,12 +156,31 @@ def join_tailnet() -> tuple[str, float]:
     return "connected", time.time()
 
 
+def keep_trying() -> None:
+    while join_tailnet()[0] not in ("connected", "no Tailscale"):
+        time.sleep(RETRY)
+        join_tailnet.clear()
+
+
+@st.cache_resource(show_spinner=False)
+def join_behind() -> threading.Thread:
+    """
+    Connect while the desk page already shows. Until then it has the saved reads.
+    """
+    thread = threading.Thread(target=keep_trying, daemon=True)
+    thread.start()
+    return thread
+
+
 copy_secrets()
-result, when = join_tailnet()
-if result not in ("connected", "no Tailscale") and time.time() - when > RETRY:
-    join_tailnet.clear()  # try again on the next click
-if st.query_params.get("page") != "classic":
-    os.environ["TDD_PUBLIC"] = "1"  # shared reads, free models, saved reads as the fallback
-    runpy.run_path(str(PAGES / "stage_app.py"), run_name="__main__")
+os.environ["TDD_PUBLIC"] = "1"  # shared reads, free models, saved reads as the fallback
+page = st.query_params.get("page")
+if page not in ("stage", "classic"):
+    join_behind()
+    runpy.run_path(str(PAGES / "desk_app.py"), run_name="__main__")
 else:
-    runpy.run_path(str(PAGES / "demo_app.py"), run_name="__main__")
+    result, when = join_tailnet()
+    if result not in ("connected", "no Tailscale") and time.time() - when > RETRY:
+        join_tailnet.clear()  # try again on the next click
+    script = "stage_app.py" if page == "stage" else "demo_app.py"
+    runpy.run_path(str(PAGES / script), run_name="__main__")
