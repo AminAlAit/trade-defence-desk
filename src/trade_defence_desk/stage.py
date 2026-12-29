@@ -208,6 +208,13 @@ def prepare(celex: str, raw: bytes, seconds: float = 0.0) -> Fetched:
     What the page shows before the model answers: title, date, and Python's duty table.
     """
     guard(celex)
+    return read_act(celex, raw, seconds)
+
+
+def read_act(celex: str, raw: bytes, seconds: float = 0.0) -> Fetched:
+    """
+    The same for any act, also one that is not in the catalogue above.
+    """
     sections = normalise(raw, celex)
     title = next((s.text for s in sections if s.kind == "title"), "")
     heading, date = _heading(title)

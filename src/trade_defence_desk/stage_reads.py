@@ -123,6 +123,17 @@ class Board:
             self._begin(celex)
         return True
 
+    def ask(self, celex: str) -> bool:
+        """
+        A new read of one act. A read that still runs is shared, not started twice.
+        """
+        stage.guard(celex)
+        with self._lock:
+            if celex in self._reads and self._now(self._reads[celex]).stage in READING:
+                return False
+            self._begin(celex)
+        return True
+
     def reset(self) -> None:
         """
         Forget every read; threads still running are ignored when they finish.
