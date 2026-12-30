@@ -31,7 +31,6 @@ FULL = 6  # days with new acts on the quay; older ones are only in the list
 STACK = 4  # containers on top of each other
 PHONE = {"full": 1, "none": 0.25, "none rest": 0, "tail": 1.5, "tail on": 1.5}  # width of a place
 PHONE_FULL = 7.5
-NUMBERS = "No One Two Three Four Five Six Seven Eight Nine".split()
 
 
 # ------------------------------------------------------------------ the record
@@ -178,7 +177,7 @@ def _legend(acts: list[dict]) -> list[dict]:
     agree, person = kinds.count("agree"), kinds.count("person")
     none = len(acts) - agree - person
     parts = [
-        ("agree", agree, f"both reads agree on {agree}"),
+        ("agree", agree, f"Python and AI agree on {agree}"),
         ("person", person, f"{person} {'needs' if person == 1 else 'need'} a person"),
         ("none", none, f"{none} {'sets' if none == 1 else 'set'} no rate"),
     ]
@@ -211,13 +210,10 @@ def page(feed: dict, now: datetime | None = None, reached: bool = True) -> dict:
     ran = {c["day"]: german(c["at"]).date().isoformat() for c in checks}
     same_day = sum(ran[a["found"]] == a["published"] for a in acts)
     bays, start = quay(checks, acts)
-    late = sum(at > day for day, at in ran.items() if day >= start)
 
-    ground = "One place for each daily check."
+    ground = "One field for each daily check."
     if any(bay["cls"].startswith("tail on") for bay in bays):
-        ground += " A long quiet time shares one."
-    if late:
-        ground += f" {NUMBERS[late] if late < 10 else late} ran late, after midnight."
+        ground += " Many days without a new act share one field."
     if start > checks[0]["day"]:
         ground += " Older acts are in the list below."
     when = f"Last check: {long_day(at.date())}, {at:%H:%M} German time."
@@ -241,12 +237,12 @@ def page(feed: dict, now: datetime | None = None, reached: bool = True) -> dict:
     else:
         said = f"{when} {news}"
     return {
-        "looks": f"This desk looks for new EU import duties{'' if paused else ' every day'}.",
-        "count": f"{count(len(acts), 'new act')} in {count(len(checks), 'check')}",
+        "looks": f"This app looks for new EU import duties{'' if paused else ' every day'}.",
+        "count": f"{count(len(acts), 'new act')} in {count(len(checks), 'daily check')}",
         "since": f"since {first.day} {first:%B}",
         "legend": _legend(acts),
         "last": said,
-        "board": f"Found up to {long_day(at.date())}" if old else "New from the EU",
+        "board": f"Found up to {long_day(at.date())}" if old else "New acts",
         "lead": _lead(acts, same_day),
         "ground": ground,
         "bays": bays,
@@ -263,10 +259,10 @@ STEPS = [
     "Python reads the duty table",
     "An AI model reads the same act on its own",
     "Every quote is looked up in the act",
-    "Compare the two reads",
+    "Compare the two results",
 ]
 RESULT = {
-    "agree": "Both reads agree. Accepted.",
+    "agree": "Python and AI agree. Accepted.",
     "reg": "Both found no rate. Registered: duty may be collected later.",
     "person": "Python has no result, so there is nothing to compare. Needs a person.",
 }
@@ -315,8 +311,11 @@ def new_steps(read: stage_reads.Read, example: dict) -> dict:
     ai, result = example["ai"], RESULT[kind]
     if kind == "person" and not stopped:
         no_answer = v.outcome.extraction is None
-        ai = "Gave no usable answer" if no_answer else "Did not find the same rates as Python"
-        result = "The two reads differ. Needs a person."
+        ai = "Gave no usable answer" if no_answer else "Its result does not match Python's"
+        result = (
+            "There is no second result to compare" if no_answer else "The two results do not match"
+        )
+        result += ". Needs a person."
     end = "warn" if kind == "person" else "done"
     ends = ["done", "warn" if stopped else "done", "done", "done", end]
     return {

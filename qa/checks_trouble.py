@@ -34,8 +34,8 @@ def check_no_key(bench, see):
     try:
         text = _read(bench.window(url=app.url))
         see("the AI models can't be reached right now" in text, text[:200])
-        see("saved read of" in text, "it does not say that this is a saved read")
-        see("Both reads agree. Accepted." in text, "the saved result is missing")
+        see("saved result of" in text, "it does not say that this is a saved read")
+        see("Python and AI agree. Accepted." in text, "the saved result is missing")
     finally:
         app.stop()
 
@@ -49,7 +49,7 @@ def check_ai_down(bench, see):
     try:
         text = _read(bench.window(url=app.url))
         see("the AI models can't be reached right now" in text, text[:200])
-        see("saved read of" in text, "it does not say that this is a saved read")
+        see("saved result of" in text, "it does not say that this is a saved read")
     finally:
         app.stop()
 
@@ -68,7 +68,7 @@ def check_no_internet(bench, see):
     try:
         w = bench.window(url=app.url)
         text = _read(w)
-        see("saved read of" in text, text[:200])
+        see("saved result of" in text, text[:200])
         w.page.keyboard.press("Escape")
         see("new acts in" in w.text(), "the list of acts is missing")
     finally:
@@ -94,7 +94,7 @@ def check_app_restarts(bench, see):
         app = App(keep_keys=False, port=app.port)
         note.first.wait_for(state="hidden", timeout=30_000)
         see(w.text("h1") == title, f"when the app is back it shows {w.text('h1')!r}")
-        w.button("All acts").click()
+        w.button("First page").click()
         see("import duties" in w.text("h1"), "the buttons are dead when the app is back")
     finally:
         app.stop()
@@ -110,7 +110,7 @@ def check_reload_during_a_read(bench, see):
     w.button("Watch it read an act").click()
     w.show_saved()
     w.open("/")
-    see(w.find(BOX).count() == 1 and "saved read of" in w.text(BOX), "the window is gone")
+    see(w.find(BOX).count() == 1 and "saved result of" in w.text(BOX), "the window is gone")
     w.page.keyboard.press("Escape")
     w.open("/")
     see(w.find(BOX).count() == 0, "a closed window comes back")

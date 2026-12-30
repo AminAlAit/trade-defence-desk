@@ -198,7 +198,7 @@ def test_a_fetch_failure_says_so_plainly():
     wait_for(board.landed)
     read = board.get("32026R2656")
     assert read.fetched is None
-    assert read.reason == "The act could not be fetched (ConnectError)."
+    assert read.reason == "The act could not be downloaded."
 
 
 def test_a_broken_answer_cannot_crash_the_verdict(monkeypatch):
@@ -209,7 +209,7 @@ def test_a_broken_answer_cannot_crash_the_verdict(monkeypatch):
     board = stage_reads.Board(answer, fake_fetch)
     board.start()
     wait_for(board.landed)
-    assert board.get("32026R2311").reason == "The verdict could not be worked out (KeyError)."
+    assert board.get("32026R2311").reason == "The verdict could not be worked out."
 
 
 def test_no_key_on_the_laptop(monkeypatch):

@@ -14,8 +14,8 @@ import httpx
 from qa.pages import EXAMPLES, record, saved_examples
 from trade_defence_desk import desk_data, ingest
 
-WORDS = {"agree": "Both reads agree", "person": "Needs a person", "reg": "Registered"}
-KINDS = {"agree": "both reads agree on {}", "person": "{} need", "none": "{} set"}
+WORDS = {"agree": "Python and AI agree", "person": "Needs a person", "reg": "Registered"}
+KINDS = {"agree": "Python and AI agree on {}", "person": "{} need", "none": "{} set"}
 
 
 @cache
@@ -55,7 +55,10 @@ def check_counts(bench, see):
     w = bench.window()
     w.open("/")
     text, acts, checks = w.text(), record()["acts"], record()["checks"]
-    see(f"{len(acts)} new acts in {len(checks)} checks" in text, "the count of acts and checks")
+    see(
+        f"{len(acts)} new acts in {len(checks)} daily checks" in text,
+        "the count of acts and checks",
+    )
     kinds = ["none" if a["kind"] == "reg" else a["kind"] for a in acts]
     for kind, words in KINDS.items():
         if n := kinds.count(kind):
@@ -210,14 +213,17 @@ def check_test_result(bench, see):
     w.open("/")
     text = w.text("#trust")
     for words in (
-        f"{tables} acts with company tables",
-        f"accepted {accepted}, and {accepted - right} of them were wrong",
+        f"{tables} acts with a table of companies",
+        f"It accepted {accepted}, and {accepted - right} of them were wrong",
         f"other {int(tables) - accepted} went to a person",
-        f"all {quotes} quotes",
+        f"All {quotes} of these quotes were in the act",
     ):
         see(words in text, f"missing: {words!r}")
     w.open("/#about")
-    see(f"accepted {accepted} acts, and {accepted - right} of them" in w.text(), "the About page")
+    see(
+        f"accepted {accepted} of {tables} acts, and {accepted - right} of those" in w.text(),
+        "the About page",
+    )
 
 
 def check_links(bench, see):

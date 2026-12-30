@@ -118,7 +118,12 @@ def test_a_late_run_counts_for_the_day_it_was_planned_for(started, day):
             "Open mesh fabrics of glass fibres",
             "China, Kosovo, Moldova, North Macedonia and Serbia",
         ),
-        ("... accepting an undertaking", "Goods not found in the title", ""),
+        (
+            "... safeguard measure on imports of certain new hybrid vehicles",
+            "New hybrid vehicles",
+            "",
+        ),
+        ("... accepting an undertaking", "Goods not recognised", ""),
     ],
 )
 def test_goods_and_origins_come_from_the_title(title, goods, origins):
@@ -161,7 +166,7 @@ def test_rates_in_short():
 def test_the_result_of_two_reads(celex, act_type, ask, kind, brief):
     result, diary = desk_feed.read_act(celex, raw(celex), act_type, ask)
     assert (result["kind"], result["brief"]) == (kind, brief)
-    assert diary[-1] == ("Marked: needs a person" if kind == "person" else "Both reads agree")
+    assert diary[-1] == ("Marked: needs a person" if kind == "person" else "Python and AI agree")
 
 
 def test_two_different_reads_go_to_a_person():
@@ -171,7 +176,7 @@ def test_two_different_reads_go_to_a_person():
         return answer
 
     result, _ = desk_feed.read_act("32026R2656", raw("32026R2656"), "definitive", wrong)
-    assert result["kind"] == "person" and result["brief"] == "The two reads do not match"
+    assert result["kind"] == "person" and result["brief"] == "The two results do not match"
 
 
 def test_an_update_adds_the_new_checks_and_acts_once():
@@ -313,7 +318,7 @@ def test_an_act_that_breaks_the_program_is_still_listed(monkeypatch):
     feed, saves = {"checks": copy.deepcopy(FEED["checks"][:1]), "acts": []}, []
     with client([], ["32026R2656"]) as http:
         desk_feed.update(feed, http, saved, save=lambda: saves.append(len(feed["acts"])))
-    assert feed["acts"][0]["goods"] == "An act the desk could not sort" and saves[0] == 1
+    assert feed["acts"][0]["goods"] == "Goods not recognised" and saves[0] == 1
     desk_data.page(feed)
 
 
@@ -327,7 +332,7 @@ def test_an_impossible_date_in_the_header_is_ignored():
     [
         ({"origin_country": "ID"}, desk_feed.SEVERAL),
         ({"rate_pct": None, "needs_review": True}, "Not a plain percentage"),
-        ({}, "The two reads do not match"),
+        ({}, "The two results do not match"),
     ],
 )
 def test_the_page_gives_the_real_reason(change, brief):

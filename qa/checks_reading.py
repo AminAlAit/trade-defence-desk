@@ -23,7 +23,7 @@ def check_opens_and_closes(bench, see):
     for how in ("cross", "Escape", "beside"):
         w.button("Watch it read an act").click()
         see(w.find(BOX).is_visible(), f"{how}: the window does not open")
-        see(w.focused() == "Watch the desk read an act", f"{how}: the focus is on {w.focused()!r}")
+        see(w.focused() == "Watch the app read an act", f"{how}: the focus is on {w.focused()!r}")
         if how == "cross":
             w.button("Close").click()
         elif how == "Escape":
@@ -46,7 +46,7 @@ def check_saved_read(bench, see):
         w.find(".pick button").filter(has_text=name).click()
         w.show_saved()
         text, example = w.text(BOX), saved_examples()[n]
-        see(f"saved read of {example['readOn']}" in text, f"{name}: no date of the saved read")
+        see(f"saved result of {example['readOn']}" in text, f"{name}: no date of the saved read")
         see(f"Act {example['act']}" in text, f"{name}: another act is shown")
         result = {"agree": "Accepted.", "reg": "Registered:", "person": "Needs a person."}
         see(result[example["kind"]] in text, f"{name}: the result is missing")
@@ -81,7 +81,7 @@ def check_from_example(bench, see):
     """
     w = bench.window()
     w.open("/#example-2647")
-    w.button("Watch the desk read this act").click()
+    w.button("Watch the app read this act").click()
     see("Furfuryl alcohol" in w.text(f"{BOX} [aria-pressed=true]"), "another act is picked")
     w.show_saved()
     see("Act 2026/2647" in w.text(BOX), "another act is shown")
@@ -100,7 +100,7 @@ def check_new_read(bench, see):
     w.frame.get_by_role("button", name=OVER).wait_for(timeout=110_000)
     text = w.text(BOX)
     fresh = "Read just now, by Python and by the AI model" in text
-    see(fresh or "No new read this time" in text, f"the note is {text[:200]!r}")
+    see(fresh or "No new result this time" in text, f"the note is {text[:200]!r}")
     see("can't be reached" not in text, "the app has no connection to the AI models")
-    see("Both reads agree" in text or "Needs a person" in text, "no result")
+    see("Python and AI agree" in text or "Needs a person" in text, "no result")
     print("       " + ("a new answer came" if fresh else "no new answer, the saved read showed"))

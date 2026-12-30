@@ -64,7 +64,7 @@ def check_five_visitors(bench, see):
     for w, n in zip(windows, ["2656", "2393", "2311", "2647", "2650"], strict=True):
         w.page.wait_for_timeout(200)
         see(w.hash() == f"#example-{n}", f"the visitor of {n} sees {w.hash()!r}")
-    windows[0].button("Watch the desk read this act").click()
+    windows[0].button("Watch the app read this act").click()
     windows[1].page.wait_for_timeout(1500)
     others = sum(w.find("[role=dialog]").count() for w in windows[1:])
     see(not others, f"the reading window opened for {others} other visitors")
@@ -92,7 +92,7 @@ def check_a_long_read(bench, see):
         rate = (w.sent - start) / 8 / 1024
         see(rate < 5, f"{rate:.1f} KB a second")
         w.button("Read it again").wait_for(timeout=20_000)
-        see("saved read of" in w.text("[role=dialog]"), "the saved read is missing at the end")
+        see("saved result of" in w.text("[role=dialog]"), "the saved read is missing at the end")
     finally:
         app.stop()
         model.stop()

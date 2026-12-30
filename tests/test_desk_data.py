@@ -75,8 +75,8 @@ def test_every_check_has_one_place_and_every_act_one_container():
     assert len(days) == len(FEED["checks"]) == 18
     shown = [n for bay in days for n in bay["acts"]]
     assert sorted(shown) == sorted(a["act"] for a in FEED["acts"])
-    assert data["count"] == "8 new acts in 18 checks"
-    assert data["ground"] == "One place for each daily check. Three ran late, after midnight."
+    assert data["count"] == "8 new acts in 18 daily checks"
+    assert data["ground"] == "One field for each daily check."
     assert data["lead"].startswith("5 of the 8 new acts")
     assert data["last"].endswith("27 December 2026, 14:48 German time. Nothing new that day.")
     json.dumps(data)  # plain data only
@@ -97,7 +97,7 @@ def test_the_quay_never_gets_too_full():
     assert len(full) == desk_data.FULL
     assert all(len(b["acts"]) == desk_data.STACK and b["more"] == 2 for b in full)
     assert "Older acts are in the list below." in data["ground"]
-    assert data["count"] == "72 new acts in 36 checks"  # the numbers still count them all
+    assert data["count"] == "72 new acts in 36 daily checks"  # the numbers still count them all
 
 
 def test_the_page_says_when_the_checks_have_stopped():

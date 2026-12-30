@@ -418,7 +418,7 @@ def test_a_failed_read_can_be_read_again(monkeypatch):
 
 def test_a_failed_fetch_says_why(monkeypatch):
     board = FakeBoard()
-    why = "The act could not be fetched (ConnectError)."
+    why = "The act could not be downloaded."
     board.reads = {
         "32026R2650": stage_reads.Read("32026R2650", "bmw", "failed", 0, 1, None, None, why, 1)
     }

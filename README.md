@@ -1,7 +1,9 @@
 # Trade Defence Desk
 
-An app that reads EU acts on extra import duties, such as anti-dumping duties. It looks up the
-rate for each producer and shows the sentence in the act where it found it.
+Trade Defence Desk reads the legal texts in which the EU puts extra duties on imports, such as
+anti-dumping duties. These texts are called acts. The app looks up the rate for each producer and
+shows the words in the act where it found it. Duties like these are part of what the EU calls trade
+defence.
 
 See it here: https://trade-defence-desk.streamlit.app (it may need a minute to wake up).
 To run it on a laptop, see [DEMO.md](DEMO.md).
@@ -12,19 +14,23 @@ bootcamp, from 23 November to 18 December 2026. The first page of the app was ad
 
 ## How it works
 
-1. Once a day, a job looks for new acts in the EU's public catalogue.
+1. Once a day, the app looks for new acts in the EU's public catalogue.
 2. A Python program reads the rates in each new act.
 3. An AI model reads the same act. It does not see what Python found.
-4. The app compares the two. If they match, and every quote is in the act word for word, it accepts
-   the rates. If not, a person has to read the act.
+4. The app compares the two. If they match, it accepts the rates. If not, a person has to read the act.
 
 For an importer, the app can also compare the act with a list of purchases and work out what the
 duty would cost.
 
 ## Results of the test
 
-We tested it once, on Fri 11 Dec, on acts it had never seen. How it is scored was written down
-before the test, in `docs/10_EVALUATION.md` and `docs/18_WRITTEN_PROMISE.md`.
+We tested it on Friday, 11 December 2026, on acts it had never seen. How it is scored was written
+down before the test, in `docs/10_EVALUATION.md` and `docs/18_WRITTEN_PROMISE.md`.
+
+**We did not reach our goal.** We wanted at least 90 % of the accepted acts to be right. The app
+accepted 3 of 19 acts, and 2 of those 3 were wrong. The other 16 went to a person.
+Every quote it checked was in the act, word for word. But a quote can come from the wrong row of a
+table, and two matching results can both be wrong.
 
 ```
 Sealed exam: 25 acts (n = 19 with company tables), labelled blind, split by case,
@@ -40,11 +46,6 @@ For information: quote gate 195 of 195 (100 %), technical failures: 1.
 Name matcher: 106 of 107 (99.1 %) right when deciding alone (baseline 107 of 108), 39.2 % sent to a person, n = 291 pairs.
 Planted errors, scope judge, cost per act and slowest acts: not measured.
 ```
-
-**We did not reach our goal.** We wanted at least 90 % of the accepted acts to be right. The app
-accepted 3 acts, and 2 of them were wrong. The other 16 went to a person.
-Every quote it checked was in the act, word for word. But a real quote can still come from the wrong
-row of a table.
 
 These numbers are from the second run. The first run the same day had 5 technical failures
 (`glm-5.3` gave no answer), so the one extra run our rules allow was used, on the same commit

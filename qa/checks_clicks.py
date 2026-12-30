@@ -97,8 +97,8 @@ def check_examples(bench, see):
         see(abs(w.top() - before) < 6, f"example {n}: Back goes to {w.top():.0f}, not {before:.0f}")
         w.forward()
         see(w.text("h1") == title, f"example {n}: Forward shows {w.text('h1')!r}")
-        w.button("All acts").click()
-        see(w.top() < 5 and not w.hash(), f"example {n}: All acts goes to {w.hash()!r}")
+        w.button("First page").click()
+        see(w.top() < 5 and not w.hash(), f"example {n}: the way back goes to {w.hash()!r}")
 
 
 def check_about(bench, see):
@@ -128,9 +128,9 @@ def check_own_address(bench, see):
     for path, title in (
         ("/#about", "About this app"),
         *((f"/#example-{n}", saved_examples()[n]["goods"]) for n in EXAMPLES),
-        ("/#example-9999", "This desk looks"),
-        ("/#nothing", "This desk looks"),
-        ("/?page=nothing", "This desk looks"),
+        ("/#example-9999", "This app looks"),
+        ("/#nothing", "This app looks"),
+        ("/?page=nothing", "This app looks"),
     ):
         w = bench.window()  # a new one each time, like a visitor who follows a link
         w.open(path)
@@ -212,7 +212,7 @@ def check_addresses_of_parts(bench, see):
         see(-5 <= y <= 200 or left < 2, f"#{part} is {y:.0f} pixels down")
     for odd in ("constructor", "example-", "about/x", "example-2656x"):
         w.open(f"/#{odd}")
-        see(w.text("h1").startswith("This desk looks"), f"#{odd} shows {w.text('h1')[:60]!r}")
+        see(w.text("h1").startswith("This app looks"), f"#{odd} shows {w.text('h1')[:60]!r}")
     if bench.local:  # online, Streamlit names the tab
         for path, name in [("/", "Trade Defence Desk"), ("/#about", "About | Trade Defence Desk")]:
             w.open(path)

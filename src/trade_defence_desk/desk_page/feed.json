@@ -119,10 +119,10 @@
    "found": "2026-12-17",
    "goods": "Sustainable aviation fuel",
    "from": "China and Singapore",
-   "did": "Registers imports, no rate yet",
+   "did": "Registers imports, sets no rate",
    "kind": "person",
    "brief": "No rate to read",
-   "why": "The act only registers imports, so there is no rate yet. The desk should have seen that, as it did for furfuryl alcohol below. This is a gap in the desk, not in the act.",
+   "why": "The act only registers imports, so there is no rate yet. The app should have recognised that, as it did for furfuryl alcohol in the examples below. This is a fault in the app.",
    "diary": [
     [
      "17 Dec, 14:38",
@@ -156,7 +156,7 @@
    "did": "Keeps a duty after a review",
    "kind": "person",
    "brief": "Several countries",
-   "why": "Both reads found 16 lines of rates. But the act covers several countries, and the desk could not match the two reads country by country.",
+   "why": "Python and the AI model each found 16 lines of rates. But the act covers several countries, and the app can't compare the two results country by country yet. A person has to read it.",
    "diary": [
     [
      "17 Dec, 14:37",
@@ -176,7 +176,7 @@
     ],
     [
      "28 Dec",
-     "The two reads could not be matched: needs a person"
+     "The two results could not be compared: needs a person"
     ]
    ]
   },
@@ -210,7 +210,7 @@
     ],
     [
      "28 Dec",
-     "Both reads agree"
+     "Python and AI agree"
     ]
    ]
   },
@@ -223,8 +223,8 @@
    "from": "China",
    "did": "Keeps a duty after a review",
    "kind": "person",
-   "brief": "Group in the table",
-   "why": "Python found a group of companies where it expects single producers. It stopped instead of guessing.",
+   "brief": "Companies listed as a group",
+   "why": "Python expects one producer in each row, but found a group of companies. So it stopped.",
    "diary": [
     [
      "16 Dec, 18:28",
@@ -253,8 +253,8 @@
    "from": "China",
    "did": "Sets a duty again for one group of companies, after a court ruling",
    "kind": "person",
-   "brief": "Group in the table",
-   "why": "Python found a group of companies where it expects single producers. It stopped instead of guessing.",
+   "brief": "Companies listed as a group",
+   "why": "Python expects one producer in each row, but found a group of companies. So it stopped.",
    "diary": [
     [
      "15 Dec, 03:26",
@@ -262,7 +262,7 @@
     ],
     [
      "15 Dec, 03:26",
-     "Sorted as a duty, low confidence"
+     "Sorted as a duty (not sure)"
     ],
     [
      "28 Dec",
@@ -304,7 +304,7 @@
     ],
     [
      "27 Dec",
-     "Both reads agree"
+     "Python and AI agree"
     ]
    ]
   },
@@ -318,7 +318,7 @@
    "did": "Sets an anti-subsidy duty, changes the anti-dumping one",
    "kind": "person",
    "brief": "Two duties in one act",
-   "why": "The act sets two duties for the same producers, and both apply together. The desk cannot read such a table yet.",
+   "why": "The act sets two duties for the same producers, and both apply together. The app can't read such a table yet.",
    "diary": [
     [
      "10 Dec, 14:16",

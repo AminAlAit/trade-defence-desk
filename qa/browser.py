@@ -100,7 +100,7 @@ class Window:
         """
         self.frame.locator(".pf button").first.wait_for()
         try:
-            self.button("Show the saved read").click(timeout=1500)
+            self.button("Show the saved result").click(timeout=1500)
         except Error:
             self.button("Read it again").wait_for()
 

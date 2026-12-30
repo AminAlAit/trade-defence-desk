@@ -63,7 +63,7 @@ def check_contrast(bench, see):
             w.find("button.rowb").first.click()
         seen, faults = w.frame.evaluate(CONTRAST)
         see(seen > 20 and not faults, f"{path}: {'; '.join(faults[:6])}")
-    w.button("Watch the desk read this act").click()
+    w.button("Watch the app read this act").click()
     w.show_saved()
     _, faults = w.frame.evaluate(CONTRAST)
     see(not faults, f"reading window: {'; '.join(faults[:6])}")

@@ -79,7 +79,8 @@ def _plain(e: Exception, step: str) -> str:
     if isinstance(e, demo.LiveFailed):
         text = str(e)
         return text[0].upper() + text[1:] + "."
-    return f"{step} ({type(e).__name__})."
+    print(f"{step}: {type(e).__name__}: {e}")  # the details are for the log only
+    return f"{step}."
 
 
 def _no_new_read(e: Exception) -> str:
@@ -252,7 +253,7 @@ class Board:
             return *kept, _no_new_read(e)
 
     def _work(self, read: Read) -> None:
-        step = "The act could not be fetched"
+        step = "The act could not be downloaded"
         try:
             start = time.perf_counter()
             raw = self.fetch(read.celex)

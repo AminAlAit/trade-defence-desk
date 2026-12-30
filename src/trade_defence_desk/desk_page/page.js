@@ -18,7 +18,7 @@ const SHAPE = {
 };
 SHAPE.none = SHAPE.reg;
 const KIND = {
-  agree: { chip: 'Both reads agree', chipCls: 'chip agree', icon: 'agree' },
+  agree: { chip: 'Python and AI agree', chipCls: 'chip agree', icon: 'agree' },
   person: { chip: 'Needs a person', chipCls: 'chip person', icon: 'person' },
   reg: { chip: 'Registered, no rate set', chipCls: 'chip reg', icon: 'reg' },
   none: { chip: 'No rate in this act', chipCls: 'chip reg', icon: 'none' },
@@ -298,11 +298,11 @@ class Desk {
     const saved = S.saved || mine.failed || mine.saved;
     const from = S.saved || mine.failed ? { done: 5, steps: example.steps, kind: example.kind } : mine;
     const over = from.done >= 5;
-    let note = 'The desk reads this act now, with free AI models. That takes between 10 and 90 seconds.';
-    if (mine.failed) note = `${mine.failed} This is the saved read of ${example.readOn}.`;
-    else if (saved) note = `This is the saved read of ${example.readOn}.`;
+    let note = 'Python and a free AI model are reading this act now. This can take up to 90 seconds.';
+    if (mine.failed) note = `${mine.failed} This is the saved result of ${example.readOn}.`;
+    else if (saved) note = `This is the saved result of ${example.readOn}.`;
     else if (over) note = `Read just now, by Python and by the AI model ${from.model}.`;
-    if (mine.saved && !S.saved) note = `No new read this time: ${mine.why}. ${note}`;
+    if (mine.saved && !S.saved) note = `No new result this time: ${mine.why}. ${note}`;
     const steps = from.steps.map((s, i) => {
       const now = i === from.done && !over, done = i < from.done;
       return {
@@ -354,7 +354,7 @@ class Desk {
       k: D.examples[S.example] ? this.exampleView(S.example) : null,
       goHome: () => this.home(),
       hero: { ...paper, a: a.trim(), m, b: b.trim(), py: rate, ai: rate, pairs, means: paper.quoteNote.split('. ')[1] },
-      refused: { goods: tyres.goods, py: tyres.py, chip: tyres.chip, open: () => this.show('2650') },
+      refused: { goods: tyres.goods, py: `Python ${tyres.py[0].toLowerCase()}${tyres.py.slice(1)}`, chip: tyres.chip, open: () => this.show('2650') },
       legend: D.legend.map((l) => ({ text: l.text, icon: KIND[l.kind].icon, cls: 'mini crate ' + l.kind })),
       bays: D.bays.map((bay) => ({
         ...bay, crates: bay.acts.map((n) => box(n, bay.day + (bay.month || ''))),

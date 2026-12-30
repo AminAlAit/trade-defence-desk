@@ -37,6 +37,11 @@ CORRECTED = "Corrected by the EU"
 SEVERAL = "Several countries"
 ACT = re.compile(r"3\d{4}[RD]\d{4}")
 CORRECTION = re.compile(r"(3\d{4}[RD]\d{4})R\(\d+\)")
+GOODS = re.compile(
+    r"imports of (?P<goods>.+?)"
+    r"(?: (?:originating in|consigned from|from(?= the People)) (?P<rest>.+)|$)"
+)
+UNKNOWN = "Goods not recognised"
 SHORT = {"CN": "China", "KR": "South Korea", "RU": "Russia", "US": "the United States"}
 
 DID = {
@@ -53,7 +58,7 @@ DID = {
     "undertaking": "Accepts a price promise",
     "exemption": "Changes which companies a duty covers",
     "safeguard": "Sets or changes a safeguard measure",
-    "other": "Does something else",
+    "other": "Another kind of act",
 }
 SORTED = {
     "registration": "a registration",
@@ -67,14 +72,13 @@ SORTED = {
 STOPPED = [
     (
         "not all company names",
-        "Group in the table",
-        "Python found a group of companies where it expects single producers. "
-        "It stopped instead of guessing.",
+        "Companies listed as a group",
+        "Python expects one producer in each row, but found a group of companies. So it stopped.",
     ),
     (
         "with two rates",
         "Two duties in one act",
-        "The act gives the same producer two rates. The desk cannot read such a table yet.",
+        "The act gives the same producer two rates. The app can't read such a table yet.",
     ),
     (
         "See Annex",
@@ -95,7 +99,7 @@ STOPPED = [
 ]
 UNREADABLE = (
     "Act not readable",
-    "Python could not read how this act is built. It stopped instead of guessing.",
+    "Python could not read this act, so it stopped.",
 )
 
 
@@ -161,15 +165,13 @@ def goods_and_origins(title: str) -> tuple[str, str]:
     """
     What the act is about, from its title: ("Lysine", "China").
     """
-    found = re.search(
-        r"imports of (?P<goods>.+?) (?:originating in|consigned from) (?P<rest>.+)", title
-    )
-    if not found:
-        return "Goods not found in the title", ""
-    goods = re.sub(r"^(certain|some) ", "", found["goods"])
+    found = GOODS.search(title)
+    if not found or "exempted party" in found["goods"]:
+        return UNKNOWN, ""
+    goods = re.sub(r"^(certain|some) | (following|covered by) .*", "", found["goods"])
     # a country after "and terminating" got no duty: its case ended
     end = r",? (?:as extended|and terminat|following|subject|pursuant|with a view|whether)"
-    origins = countries(re.split(end, found["rest"])[0])
+    origins = countries(re.split(end, found["rest"] or "")[0])
     also = re.search(r"as extended to .*?consigned from (.+?),? (?:whether|following)", title)
     if also and (more := countries(also[1])):
         origins += f", also if shipped from {more}"
@@ -197,6 +199,10 @@ def rates_in_short(rates: list[str]) -> str:
     return count(len(different), "different rate")
 
 
+def rates_found(rates: list[str]) -> str:
+    return "1 rate" if len(rates) == 1 else f"{len(rates)} lines of rates"
+
+
 def stopped(refusal: str) -> tuple[str, str]:
     for words, brief, why in STOPPED:
         if words in refusal:
@@ -206,20 +212,20 @@ def stopped(refusal: str) -> tuple[str, str]:
 
 def _no_match(rows: list, lines: str) -> tuple[str, str]:
     """
-    Why two answers do not count as the same: the act can be of a kind the desk can't compare.
+    Why two answers do not count as the same: the act can be of a kind the app can't compare.
     """
     if len({row.origin_country for row in rows}) > 1:
         return SEVERAL, (
-            f"Python read {lines}. The act covers several countries, and the desk can't compare "
-            "the two reads country by country yet. A person has to read it."
+            f"Python read {lines}. The act covers several countries, and the app can't compare "
+            "the two results country by country yet. A person has to read it."
         )
     if any(row.rate_pct is None for row in rows):
         return "Not a plain percentage", (
-            f"Python read {lines}. Some of them are amounts of money or rules, and the desk can "
-            "only compare percentages. A person has to read it."
+            f"Python read {lines}. Some of them are not percentages, and the app can only "
+            "compare percentages. A person has to read it."
         )
-    return "The two reads do not match", (
-        "The two reads do not match line by line, so a person has to read this act."
+    return "The two results do not match", (
+        "The results of Python and the AI model do not match, so a person has to read this act."
     )
 
 
@@ -228,7 +234,7 @@ def compare(act: demo.Act, act_type: str, rates: list[str], answer: dict | None)
     What the page says after both reads: the kind, a short result and the reason.
     """
     outcome = demo.check(act, answer)
-    lines = count(len(rates), "line") + " of rates"
+    lines = rates_found(rates)
     if outcome.extraction is None:
         why = f"Python read {lines}. The free AI models gave no usable answer."
         return {"kind": "person", "brief": NO_ANSWER, "why": why}
@@ -237,17 +243,18 @@ def compare(act: demo.Act, act_type: str, rates: list[str], answer: dict | None)
         return {"kind": "person", "brief": brief, "why": why}
     if not rates:
         kind = "reg" if act_type == "registration" else "none"
-        return {"kind": kind, "brief": "Both found no rate", "why": "Both reads found no rate."}
+        why = "Python and the AI model both found no rate. No person has checked that yet."
+        return {"kind": kind, "brief": "Both found no rate", "why": why}
     brief = rates_in_short(rates)
-    why = (
-        f"Python and the AI model found the same {lines}: {brief}. No person has checked them yet."
-    )
+    same, them = ("rate", "it") if len(rates) == 1 else (lines, "them")
+    why = f"Python and the AI model found the same {same}: {brief}. "
+    why += f"No person has checked {them} yet."
     return {"kind": "agree", "brief": f"{brief}, not yet checked", "why": why}
 
 
 def read_act(celex: str, raw: bytes, act_type: str, ask=free_reads.read) -> tuple[dict, list[str]]:
     """
-    Both reads of one act: the result, and what to write in the desk's diary.
+    Both reads of one act: the result, and what to write in its diary.
     """
     try:
         fetched = stage.read_act(celex, raw)
@@ -261,9 +268,7 @@ def read_act(celex: str, raw: bytes, act_type: str, ask=free_reads.read) -> tupl
             "Marked: needs a person",
         ]
     rates = [plain_rate(row["rate"]) for row in stage.python_table(fetched)]
-    diary = [
-        f"Python read {count(len(rates), 'line')} of rates" if rates else "Python found no rate"
-    ]
+    diary = [f"Python read {rates_found(rates)}" if rates else "Python found no rate"]
     result = None
     try:
         answer = ask(fetched, timeout=PATIENCE)
@@ -271,7 +276,7 @@ def read_act(celex: str, raw: bytes, act_type: str, ask=free_reads.read) -> tupl
         diary.append(f"The AI model {answer['model']} read the act in {seconds:.0f} seconds")
     except stage_reads.NotReached:  # nobody was asked, so the next check asks for the first time
         answer = None
-        why = f"Python read {count(len(rates), 'line')} of rates. The AI model has not read it yet."
+        why = f"Python read {rates_found(rates)}. The AI model has not read the act yet."
         result = {"kind": "person", "brief": NOT_ASKED, "why": why}
         diary.append("The AI model could not be reached")
     except Exception as e:  # the act stays with a person, and the next check asks again
@@ -279,7 +284,7 @@ def read_act(celex: str, raw: bytes, act_type: str, ask=free_reads.read) -> tupl
         answer = None
         diary.append("The free AI models gave no answer")
     result = result or compare(fetched.act, act_type, rates, answer)
-    last = "Both reads agree" if result["kind"] != "person" else "Marked: needs a person"
+    last = "Python and AI agree" if result["kind"] != "person" else "Marked: needs a person"
     return result, [*diary, last]
 
 
@@ -311,7 +316,7 @@ def entry(doc: ingest.FoundDocument, raw: bytes, checks: list[dict], ask=free_re
     at = german(check["at"])
     words = SORTED.get(sort.act_type, "another kind of act")
     if sort.confidence == "low":
-        words += ", low confidence"
+        words += " (not sure)"
     found = f"{day_name(at.date())}, {at:%H:%M}"
     return {
         "act": number,
@@ -372,7 +377,7 @@ def ask_again(act: dict, client: httpx.Client, ask=free_reads.read) -> None:
 
 def correct(act: dict, correction: str, on: date) -> None:
     """
-    The EU corrected an act the desk already has: what the desk read may be wrong now.
+    The EU corrected an act the list already has: what the app read may be wrong now.
     """
     if correction in act.get("corrections", []):
         return
@@ -387,7 +392,7 @@ def correct(act: dict, correction: str, on: date) -> None:
 
 def unsorted(doc: ingest.FoundDocument, checks: list[dict]) -> dict:
     """
-    A new act the desk could not handle at all. It is listed, so that nobody misses it.
+    A new act the program could not handle at all. It is listed, so that nobody misses it.
     """
     published, brief_why = doc.date_document.isoformat(), stopped("")
     check = next((c for c in checks if c["day"] >= published), checks[-1])
@@ -396,9 +401,9 @@ def unsorted(doc: ingest.FoundDocument, checks: list[dict]) -> dict:
         "celex": doc.celex,
         "published": published,
         "found": check["day"],
-        "goods": "An act the desk could not sort",
+        "goods": UNKNOWN,
         "from": "",
-        "did": "Not sorted",
+        "did": "Not recognised",
         "kind": "person",
         "brief": brief_why[0],
         "why": brief_why[1],

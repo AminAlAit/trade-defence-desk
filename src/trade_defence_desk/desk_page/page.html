@@ -7,7 +7,8 @@
 <nav aria-label="On this page"><a href="#found">New acts</a><a href="#examples">Examples</a><a href="#trust">Can I trust it?</a><a href="#about">About</a></nav>
 </div></header>
 <div class="wrap">
-<h1><span>{{ page.looks }}</span> <span>It accepts a rate only when two readers agree.</span></h1>
+<h1><span>{{ page.looks }}</span> <span>It accepts a rate only if Python and AI agree.</span></h1>
+<p class="intro">This is a student project. The EU puts extra duties on some goods from some countries. The importer pays them. The rates are in long legal texts, called acts.</p>
 <div class="exhibit">
 <div>
 <div class="pair-up">
@@ -16,7 +17,7 @@
 <div class="hull">
 <div class="rail">{{ hero.goods }} from {{ hero.from }}</div>
 <div class="in">
-<p class="src"><span class="lab">In the act's own words</span><span class="co">{{ hero.a }}</span><mark>{{ hero.m }}</mark><span class="cc">producer code <b>{{ hero.b }}</b></span><small>{{ hero.means }}</small></p>
+<p class="src"><span class="lab">In the EU's legal text</span><span class="co">{{ hero.a }}</span><mark>{{ hero.m }}</mark><span class="cc">producer code <b>{{ hero.b }}</b></span><small>{{ hero.means }}</small></p>
 <div class="match">
 <span class="who" aria-hidden="true"><b>Python</b><b>AI model</b></span>
 <each of="hero.pairs" as="d"><span class="{{ d.cls }}" style="animation-delay: {{ d.delay }}" aria-hidden="true"><i>{{ d.py }}</i><i>{{ d.ai }}</i></span></each>
@@ -29,11 +30,11 @@
 </div>
 <button class="shut-box" onclick="{{ refused.open }}"><span><b>{{ refused.goods }}</b>{{ refused.py }}<em><icon shape="person" size="17"></icon>{{ refused.chip }}<icon shape="next" size="16"></icon></em></span></button>
 </div>
-<p class="lim"><a class="trust-link" href="#trust">Can I trust it? Not on its own yet.</a> In a test with another AI model it accepted 3 acts, and 2 were wrong.</p>
+<p class="lim"><a class="trust-link" href="#trust">Can I trust it? Not on its own yet.</a> In a test with another AI model it accepted 3 of 19 acts, and 2 of those 3 were wrong.</p>
 </div>
 <div class="tell wide">
-<p>The EU puts extra duties on some goods from some countries. The importer pays them, and the rates sit deep inside long legal texts, called acts.</p>
-<p>A Python program and an AI model each read the act on their own. If they disagree, or one gets stuck, the desk does not guess: the act needs a person.</p>
+<p>This is a student project. The EU puts extra duties on some goods from some countries. The importer pays them. The rates are in long legal texts, called acts.</p>
+<p>A Python program and an AI model each read the act on their own. If their results differ, or one of them gets stuck, a person has to read the act.</p>
 <button class="go" onclick="{{ openWatch }}"><icon shape="play" size="16"></icon>Watch it read an act</button>
 </div>
 </div>
@@ -41,7 +42,7 @@
 <div class="cap">
 <p><strong>{{ page.count }}</strong> {{ page.since }}. One box is one new act:
 <each of="legend" as="m"><span class="lg"><i class="{{ m.cls }}"><icon shape="{{ m.icon }}" size="13" line="2.4"></icon></i>{{ m.text }}</span></each></p>
-<p class="flag">{{ page.last }} <a href="https://github.com/AminAlAit/trade-defence-desk/actions/workflows/daily.yaml" target="_blank" rel="noopener">See every run</a></p>
+<p class="flag">{{ page.last }} <a href="https://github.com/AminAlAit/trade-defence-desk/actions/workflows/daily.yaml" target="_blank" rel="noopener">See all checks</a></p>
 </div>
 <ol class="bays" role="list" aria-label="The daily checks, the newest last">
 <each of="bays" as="bay"><li class="{{ bay.cls }}" title="{{ bay.title }}"><when test="bay.quiet"><b class="nn" aria-hidden="true">nothing new</b></when><when test="bay.more"><button class="crate more-of" onclick="{{ bay.all }}">{{ bay.more }} more</button></when><each of="bay.crates" as="b"><button class="{{ b.cls }}" onclick="{{ b.go }}" aria-label="{{ b.label }}" aria-expanded="{{ b.open }}"><b>{{ b.name }}</b><icon shape="{{ b.icon }}" size="17"></icon></button></each><span class="day"><i class="dd">{{ bay.day }}</i><i class="mo">{{ bay.month }}</i></span></li></each>
@@ -51,8 +52,7 @@
 </div>
 <div class="ground"><div class="wrap">{{ page.ground }}</div></div>
 <div class="tell slim">
-<p>The EU puts extra duties on some goods from some countries. The importer pays them, and the rates sit deep inside long legal texts, called acts.</p>
-<p>A Python program and an AI model each read the act on their own. If they disagree, or one gets stuck, the desk does not guess: the act needs a person.</p>
+<p>A Python program and an AI model each read the act on their own. If their results differ, or one of them gets stuck, a person has to read the act.</p>
 <button class="go" onclick="{{ openWatch }}"><icon shape="play" size="16"></icon>Watch it read an act</button>
 </div>
 
@@ -61,7 +61,7 @@
 <section class="sec" id="found" aria-labelledby="found-h">
 <h2 id="found-h">{{ page.board }}</h2>
 <p class="lead">{{ page.lead }}</p>
-<div class="cols" aria-hidden="true"><span>Published</span><span>Goods</span><span>What the EU did</span><span>What the desk did</span><span></span></div>
+<div class="cols" aria-hidden="true"><span>Published</span><span>Goods</span><span>What the act does</span><span>Result</span><span></span></div>
 <div class="found-list">
 <each of="rows" as="row">
 <div class="item" id="{{ row.anchor }}">
@@ -80,7 +80,7 @@
 <p class="lk"><a href="{{ row.link }}" target="_blank" rel="noopener">Read act {{ row.act }} on EUR-Lex</a><when test="row.hasCase"><button onclick="{{ row.openCase }}">Open the full example</button></when></p>
 </div>
 <div>
-<h3>The desk's diary</h3>
+<h3>What happened, step by step</h3>
 <ol class="diary" role="list"><each of="row.diary" as="d"><li><span class="t">{{ d.t }}</span><span>{{ d.x }}</span></li></each></ol>
 </div>
 </div>
@@ -88,7 +88,7 @@
 </div>
 </each>
 </div>
-<div class="bf"><span>Euro amounts appear only in the examples below, with made-up purchases.</span><button class="quiet" onclick="{{ toggleAll }}" aria-expanded="{{ all }}">{{ allLabel }}</button></div>
+<div class="bf"><button class="quiet" onclick="{{ toggleAll }}" aria-expanded="{{ all }}">{{ allLabel }}</button></div>
 </section>
 
 <section class="sec" id="examples">
@@ -96,7 +96,7 @@
 <p class="lead muted">Real acts from 2026, and what they would cost an importer. {{ namesNote }}</p>
 <div class="ex">
 <div class="grp">
-<span class="chip agree"><icon shape="agree" size="16"></icon>Both reads agree</span>
+<span class="chip agree"><icon shape="agree" size="16"></icon>Python and AI agree</span>
 <p>What the duty would cost a year, if the made-up purchases stay as in 2025.</p>
 <each of="accepted" as="c">
 <button class="exb" onclick="{{ c.open }}">
@@ -123,8 +123,8 @@
 <div class="trust">
 <div>
 <p class="no">Not on its own yet.</p>
-<p>We set the pass mark before the test: 90% right among the acts it accepts. We missed it. On 19 acts with company tables that it had never seen, the desk accepted 3, and 2 of them were wrong. The other 16 went to a person.</p>
-<p style="margin-top: 14px">What held: all 195 quotes it checked were in the act, word for word. But a real quote can still come from the wrong row, so a person should check.</p>
+<p>Before the test we set a goal: at least 90% of the acts it accepts should be right. We did not reach it. The test had 19 acts with a table of companies, and the app had never seen them. It accepted 3, and 2 of them were wrong. The other 16 went to a person.</p>
+<p style="margin-top: 14px">The app also copies the words from the act that it relies on. All 195 of these quotes were in the act, word for word. But a quote can come from the wrong row, and two matching results can both be wrong. So a person should check.</p>
 <p style="margin-top: 14px" class="muted">That test ran on 11 December with another AI model than this page uses. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/docs/10_EVALUATION.md" target="_blank" rel="noopener">Read the test report</a></p>
 </div>
 <div class="piles">
@@ -140,7 +140,7 @@
 <div class="sky">
 <header class="top"><div class="wrap"><button class="brand" onclick="{{ goHome }}">Trade Defence Desk</button></div></header>
 <div class="wrap">
-<button class="back" onclick="{{ goHome }}"><icon shape="back" size="16"></icon>All acts</button>
+<button class="back" onclick="{{ goHome }}"><icon shape="back" size="16"></icon>First page</button>
 <section class="ch">
 <div>
 <span class="{{ k.chipCls }}"><icon shape="{{ k.icon }}" size="16"></icon>{{ k.chip }}</span>
@@ -155,7 +155,7 @@
 </when>
 <when test="k.noEur"><div class="big">No amount yet</div></when>
 <p style="margin-top: 12px">{{ k.long }}</p>
-<button class="quiet" style="margin-top: 16px" onclick="{{ k.watch }}">Watch the desk read this act</button>
+<button class="quiet" style="margin-top: 16px" onclick="{{ k.watch }}">Watch the app read this act</button>
 </div>
 </section>
 </div>
@@ -204,7 +204,7 @@
 <div class="sky">
 <header class="top"><div class="wrap"><button class="brand" onclick="{{ goHome }}">Trade Defence Desk</button></div></header>
 <div class="wrap">
-<button class="back" onclick="{{ goHome }}"><icon shape="back" size="16"></icon>All acts</button>
+<button class="back" onclick="{{ goHome }}"><icon shape="back" size="16"></icon>First page</button>
 <section class="ch one"><div><h1>About this app</h1></div></section>
 </div>
 </div>
@@ -213,16 +213,16 @@
 <div>
 <section>
 <h2>What it is</h2>
-<p>Trade Defence Desk reads EU acts that put extra duties on imports, such as anti-dumping duties. It looks up the rate for each producer and shows the sentence in the act where it found it.</p>
+<p>Trade Defence Desk reads the legal texts in which the EU puts extra duties on imports, such as anti-dumping duties. These texts are called acts. The app looks up the rate for each producer and shows the words in the act where it found it. Duties like these are part of what the EU calls trade defence.</p>
 </section>
 <section>
 <h2>What it was made for</h2>
-<p>When a new act comes out, an importer has to check if the makers of its goods are in it, and at which rate. Today someone reads the act and looks for the names. We wanted to find out how much of that a program can do, and when a person still has to read the act.</p>
+<p>When a new act comes out, an importer has to check if the producers of its goods are in it, and at which rate. Today someone reads the act and looks for the names. We wanted to find out how much of that a program can do, and when a person still has to read the act.</p>
 </section>
 <section>
 <h2>Who worked on it</h2>
 <ul class="people" role="list"><li><b>Amin</b><a href="https://github.com/AminAlAit" target="_blank" rel="noopener">github.com/AminAlAit</a></li><li><b>Suma</b><a href="https://github.com/sumalatha0808" target="_blank" rel="noopener">github.com/sumalatha0808</a></li><li><b>Shiar</b><a href="https://github.com/ShiarOs" target="_blank" rel="noopener">github.com/ShiarOs</a></li></ul>
-<p>It was our final project in an AI and machine learning bootcamp, from 23 November to 18 December 2026. We added this page after the course.</p>
+<p>It was our final project in an AI and machine learning bootcamp, from 23 November to 18 December 2026. The first page of the app was added after the course.</p>
 </section>
 <section>
 <h2>What it is built with</h2>
@@ -233,7 +233,7 @@
 <section>
 <h2>How it works</h2>
 <ol class="nums">
-<li>Once a day, a job looks for new acts in the EU's public catalogue.</li>
+<li>Once a day, the app looks for new acts in the EU's public catalogue.</li>
 <li>A Python program reads the rates in each new act.</li>
 <li>An AI model reads the same act. It does not see what Python found.</li>
 <li>The app compares the two. If they match, it accepts the rates. If not, a person has to read the act.</li>
@@ -245,7 +245,7 @@
 </section>
 <section>
 <h2>What it can't do</h2>
-<p>You can't rely on it yet. In our test it accepted 3 acts, and 2 of them were wrong.</p>
+<p>You can't rely on it yet. In our test, with another AI model, it accepted 3 of 19 acts, and 2 of those 3 were wrong.</p>
 <p>It does not check the rates against TARIC, the EU's customs database. It is not legal advice, and it is not an EU service. The act texts come from the EU Publications Office. Only the Official Journal of the EU is authentic.</p>
 </section>
 </div>
@@ -259,7 +259,7 @@
 <when test="watching">
 <div class="over">
 <section class="panel" role="dialog" aria-modal="true" aria-labelledby="watch-h" aria-describedby="watch-note" ref="{{ panelRef }}">
-<div class="ph"><h2 id="watch-h" tabindex="-1" ref="{{ headRef }}">Watch the desk read an act</h2><button class="x" aria-label="Close" onclick="{{ closeWatch }}"><icon shape="close" size="20"></icon></button></div>
+<div class="ph"><h2 id="watch-h" tabindex="-1" ref="{{ headRef }}">Watch the app read an act</h2><button class="x" aria-label="Close" onclick="{{ closeWatch }}"><icon shape="close" size="20"></icon></button></div>
 <p class="muted small" id="watch-note">{{ w.note }}</p>
 <p class="vh" role="status">{{ w.status }}</p>
 <div class="pick" role="group" aria-label="Pick an act"><each of="picks" as="b"><button onclick="{{ b.go }}" aria-pressed="{{ b.on }}">{{ b.label }}</button></each></div>
@@ -269,7 +269,7 @@
 <div class="{{ w.box.aiDoor }}"><div class="tag"><b>AI model</b><icon shape="{{ w.box.aiIcon }}" size="24" line="2.6" square></icon></div></div>
 </div>
 <ol class="steps" role="list"><each of="steps" as="s"><li class="{{ s.cls }}"><span class="dot" aria-hidden="true">{{ s.mark }}</span><span><b>{{ s.h }}</b><span class="d">{{ s.d }}</span></span><span class="tm">{{ s.t }}</span></li></each></ol>
-<div class="pf" ref="{{ endRef }}"><when test="w.over"><button class="go" onclick="{{ openResult }}">Open the full example</button><button class="quiet" onclick="{{ again }}">Read it again</button></when><when test="w.reading"><button class="quiet" onclick="{{ skip }}">Show the saved read</button></when></div>
+<div class="pf" ref="{{ endRef }}"><when test="w.over"><button class="go" onclick="{{ openResult }}">Open the full example</button><button class="quiet" onclick="{{ again }}">Read it again</button></when><when test="w.reading"><button class="quiet" onclick="{{ skip }}">Show the saved result</button></when></div>
 </section>
 </div>
 </when>
