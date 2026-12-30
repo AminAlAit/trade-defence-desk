@@ -48,6 +48,10 @@ def copy_secrets() -> None:
         pass
 
 
+def programs(machine: str) -> Path:
+    return HOME / f"tailscale_{VERSION}_{BUILDS[machine][0]}"
+
+
 def download(arch: str, sha256: str) -> Path:
     """
     The Tailscale programs, checked against the published checksum.
@@ -156,10 +160,17 @@ def join_tailnet() -> tuple[str, float]:
     return "connected", time.time()
 
 
-def keep_trying() -> None:
-    while join_tailnet()[0] not in ("connected", "no Tailscale"):
+def keep_joined() -> None:
+    """
+    Connect, look every few minutes if the connection is still there, and connect again if not.
+    """
+    while (result := join_tailnet()[0]) != "no Tailscale":
         time.sleep(RETRY)
-        join_tailnet.clear()
+        gone = daemon(str(programs(platform.machine()))).poll() is not None
+        if gone:
+            daemon.clear()
+        if gone or result != "connected":
+            join_tailnet.clear()
 
 
 @st.cache_resource(show_spinner=False)
@@ -167,7 +178,7 @@ def join_behind() -> threading.Thread:
     """
     Connect while the desk page already shows. Until then it has the saved reads.
     """
-    thread = threading.Thread(target=keep_trying, daemon=True)
+    thread = threading.Thread(target=keep_joined, daemon=True)
     thread.start()
     return thread
 

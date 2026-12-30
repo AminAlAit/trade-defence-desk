@@ -39,6 +39,7 @@ def test_the_same_question_twice_starts_one_read(monkeypatch):
     """
     asked = []
     monkeypatch.setattr(stage_reads.Board, "ask", lambda _, celex: asked.append(celex))
+    monkeypatch.setattr(stage_reads.Board, "get", lambda _, celex: celex if asked else None)
     monkeypatch.setattr(desk_data, "ONLINE", "http://localhost:1/none")
     at = AppTest.from_file(str(PAGE), default_timeout=60).run()
     page = runpy.run_path(str(PAGE))
@@ -50,6 +51,11 @@ def test_the_same_question_twice_starts_one_read(monkeypatch):
     assert not at.exception
     assert asked == ["32026R2650", "32026R2650"]
     assert state["asked"] == {"number": "2650", "token": "b"}
+    asked.clear()  # somebody started the older page over, and the read is gone
+    state["desk"] = {"read": {"id": "2650", "token": "b"}}
+    page["_ask"]()
+    page["_ask"]()
+    assert asked == ["32026R2650"]
 
 
 def test_the_about_page_says_what_the_app_is_and_who_made_it():

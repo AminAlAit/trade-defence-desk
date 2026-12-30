@@ -532,7 +532,7 @@ class Raw(str):
 
 @st.cache_resource
 def _board() -> stage_reads.Board:
-    return free_reads.board() if PUBLIC else stage_reads.Board()
+    return free_reads.shared_board() if PUBLIC else stage_reads.Board()
 
 
 @st.cache_resource(show_spinner=False)

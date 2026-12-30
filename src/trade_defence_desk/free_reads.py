@@ -15,28 +15,35 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
+from functools import cache
 from pathlib import Path
 
+import httpx
 from openai import AsyncOpenAI
 from pydantic_ai import Agent, PromptedOutput
-from pydantic_ai.exceptions import ModelHTTPError
+from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
 from pydantic_ai.messages import ModelResponse
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.profiles.openai import OpenAIModelProfile
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.usage import UsageLimits
 
-from trade_defence_desk import demo, extract, stage, stage_reads
+from trade_defence_desk import extract, stage, stage_reads
 
 COMBO = "tdd-combo"
 READS_A_DAY = 5  # full reads of all five acts; the key has its own limit on the server
 AT_ONCE = 2  # the free models refuse more requests at the same time
 PATIENCE = 90.0  # seconds from the click until a saved read shows instead
 ASK_AGAIN = 8.0  # seconds to wait when every model is busy; the key allows 15 requests a minute
-NO_USE = (400, 401, 403)  # a wrong or disabled key: asking again changes nothing
+NO_USE = (400, 401, 403)  # asking again changes nothing
+REFUSED = (401, 403)  # a wrong or disabled key
+JOINING = 40.0  # seconds to wait for the network: a page that just woke up may still join it
 SAVED = Path(__file__).with_name("saved_reads")
 SETTINGS = OpenAIChatModelSettings(
-    temperature=0, max_tokens=32000, timeout=240, openai_reasoning_effort="low"
+    temperature=0,
+    max_tokens=32000,
+    timeout=httpx.Timeout(240, connect=5),
+    openai_reasoning_effort="low",
 )
 BUDGET = UsageLimits(request_limit=2)  # an answer, and one retry
 FRESH = {"X-OmniRoute-No-Cache": "true"}  # else it repeats its last answer to the same act
@@ -49,7 +56,7 @@ PROMPT_VERSION = "free-" + hashlib.sha256(INSTRUCTIONS.encode()).hexdigest()[:8]
 def _model(name: str) -> OpenAIChatModel:
     url, key = os.environ.get("OMNIROUTE_URL"), os.environ.get("OMNIROUTE_KEY")
     if not url or not key:  # never call without the key: its limits only count with it
-        raise demo.LiveFailed("no address or key for the free AI models")
+        raise stage_reads.NotReached("no address or key for the free AI models")
     client = AsyncOpenAI(base_url=url, api_key=key, max_retries=0, default_headers=FRESH)
     one_message = OpenAIModelProfile(openai_chat_supports_multiple_system_messages=False)
     return OpenAIChatModel(name, provider=OpenAIProvider(openai_client=client), profile=one_message)
@@ -62,38 +69,56 @@ def short_name(served: str) -> str:
     return served.split("/")[-1].removesuffix(":free")
 
 
+def unreached(e: BaseException | None) -> bool:
+    """
+    True when no connection came about, so no model saw the question.
+    """
+    while e is not None:
+        if isinstance(e, httpx.ConnectError | httpx.ConnectTimeout | httpx.ProxyError):
+            return True
+        e = e.__cause__ or e.__context__
+    return False
+
+
 def read(fetched: stage.Fetched, name: str = COMBO, timeout: float | None = None) -> dict:
     """
     A new read of one act by a free model, in the same shape as extract.ask gives it.
     With a timeout it asks again while the models are busy, and stops when the time is up.
     """
-    model = _model(name)
-    agent = Agent(
-        model,
-        output_type=PromptedOutput(extract.Reading),
-        instructions=INSTRUCTIONS,
-        model_settings=SETTINGS,
-        retries={"output": 1},
-    )
     start = time.perf_counter()
     text = extract.act_text(fetched.act.sections)
+
+    async def once():
+        model = _model(name)  # a new one each time: it takes the way through the network with it
+        agent = Agent(
+            model,
+            output_type=PromptedOutput(extract.Reading),
+            instructions=INSTRUCTIONS,
+            model_settings=SETTINGS,
+            retries={"output": 1},
+        )
+        try:
+            return await agent.run(text, usage_limits=BUDGET)
+        finally:
+            await model.client.close()
 
     async def ask():
         while True:
             try:
-                return await agent.run(text, usage_limits=BUDGET)
+                return await once()
             except ModelHTTPError as e:
+                if e.status_code in REFUSED:
+                    raise stage_reads.NotReached("the key was refused") from e
                 if timeout is None or e.status_code in NO_USE:
                     raise
+            except ModelAPIError as e:
+                if not unreached(e):
+                    raise
+                if timeout is None or time.perf_counter() - start > JOINING:
+                    raise stage_reads.NotReached("no connection to the AI models") from e
             await asyncio.sleep(ASK_AGAIN)
 
-    async def in_time():
-        try:
-            return await asyncio.wait_for(ask(), timeout)
-        finally:
-            await model.client.close()
-
-    result = asyncio.run(in_time())
+    result = asyncio.run(asyncio.wait_for(ask(), timeout))
     served = [m.model_name or "" for m in result.all_messages() if isinstance(m, ModelResponse)]
     return {
         "celex": fetched.celex,
@@ -134,6 +159,13 @@ class Allowance:
             self._used += 1
             return True
 
+    def give_back(self) -> None:
+        """
+        A read that never reached a model does not count.
+        """
+        with self._lock:
+            self._used = max(0, self._used - 1)
+
 
 def saved(celex: str) -> tuple[dict, str] | None:
     """
@@ -148,9 +180,23 @@ def saved(celex: str) -> tuple[dict, str] | None:
 
 
 def board() -> stage_reads.Board:
+    allowance = Allowance()
     return stage_reads.Board(
-        read, saved=saved, allowed=Allowance().take, at_once=AT_ONCE, patience=PATIENCE
+        read,
+        saved=saved,
+        allowed=allowance.take,
+        give_back=allowance.give_back,
+        at_once=AT_ONCE,
+        patience=PATIENCE,
     )
+
+
+@cache
+def shared_board() -> stage_reads.Board:
+    """
+    One board for all pages and visitors, so the limits count for all of them together.
+    """
+    return board()
 
 
 def save(celex: str, name: str) -> str:

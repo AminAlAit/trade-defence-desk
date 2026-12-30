@@ -12,7 +12,6 @@ from pathlib import Path
 import httpx
 import pytest
 from openai import AsyncOpenAI
-from pydantic_ai.exceptions import ModelHTTPError
 
 from trade_defence_desk import demo, free_reads, stage, stage_reads
 
@@ -107,7 +106,70 @@ def test_a_failed_read_shows_the_saved_one():
 
     board = stage_reads.Board(broken, fake_fetch, saved=free_reads.saved, allowed=lambda: True)
     reads = run(board)
-    assert all(r.stage == "done" and r.saved and not r.reason for r in reads.values())
+    assert all(r.stage == "done" and r.saved for r in reads.values())
+    assert {r.reason for r in reads.values()} == {"the free AI models gave no answer"}
+
+
+@pytest.mark.parametrize(
+    ("fault", "used"), [(TimeoutError(), 5), (stage_reads.NotReached("no network"), 0)]
+)
+def test_a_read_that_reached_no_model_does_not_count(fault, used):
+    def broken(f):
+        raise fault
+
+    allowance = free_reads.Allowance(acts=5)
+    board = stage_reads.Board(
+        broken,
+        fake_fetch,
+        saved=free_reads.saved,
+        allowed=allowance.take,
+        give_back=allowance.give_back,
+    )
+    reads = run(board)
+    assert allowance._used == used
+    if not used:
+        assert {r.reason for r in reads.values()} == {"the AI models can't be reached right now"}
+
+
+def test_a_read_waits_for_the_network(monkeypatch):
+    seen = models(monkeypatch, 200)
+    good, tries = free_reads.AsyncOpenAI, []
+
+    def client(**kwargs):
+        tries.append(1)
+        if len(tries) < 3:  # not joined yet
+
+            def nobody(request):
+                raise httpx.ConnectError("refused")
+
+            http = httpx.AsyncClient(transport=httpx.MockTransport(nobody))
+            return AsyncOpenAI(**kwargs, http_client=http)
+        return good(**kwargs)
+
+    monkeypatch.setattr(free_reads, "AsyncOpenAI", client)
+    assert free_reads.read(fetched("32026R2311"), timeout=20)["model"] == "particle-1"
+    assert len(tries) == 3 and len(seen) == 1
+
+
+def test_without_a_network_the_read_gives_up_early(monkeypatch):
+    models(monkeypatch, 200)
+
+    def nobody(request):
+        raise httpx.ConnectError("refused")
+
+    def client(**kwargs):
+        return AsyncOpenAI(
+            **kwargs, http_client=httpx.AsyncClient(transport=httpx.MockTransport(nobody))
+        )
+
+    monkeypatch.setattr(free_reads, "AsyncOpenAI", client)
+    monkeypatch.setattr(free_reads, "JOINING", 0.3)
+    with pytest.raises(stage_reads.NotReached, match="no connection"):
+        free_reads.read(fetched("32026R2311"), timeout=20)
+
+
+def test_all_pages_share_one_board():
+    assert free_reads.shared_board() is free_reads.shared_board()
 
 
 def test_without_a_saved_read_the_cap_says_why():
@@ -268,6 +330,6 @@ def test_asking_again_stops_when_the_time_is_up(monkeypatch):
 @pytest.mark.parametrize("status", [401, 403])
 def test_a_refused_key_is_not_asked_again(monkeypatch, status):
     seen = models(monkeypatch, status)
-    with pytest.raises(ModelHTTPError):
+    with pytest.raises(stage_reads.NotReached, match="refused"):
         free_reads.read(fetched("32026R2311"), timeout=20)
     assert len(seen) == 1

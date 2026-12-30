@@ -21,6 +21,12 @@ TOO_LATE = 5.0  # seconds; with less time left a new read is not worth asking fo
 READING = ("waiting", "fetched", "python_read", "ai_reading")
 
 
+class NotReached(demo.LiveFailed):
+    """
+    No AI model saw the question: no key, a refused key or no network.
+    """
+
+
 @dataclass(frozen=True)
 class Read:
     celex: str
@@ -30,7 +36,7 @@ class Read:
     attempt: int
     fetched: stage.Fetched | None = None
     verdict: stage.Verdict | None = None
-    reason: str = ""  # why it failed, in plain words
+    reason: str = ""  # why it failed, or why a saved read shows instead
     finished: float | None = None
     slow: bool = False  # still reading, past SLOW
     saved: str = ""  # the date of a saved read; empty for a new one
@@ -76,6 +82,15 @@ def _plain(e: Exception, step: str) -> str:
     return f"{step} ({type(e).__name__})."
 
 
+def _no_new_read(e: Exception) -> str:
+    """
+    Why a saved read shows, as the end of a sentence.
+    """
+    if isinstance(e, NotReached):
+        return "the AI models can't be reached right now"
+    return str(e) if isinstance(e, demo.LiveFailed) else "the free AI models gave no answer"
+
+
 class Board:
     def __init__(
         self,
@@ -85,6 +100,7 @@ class Board:
         slow: float | None = None,
         saved: Callable[[str], tuple[dict, str] | None] | None = None,
         allowed: Callable[[], bool] | None = None,
+        give_back: Callable[[], None] | None = None,
         at_once: int | None = None,
         patience: float | None = None,
     ):
@@ -94,6 +110,7 @@ class Board:
         self.slow = _slow() if slow is None else slow
         self.saved = saved  # the public page: a saved read when no new one can be had
         self.allowed = allowed  # the public page: may one more act be read today?
+        self.give_back = give_back  # ... and a read that reached no model does not count
         self.patience = patience  # the public page: seconds from the click to a saved read
         self._turns = threading.Semaphore(at_once) if at_once else None  # None: all together
         self._lock = threading.Lock()
@@ -199,33 +216,37 @@ class Board:
         left = self._left(read)
         wait = None if left is None else max(0.0, left)
         if self._turns and not self._turns.acquire(timeout=wait):
-            raise demo.LiveFailed("the other acts took all the time")
+            raise demo.LiveFailed("other reads took all the time")
         try:
             left = self._left(read)
             if left is not None and left < TOO_LATE:
-                raise demo.LiveFailed("the other acts took all the time")
+                raise demo.LiveFailed("other reads took all the time")
             # after Start over nobody waits for this read, so it is not asked
             if not self._set(read, stage="ai_reading"):
                 raise demo.LiveFailed("the page was started over")
             if self.allowed is not None and not self.allowed():
                 raise demo.LiveFailed("today's new reads are used up")
             return self.read(fetched) if left is None else self.read(fetched, timeout=left)
+        except NotReached:
+            if self.give_back is not None:
+                self.give_back()
+            raise
         finally:
             if self._turns:
                 self._turns.release()
 
-    def _answer(self, read: Read, fetched: stage.Fetched) -> tuple[dict, str]:
+    def _answer(self, read: Read, fetched: stage.Fetched) -> tuple[dict, str, str]:
         """
-        A new answer and no date, or the saved one and its date when no new one can be had.
+        A new answer and no date, or the saved one, its date and why no new one can be had.
         """
         kept = self.saved(fetched.celex) if self.saved else None
         try:
-            return self._new(read, fetched), ""
+            return self._new(read, fetched), "", ""
         except Exception as e:
             if kept is None:
                 raise
             print("no new read, showing the saved one:", type(e).__name__)
-            return kept
+            return *kept, _no_new_read(e)
 
     def _work(self, read: Read) -> None:
         step = "The act could not be fetched"
@@ -237,11 +258,18 @@ class Board:
             fetched = stage.prepare(read.celex, raw, time.perf_counter() - start)
             self._set(read, stage="python_read", fetched=fetched)
             step = "The AI model gave no answer"
-            answer, saved = self._answer(read, fetched)
+            answer, saved, reason = self._answer(read, fetched)
             step = "The verdict could not be worked out"
             with self._verdict_lock:
                 verdict = stage.verdict(read.company, fetched, answer)
         except Exception as e:  # a thread never crashes the page
             self._set(read, stage="failed", reason=_plain(e, step), finished=time.time())
             return
-        self._set(read, stage="done", verdict=verdict, saved=saved, finished=time.time())
+        self._set(
+            read,
+            stage="done",
+            verdict=verdict,
+            saved=saved,
+            reason=reason,
+            finished=time.time(),
+        )

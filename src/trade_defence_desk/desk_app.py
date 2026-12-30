@@ -34,12 +34,12 @@ FRAME = """<style>
 def _board():
     from trade_defence_desk import free_reads  # slow to load, and only needed for a new read
 
-    return free_reads.board()
+    return free_reads.shared_board()
 
 
-@st.cache_data(ttl=600, show_spinner=False)
-def _feed() -> dict:
-    return desk_data.read_feed()
+@st.cache_resource(show_spinner=False)
+def _record() -> desk_data.Record:
+    return desk_data.Record()
 
 
 def _get_ready() -> None:
@@ -68,14 +68,18 @@ def _ask() -> None:
     wanted = st.session_state["desk"].get("read") or {}
     number, token = wanted.get("id"), str(wanted.get("token"))
     asked = st.session_state.get("asked") or {}
-    if number in desk_data.examples() and token != asked.get("token"):
-        _board().ask(f"32026R{number}")
+    if number not in desk_data.examples():
+        return
+    celex = f"32026R{number}"  # the read is gone when somebody started the older page over
+    if token != asked.get("token") or _board().get(celex) is None:
+        _board().ask(celex)
         st.session_state["asked"] = {"number": number, "token": token}
 
 
 @st.fragment
 def _show() -> None:
-    data = desk_data.page(_feed())
+    record = _record()
+    data = desk_data.page(record.get(), reached=record.reached)
     if asked := st.session_state.get("asked"):
         number = asked["number"]
         if read := _board().get(f"32026R{number}"):
