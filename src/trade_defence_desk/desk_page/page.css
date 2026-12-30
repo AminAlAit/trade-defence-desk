@@ -36,7 +36,7 @@ a{color:#0B2C37;text-underline-offset:.2em;text-decoration-thickness:1px}a:hover
 .go:hover{background:#17505F;border-color:#17505F}
 .tell .go{margin-top:16px}
 .quiet{background:none;border:2px solid #0B2C37}
-.quiet:hover{background:#0B2C37;color:#fff!important}
+@media (hover:hover){.quiet:hover{background:#0B2C37;color:#fff!important}}
 .slim{display:none}
 .trust-link{display:inline-block;padding:9px 0;font-size:1rem}
 
@@ -160,7 +160,7 @@ a{color:#0B2C37;text-underline-offset:.2em;text-decoration-thickness:1px}a:hover
 .diary .t{color:var(--soft)}
 .bf{display:flex;justify-content:space-between;align-items:center;gap:14px 24px;flex-wrap:wrap;padding:20px 0 0;color:var(--soft);font-size:1rem}
 .bf button{color:var(--ink)!important}
-.bf button:hover{color:#fff!important}
+@media (hover:hover){.bf button:hover{color:#fff!important}}
 
 /* examples */
 .ex{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:40px 64px;margin-top:34px;align-items:start}
@@ -262,7 +262,7 @@ a{color:#0B2C37;text-underline-offset:.2em;text-decoration-thickness:1px}a:hover
 .steps .d{color:var(--soft);font-size:1rem;line-height:1.4;display:block}
 .steps .tm{font-size:1rem;color:var(--soft);white-space:nowrap;padding-top:1px}
 @keyframes go{to{background-position:10px 0}}
-.pf{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px;min-height:52px}
+.pf{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px;min-height:52px;scroll-margin-bottom:20px}
 
 @media (max-width:1330px){
 .exhibit{grid-template-columns:minmax(0,1fr) 330px;gap:0 40px}
