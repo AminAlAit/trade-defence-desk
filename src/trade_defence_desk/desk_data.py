@@ -180,7 +180,7 @@ def _legend(acts: list[dict]) -> list[dict]:
     parts = [
         ("agree", agree, f"both reads agree on {agree}"),
         ("person", person, f"{person} {'needs' if person == 1 else 'need'} a person"),
-        ("none", none, f"{none} {'sets' if none == 1 else 'set'} no rate yet"),
+        ("none", none, f"{none} {'sets' if none == 1 else 'set'} no rate"),
     ]
     return [{"kind": kind, "text": text} for kind, n, text in parts if n]
 

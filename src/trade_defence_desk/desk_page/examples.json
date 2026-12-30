@@ -4,7 +4,7 @@
   "readOn": "27 December 2026",
   "date": "19 October 2026",
   "goods": "Heavyweight thermal paper",
-  "from": "Korea",
+  "from": "South Korea",
   "who": "A supermarket chain",
   "brand": "Lidl",
   "kind": "agree",
@@ -26,7 +26,7 @@
   "movesHead": "How this case moved",
   "table": [
    [
-    "All imports from Korea",
+    "All imports from South Korea",
     "15.8%"
    ]
   ],
@@ -75,8 +75,8 @@
   "ai": "8 lines of rates found",
   "readNote": "Python and the AI model found the same eight lines of rates.",
   "linesNote": "Three of four purchase lines are covered by this act.",
-  "quoteNote": "All 11 quotes were found in the act, word for word. 39,8 means 39.8%. 88CB is the customs code for this producer.",
-  "next": "The act collects the provisional amounts too.",
+  "quoteNote": "All 11 quotes were found in the act, word for word. 39,8 means 39.8%. 88CB is the code customs uses for this producer.",
+  "next": "The act also collects the provisional duty, but only up to the new, lower rates. The rest is released.",
   "quotesFound": 11,
   "readHead": "Read twice",
   "movesHead": "How this case moved",
@@ -101,7 +101,7 @@
   "lines": [
    [
     "Stiffener for backpack back panels",
-    "The names are close, but not the same. Is it the same company? A person should ask.",
+    "The names are close, but not the same. Is it the same company? Until that is clear, 48.1% applies.",
     "180,000",
     "39.8% to 48.1%",
     "71,640 to 86,580"
@@ -137,13 +137,18 @@
   ],
   "moves": [
    [
+    "Imports registered",
+    "1 December 2025",
+    "2025/2409"
+   ],
+   [
     "Provisional anti-dumping duty",
-    "12 May",
+    "12 May 2026",
     "2026/1063"
    ],
    [
     "Definitive anti-dumping duty",
-    "29 October",
+    "29 October 2026",
     "2026/2393"
    ]
   ]
@@ -222,8 +227,8 @@
   "ai": "Read the act to the end",
   "readNote": "Python stopped at the duty table, so there is nothing to compare the AI model with.",
   "linesNote": "Three of four purchase lines are covered by this act.",
-  "quoteNote": "The same producer, twice in one act. 24,01 means 24.01%. 88DW is the customs code for this producer.",
-  "next": "Two cases run side by side. The act of December also changes the July rates.",
+  "quoteNote": "The same producer, twice in one act. 24,01 means 24.01%. 88DW is the code customs uses for this producer.",
+  "next": "Two cases ran side by side. The act of December also changes the July rates.",
   "quotesFound": 8,
   "readHead": "Only one read finished",
   "movesHead": "What happened on these tyres in 2026",
@@ -267,7 +272,7 @@
   ],
   "moves": [
    [
-    "Imports registered",
+    "Imports registered for the anti-subsidy case",
     "21 January",
     "2026/130"
    ],
@@ -299,12 +304,12 @@
   "solid": "56%",
   "striped": "44%",
   "short": "New in 2026. The range is wide because one invoice lacks the statement needed for the lower rate.",
-  "long": "There was no such duty in 2025. The range is wide because one supplier's invoice lacks the signed statement that the lower rate requires.",
+  "long": "There was no such duty in 2025. The range is wide because one supplier's invoice lacks the signed statement that the lower rate requires. Without it, the upper amount applies.",
   "py": "2 rates found",
   "ai": "2 rates found",
   "readNote": "Python and the AI model found the same two rates.",
   "linesNote": "Two of four purchase lines are covered by this act.",
-  "quoteNote": "All 13 quotes were found in the act, word for word. 28,8 means 28.8%. 88FO is the customs code for this producer.",
+  "quoteNote": "All 13 quotes were found in the act, word for word. 28,8 means 28.8%. 88FO is the code customs uses for this producer.",
   "next": "The act also applies the duty to registered imports from 10 May 2026.",
   "quotesFound": 13,
   "readHead": "Read twice",
@@ -322,7 +327,7 @@
   "lines": [
    [
     "Jumbo rolls for till receipts, 48 g/m²",
-    "The supplier is very likely the named company, but the signed statement is missing on its invoice.",
+    "The supplier is very likely the named company, but its invoice lacks the signed statement. Until customs gets it, 70.5% applies.",
     "1,850,000",
     "28.8% to 70.5%",
     "532,800 to 1,304,250"

@@ -20,7 +20,7 @@ SHAPE.none = SHAPE.reg;
 const KIND = {
   agree: { chip: 'Both reads agree', chipCls: 'chip agree', icon: 'agree' },
   person: { chip: 'Needs a person', chipCls: 'chip person', icon: 'person' },
-  reg: { chip: 'Registered, no rate yet', chipCls: 'chip reg', icon: 'reg' },
+  reg: { chip: 'Registered, no rate set', chipCls: 'chip reg', icon: 'reg' },
   none: { chip: 'No rate in this act', chipCls: 'chip reg', icon: 'none' },
 };
 const PILES = [

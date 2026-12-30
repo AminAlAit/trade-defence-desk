@@ -92,7 +92,7 @@
    "did": "Changes the rates of an older duty",
    "kind": "person",
    "brief": "Annex not found",
-   "why": "It sets new rates for an older duty. Its table points to an annex, a list at the end of the act, and Python could not find it.",
+   "why": "It sets new rates for an older duty. Its table points to a list of companies. That list is in the older act, 2025/1330, not in this one.",
    "diary": [
     [
      "18 Dec, 14:10",
@@ -152,7 +152,7 @@
    "published": "2026-12-17",
    "found": "2026-12-17",
    "goods": "Hot rolled stainless steel",
-   "from": "China, Indonesia and Taiwan",
+   "from": "China, Indonesia and Taiwan, also if shipped from Türkiye",
    "did": "Keeps a duty after a review",
    "kind": "person",
    "brief": "Several countries",
@@ -251,7 +251,7 @@
    "found": "2026-12-14",
    "goods": "Polyvinyl alcohols, used in glue and film",
    "from": "China",
-   "did": "Sets a duty again after a court ruling",
+   "did": "Sets a duty again for one group of companies, after a court ruling",
    "kind": "person",
    "brief": "Group in the table",
    "why": "Python found a group of companies where it expects single producers. It stopped instead of guessing.",

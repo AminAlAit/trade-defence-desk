@@ -65,8 +65,7 @@ Jack Wolfskin and BMW. Their purchases are made up too, and none of them took pa
 ## What it can't do
 
 - It is not legal advice. Only the Official Journal of the EU is authentic.
-- It does not check the rates against TARIC, the EU's customs database. We found no free TARIC feed we
-  could use.
+- It does not check the rates against TARIC, the EU's customs database.
 - The euro amounts are not a forecast. They say what a duty would cost if the purchases stay the same.
 
 ## Where to find things
@@ -88,7 +87,7 @@ The other files in `docs/` are the plan and the work items of the four weeks.
 
 ## Sources
 
-The act texts come from the Publications Office of the European Union, with attribution. The exact
-reuse terms are still marked `[VERIFY]` in [docs/13_SOURCES.md](docs/13_SOURCES.md).
+The act texts come from the Publications Office of the European Union. Commission Decision 2011/833/EU
+allows their reuse when the source is named. More in [docs/13_SOURCES.md](docs/13_SOURCES.md).
 The font of the first page is Archivo, under the SIL Open Font License
 ([licence](src/trade_defence_desk/desk_page/archivo-licence.txt)).

@@ -39,19 +39,19 @@ CORRECTION = re.compile(r"(3\d{4}[RD]\d{4})R\(\d+\)")
 SHORT = {"CN": "China", "KR": "South Korea", "RU": "Russia", "US": "the United States"}
 
 DID = {
-    "registration": "Registers imports, no rate yet",
+    "registration": "Registers imports, sets no rate",
     "initiation": "Opens an investigation",
     "provisional": "Sets a provisional {} duty",
     "definitive": "Sets an {} duty",
     "definitive_expiry_review": "Keeps a duty after a review",
-    "extension": "Extends a duty",
+    "extension": "Extends a duty to more goods or countries",
     "amendment": "Changes an older duty",
     "correction": "Corrects an older act",
     "repeal": "Ends a duty",
-    "termination": "Ends a case without a duty",
+    "termination": "Ends an investigation",
     "undertaking": "Accepts a price promise",
     "exemption": "Changes which companies a duty covers",
-    "safeguard": "Sets a safeguard measure",
+    "safeguard": "Sets or changes a safeguard measure",
     "other": "Does something else",
 }
 SORTED = {
@@ -78,12 +78,13 @@ STOPPED = [
     (
         "See Annex",
         "Annex not found",
-        "The table points to an annex, a list at the end of the act, and Python could not find it.",
+        "The table points to an annex, a separate list of companies, and Python could not find it. "
+        "If the act changes an older act, the list can be in the older one.",
     ),
     (
         "no rate was read",
         "No rate to read",
-        "The act names a duty, but Python found no rate in it.",
+        "The act mentions a duty, but Python found no rate. Some acts set none.",
     ),
     (
         "several origins",
@@ -131,6 +132,30 @@ def act_number(celex: str) -> str:
     return f"{celex[1:5]}/{int(celex[6:])}"
 
 
+def countries(text: str) -> str:
+    """
+    The countries a text names, as a list in words: "China, Indonesia and Taiwan".
+    """
+    names = [SHORT.get(code, CODES[code][0]) for code in codes_in(text)]
+    if "Kosovo" in text:  # the parser does not know it
+        names.append("Kosovo")
+    names.sort()
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+
+
+def what_the_eu_did(act_type: str, rule: str, title: str) -> str:
+    """
+    One short sentence on the act, from its kind and its title.
+    """
+    if rule == "reimposing":
+        return "Sets a duty again for some companies, after a court ruling"
+    if act_type == "initiation" and "subject to registration" in title:
+        return "Opens an investigation and registers imports"
+    if act_type == "termination" and re.search("review|circumvent|re-?open", title):
+        return "Ends a review. An older duty can still apply"
+    return DID[act_type].format("anti-subsidy" if "countervailing" in title else "anti-dumping")
+
+
 def goods_and_origins(title: str) -> tuple[str, str]:
     """
     What the act is about, from its title: ("Lysine", "China").
@@ -139,13 +164,14 @@ def goods_and_origins(title: str) -> tuple[str, str]:
         r"imports of (?P<goods>.+?) (?:originating in|consigned from) (?P<rest>.+)", title
     )
     if not found:
-        return "An act without a product in its title", ""
+        return "Goods not found in the title", ""
     goods = re.sub(r"^(certain|some) ", "", found["goods"])
-    rest = re.split(
-        r" (?:as extended|following|subject|pursuant|with a view|whether)", found["rest"]
-    )
-    names = sorted(SHORT.get(code, CODES[code][0]) for code in codes_in(rest[0]))
-    origins = " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+    # a country after "and terminating" got no duty: its case ended
+    end = r",? (?:as extended|and terminat|following|subject|pursuant|with a view|whether)"
+    origins = countries(re.split(end, found["rest"])[0])
+    also = re.search(r"as extended to .*?consigned from (.+?),? (?:whether|following)", title)
+    if also and (more := countries(also[1])):
+        origins += f", also if shipped from {more}"
     return goods[0].upper() + goods[1:], origins
 
 
@@ -276,10 +302,6 @@ def entry(doc: ingest.FoundDocument, raw: bytes, checks: list[dict], ask=free_re
     number = act_number(doc.celex)
     sort = triage(doc.celex, doc.title)
     goods, origins = goods_and_origins(doc.title)
-    duty = "anti-subsidy" if "countervailing" in doc.title else "anti-dumping"
-    did = DID[sort.act_type].format(duty)
-    if sort.rule == "reimposing":
-        did = "Sets a duty again after a court ruling"
     published = published_on(raw, number, doc.date_document)
     check = next((c for c in checks if c["day"] >= published.isoformat()), None)
     if check is None:
@@ -297,7 +319,7 @@ def entry(doc: ingest.FoundDocument, raw: bytes, checks: list[dict], ask=free_re
         "found": check["day"],
         "goods": goods,
         "from": origins,
-        "did": did,
+        "did": what_the_eu_did(sort.act_type, sort.rule, doc.title),
         **result,
         "tries": int(result["brief"] != NOT_ASKED),
         "diary": [
@@ -339,7 +361,7 @@ def ask_again(act: dict, client: httpx.Client, ask=free_reads.read) -> None:
     Another try for an act the AI models gave no answer for.
     """
     celex = act["celex"]
-    act_type = "registration" if act["did"] == DID["registration"] else ""
+    act_type = "registration" if act["did"].startswith("Registers imports") else ""
     result, diary = read_act(celex, ingest.download_text(client, celex), act_type, ask)
     if result["brief"] == NOT_ASKED:  # still no connection: nothing new to say
         return

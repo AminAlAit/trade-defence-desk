@@ -12,6 +12,7 @@ import httpx
 import pytest
 
 from trade_defence_desk import desk_data, desk_feed, free_reads, ingest, stage, stage_reads
+from trade_defence_desk.triage import triage
 
 ACTS = Path(__file__).parent / "fixtures" / "stage"
 FEED = json.loads(desk_data.FEED.read_text(encoding="utf-8"))
@@ -22,6 +23,25 @@ TITLES = {
     "32026R2647": "Commission Implementing Regulation (EU) 2026/2647 of 1 December 2026 making "
     "imports of furfuryl alcohol originating in the People’s Republic of China subject to "
     "registration",
+    "32025R1505": "Commission Implementing Regulation (EU) 2025/1505 of 25 July 2025 imposing a "
+    "definitive anti-dumping duty and definitively collecting the provisional duty imposed on "
+    "imports of epoxy resins originating in the People’s Republic of China, Taiwan, and Thailand "
+    "and terminating the investigation on imports of epoxy resins originating in the Republic of "
+    "Korea",
+    "32026R2756": "Commission Implementing Regulation (EU) 2026/2756 of 16 December 2026 imposing "
+    "a definitive anti-dumping duty on imports of certain hot rolled stainless steel sheets and "
+    "coils originating in Indonesia, the People’s Republic of China and Taiwan as extended to "
+    "imports of certain hot rolled stainless steel sheets and coils consigned from Türkiye, "
+    "whether declared as originating in this country or not, following an expiry review",
+    "32024R2219": "Commission Implementing Regulation (EU) 2024/2219 of 6 September 2024 "
+    "terminating the partial interim review of the anti-dumping measures applicable to imports of "
+    "certain pneumatic tyres originating in the People’s Republic of China",
+    "32026R1925": "Commission Implementing Regulation (EU) 2026/1925 of 6 August 2026 initiating "
+    "an investigation concerning possible circumvention of the anti-dumping measures on imports "
+    "of certain open mesh fabrics of glass fibres originating in the People’s Republic of China "
+    "by imports of OMF consigned from Kosovo, Moldova, North Macedonia and Serbia, whether "
+    "declared as originating in Kosovo, Moldova, North Macedonia and Serbia or not, and making "
+    "such imports subject to registration",
 }
 
 
@@ -85,17 +105,38 @@ def test_a_late_run_counts_for_the_day_it_was_planned_for(started, day):
     [
         (TITLES["32026R2656"], "Lightweight thermal paper", "China"),
         (TITLES["32026R2647"], "Furfuryl alcohol", "China"),
+        # the case against Korea ended, so Korea has no duty
+        (TITLES["32025R1505"], "Epoxy resins", "China, Taiwan and Thailand"),
         (
-            "... duty on imports of certain hot rolled stainless steel sheets and coils "
-            "originating in Indonesia, the People’s Republic of China and Taiwan as extended to",
+            TITLES["32026R2756"],
             "Hot rolled stainless steel sheets and coils",
-            "China, Indonesia and Taiwan",
+            "China, Indonesia and Taiwan, also if shipped from Türkiye",
         ),
-        ("... accepting an undertaking", "An act without a product in its title", ""),
+        (
+            TITLES["32026R1925"],
+            "Open mesh fabrics of glass fibres",
+            "China, Kosovo, Moldova, North Macedonia and Serbia",
+        ),
+        ("... accepting an undertaking", "Goods not found in the title", ""),
     ],
 )
 def test_goods_and_origins_come_from_the_title(title, goods, origins):
     assert desk_feed.goods_and_origins(title) == (goods, origins)
+
+
+@pytest.mark.parametrize(
+    ("celex", "did"),
+    [
+        ("32026R2656", "Sets an anti-subsidy duty"),
+        ("32026R2647", "Registers imports, sets no rate"),
+        ("32026R2756", "Keeps a duty after a review"),
+        ("32024R2219", "Ends a review. An older duty can still apply"),
+        ("32026R1925", "Opens an investigation and registers imports"),
+    ],
+)
+def test_what_the_eu_did(celex, did):
+    sort = triage(celex, TITLES[celex])
+    assert desk_feed.what_the_eu_did(sort.act_type, sort.rule, TITLES[celex]) == did
 
 
 def test_rates_in_short():
