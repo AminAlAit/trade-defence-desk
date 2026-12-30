@@ -61,12 +61,8 @@
     "more": {
      "facts": [
       [
-       "AI model",
-       "intellect-4"
-      ],
-      [
        "Text it got",
-       "627 words: the title, the articles and the annexes of the act"
+       "627 of 19,216 words: the title, the articles and the annexes"
       ]
      ],
      "head": [
@@ -89,7 +85,7 @@
     }
    },
    {
-    "name": "Look up every quote in the act",
+    "name": "Check if the AI's quotes are in the act",
     "said": "13 of 13 are in the act, word for word",
     "took": "",
     "end": "done",
@@ -158,8 +154,8 @@
     }
    },
    {
-    "name": "Compare the two",
-    "said": "Python and AI agree. Accepted.",
+    "name": "Compare the two results",
+    "said": "Python and AI agree. Accepted, but it can still be wrong.",
     "took": "",
     "end": "done",
     "more": {
@@ -255,12 +251,8 @@
     "more": {
      "facts": [
       [
-       "AI model",
-       "intellect-4"
-      ],
-      [
        "Text it got",
-       "253 words: the title, the articles and the annexes of the act"
+       "253 of 8,441 words: the title, the articles and the annexes"
       ]
      ],
      "head": [
@@ -279,7 +271,7 @@
     }
    },
    {
-    "name": "Look up every quote in the act",
+    "name": "Check if the AI's quotes are in the act",
     "said": "7 of 7 are in the act, word for word",
     "took": "",
     "end": "done",
@@ -324,8 +316,8 @@
     }
    },
    {
-    "name": "Compare the two",
-    "said": "Python and AI agree. Accepted.",
+    "name": "Compare the two results",
+    "said": "Python and AI agree. Accepted, but it can still be wrong.",
     "took": "",
     "end": "done",
     "more": {
@@ -412,12 +404,8 @@
     "more": {
      "facts": [
       [
-       "AI model",
-       "intellect-4"
-      ],
-      [
        "Text it got",
-       "139 words: the title, the articles and the annexes of the act"
+       "139 of 606 words: the title, the articles and the annexes"
       ]
      ],
      "head": [],
@@ -428,7 +416,7 @@
     }
    },
    {
-    "name": "Look up every quote in the act",
+    "name": "Check if the AI's quotes are in the act",
     "said": "5 of 5 are in the act, word for word",
     "took": "",
     "end": "done",
@@ -473,7 +461,7 @@
     }
    },
    {
-    "name": "Compare the two",
+    "name": "Compare the two results",
     "said": "Neither found a rate. Registered: duty may be collected later.",
     "took": "",
     "end": "done",
@@ -573,12 +561,8 @@
     "more": {
      "facts": [
       [
-       "AI model",
-       "intellect-4"
-      ],
-      [
        "Text it got",
-       "591 words: the title, the articles and the annexes of the act"
+       "591 of 14,878 words: the title, the articles and the annexes"
       ]
      ],
      "head": [
@@ -625,7 +609,7 @@
     }
    },
    {
-    "name": "Look up every quote in the act",
+    "name": "Check if the AI's quotes are in the act",
     "said": "11 of 11 are in the act, word for word",
     "took": "",
     "end": "done",
@@ -688,8 +672,8 @@
     }
    },
    {
-    "name": "Compare the two",
-    "said": "Python and AI agree. Accepted.",
+    "name": "Compare the two results",
+    "said": "Python and AI agree. Accepted, but it can still be wrong.",
     "took": "",
     "end": "done",
     "more": {
@@ -822,12 +806,8 @@
     "more": {
      "facts": [
       [
-       "AI model",
-       "intellect-4"
-      ],
-      [
        "Text it got",
-       "1,484 words: the title, the articles and the annexes of the act"
+       "1,484 of 105,769 words: the title, the articles and the annexes"
       ]
      ],
      "head": [
@@ -1110,7 +1090,7 @@
     }
    },
    {
-    "name": "Look up every quote in the act",
+    "name": "Check if the AI's quotes are in the act",
     "said": "8 of 8 are in the act, word for word",
     "took": "",
     "end": "done",
@@ -1167,7 +1147,7 @@
     }
    },
    {
-    "name": "Compare the two",
+    "name": "Compare the two results",
     "said": "Python has no result to compare with the AI's 67 rates. Needs a person.",
     "took": "",
     "end": "warn",

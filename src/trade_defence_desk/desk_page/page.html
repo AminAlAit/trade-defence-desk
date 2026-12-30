@@ -9,13 +9,18 @@
 <div class="wrap">
 <h1>{{ page.looks }}</h1>
 <div class="exhibit">
+<div class="tell">
+<p>It is meant for importers. Python and an AI model each read the legal text, called an act. If they don't agree, a person has to read it.</p>
+<button class="go" onclick="{{ openWatch }}"><icon shape="play" size="16"></icon>Watch it read an act</button>
+<p class="lim">A student project. <a class="trust-link" href="#trust">Can I trust it? Not on its own yet.</a></p>
+</div>
 <div class="pair-up">
 <div class="open">
 <i class="leaf" aria-hidden="true"></i>
 <div class="hull">
 <div class="rail">{{ hero.goods }} from {{ hero.from }}</div>
 <div class="in">
-<p class="src"><span class="lab">In the EU's legal text</span><span class="co">{{ hero.a }}</span><mark>{{ hero.m }}</mark></p>
+<p class="src"><span class="lab">Duty rate in the EU's legal text</span><span class="co">{{ hero.a }}</span><mark>{{ hero.m }}</mark></p>
 <div class="match">
 <span class="who" aria-hidden="true"><b>Python</b><b>AI model</b></span>
 <each of="hero.pairs" as="d"><span class="{{ d.cls }}" style="animation-delay: {{ d.delay }}" aria-hidden="true"><i>{{ d.py }}</i><i>{{ d.ai }}</i></span></each>
@@ -28,17 +33,12 @@
 </div>
 <button class="shut-box" onclick="{{ refused.open }}"><span><b>{{ refused.goods }}</b><em><icon shape="person" size="17"></icon>{{ refused.chip }}<icon shape="next" size="16"></icon></em></span></button>
 </div>
-<div class="tell">
-<p>Python and an AI model each read the EU's legal text. If they don't agree, a person has to read it.</p>
-<button class="go" onclick="{{ openWatch }}"><icon shape="play" size="16"></icon>Watch it read an act</button>
-<p class="lim">A student project. <a class="trust-link" href="#trust">Can I trust it? Not on its own yet.</a></p>
-</div>
 </div>
 <div class="scene">
 <div class="cap">
 <p><strong>{{ page.count }}</strong> {{ page.since }}
 <each of="legend" as="m"><span class="lg"><i class="{{ m.cls }}"><icon shape="{{ m.icon }}" size="13" line="2.4"></icon></i>{{ m.text }}</span></each></p>
-<p class="flag"><a href="https://github.com/AminAlAit/trade-defence-desk/actions/workflows/daily.yaml" target="_blank" rel="noopener">{{ page.last }}</a></p>
+<p class="flag">{{ page.last }} <a href="https://github.com/AminAlAit/trade-defence-desk/actions/workflows/daily.yaml" target="_blank" rel="noopener">Log on GitHub</a></p>
 </div>
 <ol class="bays" role="list" aria-label="The daily checks, the newest last">
 <each of="bays" as="bay"><li class="{{ bay.cls }}" title="{{ bay.title }}"><when test="bay.quiet"><b class="nn" aria-hidden="true">nothing new</b></when><when test="bay.more"><button class="crate more-of" onclick="{{ bay.all }}">{{ bay.more }} more</button></when><each of="bay.crates" as="b"><button class="{{ b.cls }}" onclick="{{ b.go }}" aria-label="{{ b.label }}" aria-expanded="{{ b.open }}"><b>{{ b.name }}</b><icon shape="{{ b.icon }}" size="17"></icon></button></each><span class="day"><i class="dd">{{ bay.day }}</i><i class="mo">{{ bay.month }}</i></span></li></each>
@@ -111,7 +111,7 @@
 <div class="trust">
 <div>
 <p class="no">Not on its own yet.</p>
-<p>We wanted at least 9 in 10 of the acts it accepts to be right. In our test it was 1 in 3.</p>
+<p>When both agree, the app accepts the act. We wanted at least 9 in 10 of those to be right. In our test it was 1 in 3.</p>
 <details class="fold"><summary>More about the test<icon shape="down" size="18"></icon></summary>
 <p>The test had 19 acts with a table of companies, and the app had never seen them. It accepted 3, and 2 of them were wrong. The other 16 went to a person.</p>
 <p>The app also copies the words from the act that it relies on. All 195 of these quotes were in the act, word for word. But a quote can come from the wrong row, and two matching results can both be wrong.</p>
@@ -140,7 +140,7 @@
 </div>
 <div>
 <when test="k.hasEur">
-<div class="muted">Would cost a year, if the made-up purchases stay as in 2025</div>
+<div class="muted">What this duty would cost a year, if the made-up purchases stay as in 2025</div>
 <div class="big">{{ k.eur }}</div>
 <div class="bar" aria-hidden="true"><span class="sol" style="left: 0; width: {{ k.solid }}"></span><span class="{{ k.strCls }}" style="left: {{ k.solid }}; width: {{ k.striped }}"></span></div>
 </when>
@@ -209,7 +209,7 @@
 <section>
 <h2>Who worked on it</h2>
 <ul class="people" role="list"><li><b>Amin</b><a href="https://github.com/AminAlAit" target="_blank" rel="noopener">github.com/AminAlAit</a></li><li><b>Suma</b><a href="https://github.com/sumalatha0808" target="_blank" rel="noopener">github.com/sumalatha0808</a></li><li><b>Shiar</b><a href="https://github.com/ShiarOs" target="_blank" rel="noopener">github.com/ShiarOs</a></li></ul>
-<p>Our final project in an AI and machine learning bootcamp, 23 November to 18 December 2026. The first page came after the course.</p>
+<p>Our final project in an AI and machine learning bootcamp, 23 November to 18 December 2026. The first page was added after the course.</p>
 </section>
 </div>
 <div>
@@ -249,11 +249,11 @@
 <when test="s.more.hasFacts"><dl><each of="s.more.facts" as="f"><div><dt>{{ f.k }}</dt><dd>{{ f.v }}</dd></div></each></dl></when>
 <when test="s.more.hasRows"><div class="scroll" tabindex="0" role="group" aria-label="{{ s.more.about }}"><x-table class="{{ s.more.cls }}"><x-thead><x-tr><each of="s.more.head" as="h"><x-th scope="col">{{ h }}</x-th></each></x-tr></x-thead><x-tbody><each of="s.more.rows" as="r"><x-tr><each of="r" as="c"><x-td class="{{ c.cls }}">{{ c.x }}</x-td></each></x-tr></each></x-tbody></x-table></div></when>
 <when test="s.more.hasQuotes"><ul class="found-q" role="list"><each of="s.more.quotes" as="q"><li class="{{ q.cls }}"><icon shape="{{ q.icon }}" size="16" line="2.6"></icon><span>{{ q.text }}<cite>{{ q.place }}</cite><when test="q.why"><em>{{ q.why }}</em></when></span></li></each></ul></when>
-<when test="s.more.raw"><details class="fold raw"><summary>Its whole answer, as data<icon shape="down" size="16"></icon></summary><div class="scroll" tabindex="0" role="group" aria-label="The whole answer of the AI model"><pre>{{ s.more.raw }}</pre></div></details></when>
+<when test="s.more.raw"><details class="fold raw"><summary>The AI's full answer (JSON)<icon shape="down" size="16"></icon></summary><div class="scroll" tabindex="0" role="group" aria-label="The AI's full answer"><pre>{{ s.more.raw }}</pre></div></details></when>
 <when test="s.more.link"><p><a href="{{ s.more.link }}" target="_blank" rel="noopener">Open the act on EUR-Lex</a></p></when>
 </div></details></when>
 </li></each></ol>
-<when test="w.hasPast"><details class="fold past"><summary>Last results for this act<icon shape="down" size="18"></icon></summary>
+<when test="w.hasPast"><details class="fold past"><summary>Earlier results<icon shape="down" size="18"></icon></summary>
 <ul role="list"><each of="w.past" as="r"><li><button onclick="{{ r.go }}" aria-pressed="{{ r.on }}"><b>{{ r.at }}</b><span>{{ r.how }}</span><span class="{{ r.chipCls }}">{{ r.chip }}</span></button></li></each></ul>
 </details></when>
 <div class="pf" ref="{{ endRef }}"><when test="w.over"><button class="go" onclick="{{ openResult }}">Open the full example</button><button class="quiet" onclick="{{ again }}">Read it again</button></when><when test="w.reading"><button class="quiet" onclick="{{ skip }}">Show the saved result</button></when></div>

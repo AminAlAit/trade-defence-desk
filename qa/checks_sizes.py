@@ -24,6 +24,9 @@ FAULTS = r"""() => {
     if (style.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1)
       out.push('cut off: ' + words);
   }
+  const pane = root.querySelector('.panel');
+  if (pane && pane.scrollWidth > pane.clientWidth + 1)
+    out.push('the reading window scrolls sideways');
   return out;
 }"""
 SMALL = r"""() => {

@@ -24,7 +24,7 @@ from trade_defence_desk import (
 
 KEPT = 5  # new reads of each act that can be opened again
 RESULT = {
-    "agree": "Python and AI agree. Accepted.",
+    "agree": "Python and AI agree. Accepted, but it can still be wrong.",
     "reg": "Neither found a rate. Registered: duty may be collected later.",
 }
 # why a quote did not pass: part of the message of verify.quote_gate, and what the page says
@@ -110,11 +110,9 @@ def _python(f: stage.Fetched) -> dict:
 
 def _ai(f: stage.Fetched, answer: dict, day: str) -> dict:
     name = desk_data.STEPS[2]
-    given = len(extract.act_text(f.act.sections).split())
-    facts = [
-        ["AI model", answer["model"]],
-        ["Text it got", f"{given:,} words: the title, the articles and the annexes of the act"],
-    ]
+    given, whole = len(extract.act_text(f.act.sections).split()), words(f.act.sections)
+    parts = "the title, the articles and the annexes"
+    facts = [["Text it got", f"{given:,} of {whole:,} words: {parts}"]]
     if answer.get("requests", 1) > 1:
         facts.append(["Tries", str(answer["requests"])])
     raw = json.dumps(answer.get("reading"), indent=1, ensure_ascii=False)
@@ -122,9 +120,12 @@ def _ai(f: stage.Fetched, answer: dict, day: str) -> dict:
         found = [[producer(r), rate_of(r)] for r in extract.to_extraction(answer).duty_rows]
     except ValueError:
         return step(name, "No usable answer", "", "warn", details(facts=facts, raw=raw))
-    said = f"{count(len(found), 'rate')} found" if found else "No rate found"
-    said += f", by {answer['model']}" + (f" on {day}" if day else "")
     more = details(facts=facts, head=["Producer", "Rate"] if found else [], rows=found, raw=raw)
+    rates = count(len(found), "rate") if found else "no rate"
+    if day:  # the AI models gave no new answer, so this part is an older one
+        said = f"No new answer. On {day}, {answer['model']} found {rates}."
+        return step(name, said, "", "warn", more)
+    said = f"{rates[0].upper()}{rates[1:]} found, by {answer['model']}"
     return step(name, said, f"{answer['latency_ms'] / 1000:.0f} s", more=more)
 
 

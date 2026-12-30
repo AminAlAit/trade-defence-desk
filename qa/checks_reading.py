@@ -56,7 +56,7 @@ def check_saved_read(bench, see):
         text, example = w.text(BOX), saved_examples()[n]
         see(f"saved result of {example['readOn']}" in text, f"{name}: no date of the saved read")
         see(f"Act {example['act']}" in text, f"{name}: another act is shown")
-        result = {"agree": "Accepted.", "reg": "Registered:", "person": "Needs a person."}
+        result = {"agree": "Accepted", "reg": "Registered:", "person": "Needs a person."}
         see(result[example["kind"]] in text, f"{name}: the result is missing")
     w.button("Open the full example").click()
     see(w.hash() == "#example-2650", f"the full example opens {w.hash()!r}")
@@ -154,7 +154,7 @@ def check_answer_comes_in(bench, see):
         w.frame.evaluate(NOTES)
         lines = w.find(".past button")
         see(lines.count() == 3, f"{lines.count()} results in the list, not 3")
-        for i, note, by in [(1, "Read on ", "pretend-1"), (2, "This is the saved result", "")]:
+        for i, note, by in [(2, "This is the saved result", ""), (1, "Read on ", "pretend-1")]:
             lines.nth(i).click()
             w.frame.get_by_text(re.compile("^" + note)).first.wait_for()
             w.page.wait_for_timeout(1500)
@@ -183,7 +183,7 @@ def check_new_read(bench, see):
     w.frame.get_by_role("button", name=OVER).wait_for(timeout=110_000)
     text = w.text(BOX)
     fresh = "Read just now, in" in text
-    see(fresh or "No new answer from the AI" in text, f"the note is {text[:200]!r}")
+    see(fresh or "No new result: " in text, f"the note is {text[:200]!r}")
     see("can't be reached" not in text, "the app has no connection to the AI models")
     see("Python and AI agree" in text or "Needs a person" in text, "no result")
     if fresh:  # this result and the saved one can both be opened again

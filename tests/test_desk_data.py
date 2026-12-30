@@ -76,7 +76,7 @@ def test_every_check_has_one_place_and_every_act_one_container():
     shown = [n for bay in days for n in bay["acts"]]
     assert sorted(shown) == sorted(a["act"] for a in FEED["acts"])
     assert data["count"] == "8 new acts"
-    assert data["ground"] == "One field is one daily check. One box is one new act."
+    assert data["ground"] == "Each box is one new act, above the day the app found it."
     assert data["last"] == "Last check: 27 Dec, 14:48"
     json.dumps(data)  # plain data only
 

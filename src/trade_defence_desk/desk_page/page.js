@@ -20,7 +20,7 @@ SHAPE.none = SHAPE.reg;
 const KIND = {
   agree: { chip: 'Python and AI agree', chipCls: 'chip agree', icon: 'agree' },
   person: { chip: 'Needs a person', chipCls: 'chip person', icon: 'person' },
-  reg: { chip: 'Registered, no rate set', chipCls: 'chip reg', icon: 'reg' },
+  reg: { chip: 'Registered, no rate yet', chipCls: 'chip reg', icon: 'reg' },
   none: { chip: 'No rate in this act', chipCls: 'chip reg', icon: 'none' },
 };
 const PILES = [
@@ -29,6 +29,7 @@ const PILES = [
   { n: 16, icon: 'person', cls: 'crate person', pileCls: 'pile crowd', label: '16 went to a person' },
 ];
 const FIRST = 5; // acts in the list before "Show all"
+const SLOW = 20000; // ... until the window says that the AI models are slow
 const LONGEST = 110000; // milliseconds until the saved read shows if Python stays silent
 const SVG = 'http://www.w3.org/2000/svg';
 // Streamlit's page around the app, if there is one and it is on the same site.
@@ -273,8 +274,8 @@ class Desk {
   start(changes) {
     const token = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     if (!changes.older) this.root.querySelectorAll('.panel details').forEach((d) => { d.open = false; });
-    this.set({ watching: true, token, ...changes });
     this.begun = Date.now();
+    this.set({ watching: true, token, ...changes });
     this.look();
   }
 
@@ -342,9 +343,12 @@ class Desk {
     const got = sent && !sent.run.failed && (sent.run.done >= 5 || !S.saved) ? sent.run : old && old.run;
     const run = got || (S.saved || sent ? example.run : waiting), over = run.done >= 5;
     let note = 'Reading now. This can take up to 90 seconds.';
+    if (run.done === 2 && !run.heard && Date.now() - this.begun > SLOW) {
+      note = 'The free AI models are slow right now. You can wait, or look at the saved result.';
+    }
     if (sent && sent.run.failed) note = `${sent.run.failed} This is the saved result of ${example.readOn}.`;
     else if (run.id === 'saved') note = `This is the saved result of ${example.readOn}.`;
-    else if (run.saved) note = `No new answer from the AI: ${run.why}. Its part is from the saved result of ${example.readOn}.`;
+    else if (run.saved) note = `No new result: ${run.why}. The AI's part is from the saved result of ${example.readOn}.`;
     else if (over) note = `Read ${S.older ? 'on ' + run.at : 'just now'}, in ${run.secs} seconds.`;
     const steps = run.steps.map((s, i) => this.stepView(s, i, run));
     // for screen readers: one sentence for each step
@@ -369,7 +373,7 @@ class Desk {
         facts: more.facts.map(([k, v]) => ({ k, v })), hasFacts: more.facts.length > 0,
         head: more.head, hasRows: more.rows.length > 0, cls: `rt c${more.head.length}`, about: `${s.name}: the table`,
         rows: more.rows.map((r) => r.map((x, c) => ({ x, cls: c === 0 ? '' : c < 3 ? 'r' : x === 'Same' ? 'ok' : 'no' }))),
-        quotes: more.quotes.map((q) => ({ ...q, cls: q.ok ? 'ok' : 'no', icon: q.ok ? 'agree' : 'wrong' })), hasQuotes: more.quotes.length > 0,
+        quotes: more.quotes.map((q) => ({ ...q, cls: q.ok ? '' : 'bad', icon: q.ok ? 'agree' : 'wrong' })), hasQuotes: more.quotes.length > 0,
         raw: more.raw, link: more.link && regulation(more.link),
       },
     };
@@ -395,9 +399,10 @@ class Desk {
     const S = this.open, D = this.data;
     const acts = Object.fromEntries(D.acts.map((a) => [a.act, a]));
     const box = (n, day) => {
-      const a = acts[n], kind = KIND[a.kind];
+      const a = acts[n], kind = KIND[a.kind], name = a.goods.split(',')[0], long = `${name}, act ${n.split('/')[1]}`;
+      const twin = D.acts.some((b) => b !== a && b.goods === a.goods) && long.length < 29; // two lines
       return {
-        name: a.goods.split(',')[0], cls: 'crate ' + a.kind, icon: kind.icon, open: S.act === n,
+        name: twin ? long : name, cls: 'crate ' + a.kind, icon: kind.icon, open: S.act === n,
         label: `${day}: ${a.goods}${a.from ? ', from ' + a.from : ''}. ${kind.chip}`, go: () => this.lead(n),
       };
     };

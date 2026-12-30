@@ -195,9 +195,7 @@ def page(feed: dict, now: datetime | None = None, reached: bool = True) -> dict:
     paused = old and reached
     bays, start = quay(checks, acts)
 
-    ground = "One field is one daily check. One box is one new act."
-    if any(bay["cls"].startswith("tail on") for bay in bays):
-        ground += " Many days without a new act share one field."
+    ground = "Each box is one new act, above the day the app found it."
     if start > checks[0]["day"]:
         ground += " Older acts are in the list below."
     when = f"Last check: {day_name(at.date())}, {at:%H:%M}"
@@ -222,7 +220,7 @@ def page(feed: dict, now: datetime | None = None, reached: bool = True) -> dict:
     return {
         "looks": f"This app looks for new EU import duties{'' if paused else ' every day'}.",
         "count": count(len(acts), "new act"),
-        "since": f"since {first.day} {first:%B}",
+        "since": f"found since {first.day} {first:%B}",
         "legend": _legend(acts),
         "last": said,
         "board": f"Found up to {long_day(at.date())}" if old else "New acts",
@@ -240,8 +238,8 @@ STEPS = [
     "Get the act from the EU",
     "Python reads the duty table",
     "An AI model reads the act on its own",
-    "Look up every quote in the act",
-    "Compare the two",
+    "Check if the AI's quotes are in the act",
+    "Compare the two results",
 ]
 KIND = {"accepted": "agree", "registered": "reg", "to_person": "person"}
 AT_STEP = {"waiting": 0, "fetched": 1, "python_read": 2, "ai_reading": 2}

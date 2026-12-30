@@ -35,7 +35,8 @@ def check_no_key(bench, see):
         text = _read(bench.window(url=app.url))
         see("the AI models can't be reached right now" in text, text[:200])
         see("saved result of" in text, "it does not say that this is a saved read")
-        see("Python and AI agree. Accepted." in text, "the saved result is missing")
+        see("No new answer. On " in text, "the AI's step looks like a new answer")
+        see("Python and AI agree. Accepted" in text, "the saved result is missing")
     finally:
         app.stop()
 
@@ -93,7 +94,7 @@ def check_no_internet(bench, see):
         text = _read(w)
         see("saved result of" in text, text[:200])
         w.page.keyboard.press("Escape")
-        see("new acts since" in w.text(), "the list of acts is missing")
+        see("new acts found since" in w.text(), "the list of acts is missing")
     finally:
         app.stop()
 

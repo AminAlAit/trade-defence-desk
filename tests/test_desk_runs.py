@@ -41,7 +41,7 @@ def test_each_step_says_what_the_read_found():
         "2 rates found",
         "2 rates found, by intellect-4",
         "13 of 13 are in the act, word for word",
-        "Python and AI agree. Accepted.",
+        "Python and AI agree. Accepted, but it can still be wrong.",
     ]
     assert steps[0]["took"] == "1.2 s"
     assert steps[4]["more"]["rows"][1] == ["All other imports", "70.5%", "70.5%", "Same"]
@@ -74,7 +74,11 @@ def test_a_different_answer_shows_as_different():
     ("change", "said", "row"),
     [
         # the kind of producer does not count when the code is the same
-        ({"category": "cooperating_not_sampled"}, "Python and AI agree. Accepted.", "Same"),
+        (
+            {"category": "cooperating_not_sampled"},
+            "Python and AI agree. Accepted, but it can still be wrong.",
+            "Same",
+        ),
         ({"names": ["Mitsubishi"]}, "1 of 2 rows passed. Needs a person.", "Other name"),
         (None, "1 of 2 rows passed. Needs a person.", "Listed twice"),
     ],
@@ -102,7 +106,10 @@ def test_a_quote_with_the_wrong_place_is_not_called_missing():
     steps = desk_runs.run(finished("2656", answer), "2026/2656")["steps"]
     whys = [q["why"] for q in steps[3]["more"]["quotes"] if not q["ok"]]
     assert whys == ["It names a part the act does not have"]
-    assert steps[3]["end"] == "warn" and steps[4]["said"] == "Python and AI agree. Accepted."
+    assert (
+        steps[3]["end"] == "warn"
+        and steps[4]["said"] == "Python and AI agree. Accepted, but it can still be wrong."
+    )
 
 
 def test_an_answer_without_a_reading_is_not_hidden():
@@ -110,6 +117,13 @@ def test_an_answer_without_a_reading_is_not_hidden():
     run = desk_runs.run(finished("2656", answer), "2026/2656")
     assert run["steps"][2]["said"] == "No usable answer" and run["kind"] == "person"
     assert "useful" in run["steps"][2]["more"]["raw"]
+
+
+def test_an_old_answer_is_not_shown_as_a_new_one():
+    read = finished("2656", saved="27 December 2026", reason="the AI models can't be reached")
+    step = desk_runs.run(read, "2026/2656", "27 December 2026")["steps"][2]
+    assert step["said"] == "No new answer. On 27 December 2026, intellect-4 found 2 rates."
+    assert step["end"] == "warn" and step["took"] == ""
 
 
 def test_a_running_read_shows_what_is_there_so_far():

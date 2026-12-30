@@ -70,10 +70,7 @@ def check_counts(bench, see):
     w = bench.window()
     w.open("/")
     text, acts, checks = w.text(), record()["acts"], record()["checks"]
-    see(
-        f"{len(acts)} new acts since" in text,
-        "the count of acts",
-    )
+    see(f"{len(acts)} new acts found since" in text, "the count of acts")
     kinds = ["none" if a["kind"] == "reg" else a["kind"] for a in acts]
     for kind, words in KINDS.items():
         if n := kinds.count(kind):
