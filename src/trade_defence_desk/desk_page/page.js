@@ -112,9 +112,10 @@ function patch(was, now) {
 const lex = (celex) => `https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:${celex}`;
 // the acts of the examples are all regulations
 const regulation = (act) => { const [year, n] = act.split('/'); return lex(`3${year}R${n.padStart(4, '0')}`); };
-// The act in the reading window. A restart of the server loads the page anew, then its window
-// opens again with the saved read. Some browsers block this memory; then the window stays shut.
-function remember(id) { try { sessionStorage.setItem('deskRead', id); } catch { /* blocked */ } }
+// The act in the reading window and the page behind it. A restart of the server loads the page anew,
+// then its window opens again with the saved read. Some browsers block this memory; then the window
+// stays shut.
+function remember(what) { try { sessionStorage.setItem('deskRead', what); } catch { /* blocked */ } }
 function remembered() { try { return sessionStorage.getItem('deskRead') || ''; } catch { return ''; } }
 const anchor = (act) => 'act-' + act.replace('/', '-');
 
@@ -150,9 +151,32 @@ class Desk {
 
   // ------------------------------------------------ places and the Back button
 
+  // The part of the address after "#". Online the app sits in a frame. If Back changed this part in
+  // the frame, Streamlit's page around it would add a step of its own and Forward would be lost. So
+  // online the frame keeps it in the state of each step, and the address of the frame stays the same.
+  place() {
+    const { place } = history.state || {};
+    return place == null ? location.hash : place;
+  }
+
+  write(how, state, place) {
+    const bare = location.href.split('#')[0];
+    // without any "#" Streamlit would run the script again on the way back
+    history[how](OUTER ? { ...state, place } : state, '', bare + (OUTER || !place ? '#' : place));
+    this.tell();
+  }
+
+  // The address the visitor sees is the one of the page around the app.
+  tell() {
+    if (!OUTER) return;
+    const { pathname, search, hash } = OUTER.location, place = this.place();
+    if (hash !== place) OUTER.history.replaceState(OUTER.history.state, '', pathname + search + place);
+  }
+
   // '' is the first page, 'about' the About page, and a number one of the examples
   at() {
-    const id = (location.hash.match(/^#(?:example-(\d+)|about)$/) || ['', ''])[1] || location.hash.slice(1);
+    const place = this.place();
+    const id = (place.match(/^#(?:example-(\d+)|about)$/) || ['', ''])[1] || place.slice(1);
     return id === 'about' || this.has(id) ? id : '';
   }
 
@@ -166,12 +190,11 @@ class Desk {
     (el || h1).focus({ preventScroll: true });
   }
 
-  // Before a step forward: the place and the button to come back to. Without a "#" in the address,
-  // Streamlit runs the script again on the way back, and online the Forward button is then lost.
+  // Before a step forward: the place and the button to come back to.
   leave() {
     this.keep(this.scroller.scrollTop);
-    const here = location.href.includes('#') ? location.href : location.href + '#';
-    history.replaceState({ ...history.state, deskFocus: this.buttons().indexOf(this.pressed) }, '', here);
+    const deskFocus = this.buttons().indexOf(this.pressed);
+    this.write('replaceState', { ...history.state, deskFocus }, this.place());
   }
 
   keep(top) {
@@ -181,19 +204,8 @@ class Desk {
 
   // The reading window has an entry of its own in the browser's history. A page that is opened from
   // the window takes its place.
-  push(hash, state) {
-    const how = history.state && history.state.deskWindow ? 'replaceState' : 'pushState';
-    history[how](state, '', location.href.split('#')[0] + hash);
-    this.tell();
-  }
-
-  // Online the app sits in a frame. Streamlit's page around it would add an entry of its own for
-  // each new address, and Back would need two presses. So the address there is changed from here.
-  tell() {
-    if (!OUTER) return;
-    const { pathname, search, hash } = OUTER.location;
-    if (hash === location.hash) return;
-    OUTER.history.replaceState(OUTER.history.state, '', pathname + search + location.hash);
+  push(place, state) {
+    this.write(history.state && history.state.deskWindow ? 'replaceState' : 'pushState', state, place);
   }
 
   jump(id) {
@@ -206,7 +218,6 @@ class Desk {
     const stop = new AbortController(), { signal } = stop;
     this.stop = () => { stop.abort(); clearTimeout(this.later); clearTimeout(this.next); this.lock(false); };
     history.scrollRestoration = 'manual';
-    addEventListener('hashchange', (e) => e.stopImmediatePropagation(), { signal, capture: true });
     addEventListener('popstate', () => {
       clearTimeout(this.later);
       this.tell();
@@ -216,7 +227,7 @@ class Desk {
       this.set({ example: this.at(), watching: deskWindow });
       if (deskWindow) this.older('saved');
       this.back = false;
-      if (deskTop != null) this.scroller.scrollTop = deskTop; else this.jump(location.hash.slice(1));
+      if (deskTop != null) this.scroller.scrollTop = deskTop; else this.jump(this.place().slice(1));
       if (!deskWindow) this.focus(this.buttons()[deskFocus]);
     }, { signal });
     addEventListener('desk-read', () => {
@@ -300,7 +311,7 @@ class Desk {
   watch(id) {
     this.opener = this.pressed;
     this.leave();
-    history.pushState({ deskTop: this.scroller.scrollTop, deskWindow: true }, '');
+    this.write('pushState', { deskTop: this.scroller.scrollTop, deskWindow: true }, this.place());
     this.read(id);
   }
 
@@ -321,7 +332,7 @@ class Desk {
 
   lead(act) {
     this.leave();
-    this.push(location.hash, {});
+    this.push(this.place(), {});
     this.set({ act, all: this.open.all || this.data.acts.findIndex((a) => a.act === act) >= FIRST });
     const row = this.root.getElementById(anchor(act));
     row.querySelector('button').focus({ preventScroll: true });
@@ -456,11 +467,13 @@ class Desk {
   draw() {
     const S = this.open, first = this.shown === null, refs = [];
     if (first) {
+      // the page around the app knows the address first
+      if (OUTER) this.write('replaceState', history.state, this.place() || OUTER.location.hash);
       S.example = this.at();
-      const id = remembered();
-      if (this.has(id)) { Object.assign(S, { pick: id, watching: true, saved: true }); setTimeout(() => this.older('saved')); }
+      const [id, behind = ''] = remembered().split('#');
+      if (this.has(id) && '#' + behind === (this.place() || '#')) { Object.assign(S, { pick: id, watching: true, saved: true }); setTimeout(() => this.older('saved')); }
     }
-    remember(S.watching ? S.pick : '');
+    remember(S.watching ? S.pick + this.place() : '');
     const inWindow = history.state && history.state.deskWindow;
     if (!first && !this.back && !inWindow && S.example !== this.shown) this.leave();
     const now = document.createElement('div'), view = this.view();
@@ -477,7 +490,7 @@ class Desk {
       if (this.back) return;
       if (first) {
         const { deskTop } = history.state || {};
-        if (deskTop != null) this.scroller.scrollTop = deskTop; else this.jump(location.hash.slice(1));
+        if (deskTop != null) this.scroller.scrollTop = deskTop; else this.jump(this.place().slice(1));
         return;
       }
       this.push(S.example === 'about' ? '#about' : S.example ? '#example-' + S.example : '', { deskTop: 0 });

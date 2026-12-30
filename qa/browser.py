@@ -11,10 +11,19 @@ import time
 from playwright.sync_api import Browser, Error, Frame, Locator, Page
 
 WAKE = re.compile("get this app back up", re.IGNORECASE)
+# A copy of what Streamlit's own page around the app does online: it adds a step to the history for
+# every new address it hears of, and it hands its own address to the app.
 AROUND = """<!doctype html><title>around</title><iframe src="/" width="1300" height="800"></iframe>
-<script>addEventListener('message', ({ data: { type, hash, queryParams } }) => {
-  if (type === 'UPDATE_HASH' && hash !== location.hash) location.hash = hash;
-  if (type === 'SET_QUERY_PARAM') history.pushState({}, '', location.pathname + queryParams);
+<script>let known = location.hash;
+const base = (query = location.search) => location.pathname + query;
+const tell = () => known && frames[0].postMessage(
+  { stCommVersion: 1, type: 'UPDATE_HASH', hash: known }, '*');
+addEventListener('popstate', () => { known = location.hash; tell(); });
+addEventListener('message', ({ data: { type, hash, queryParams } }) => {
+  if (type === 'GUEST_READY') tell();
+  if (type === 'UPDATE_HASH') { known = hash; history.pushState({}, '', base() + known); tell(); }
+  if (type === 'SET_CURRENT_PAGE_NAME') history.replaceState(history.state, '', base() + known);
+  if (type === 'SET_QUERY_PARAM') history.pushState({}, '', base(queryParams) + known);
 })</script>"""
 START = 180  # seconds; a page that slept online needs about a minute
 START_HERE = 45  # ... and on a laptop
@@ -81,7 +90,7 @@ class Window:
         self.page.goto(self.url + path, wait_until="domcontentloaded", timeout=self.patience * 1000)
         return self._drawn(path, ready, start)
 
-    def open_in_a_frame(self) -> None:
+    def open_in_a_frame(self, part: str = "") -> None:
         """
         On a laptop: the app inside a page that handles its messages the way Streamlit's does.
         """
@@ -89,7 +98,7 @@ class Window:
         host = {"allowedOrigins": [self.url], "useExternalAuthToken": False}
         self.page.route(own, lambda r: r.fulfill(content_type="text/html", body=AROUND))
         self.page.route("**/_stcore/host-config", lambda r: r.fulfill(json=host))
-        self.page.goto(own)
+        self.page.goto(own + part)
         self._drawn("the app in a frame", "h1", time.monotonic())
 
     def reload(self) -> None:
@@ -102,8 +111,8 @@ class Window:
             wake = self.page.get_by_role("button", name=WAKE)
             if wake.count():
                 wake.first.click()
-            # online there is one more frame, from Streamlit's status page
-            for frame in (f for f in self.page.frames if "statuspage" not in f.url):
+            # online there are other frames too, such as the one of Streamlit's status page
+            for frame in (f for f in self.page.frames if self._holds_the_app(f)):
                 try:
                     if frame.locator(ready).first.is_visible():
                         self.frame = frame
@@ -112,6 +121,9 @@ class Window:
                     continue
             self.page.wait_for_timeout(50)
         raise TimeoutError(f"{path} did not show {ready!r} within {self.patience} seconds")
+
+    def _holds_the_app(self, frame: Frame) -> bool:
+        return "localhost" in self.url or "/~/+/" in frame.url
 
     def settle(self) -> None:
         """
@@ -156,7 +168,10 @@ class Window:
         return " ".join(self.find(selector).first.inner_text().split())
 
     def hash(self) -> str:
-        return self.frame.evaluate("location.hash")
+        """
+        The part after # in the address the visitor sees.
+        """
+        return self.page.evaluate("location.hash")
 
     def top(self) -> float:
         return self.frame.evaluate(f"document.querySelector('{SCROLLER}').scrollTop")
