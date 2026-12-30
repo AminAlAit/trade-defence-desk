@@ -25,6 +25,8 @@ Rates, rows and euros come from the parser, the ledger or the euro engine.
 - Any other model text shown to a user passes the **number guard**: a digit outside a
   word-for-word quote fails an automatic test.
 - Word-for-word quotes are allowed to contain digits, because they are the act's own words.
+- One exception, since 2026-12-30: the reading window of the public page shows what the AI model
+  answered, named as its answer. No result and no euro amount comes from it (D-34).
 
 ### 2. Python reads tables; the model checks them
 

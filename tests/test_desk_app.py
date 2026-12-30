@@ -8,8 +8,9 @@ from pathlib import Path
 
 import streamlit as st
 from streamlit.testing.v1 import AppTest
+from test_desk_runs import finished
 
-from trade_defence_desk import desk_data, stage_reads
+from trade_defence_desk import desk_data, desk_runs, stage_reads
 
 PAGE = Path(desk_data.__file__).with_name("desk_app.py")
 
@@ -38,8 +39,12 @@ def test_the_same_question_twice_starts_one_read(monkeypatch):
     The page repeats its question every second. Only a new token starts a new read.
     """
     asked = []
+
+    def read(celex, asked):
+        return stage_reads.Read(celex, "bmw", "fetched", 0.0, len(asked))
+
     monkeypatch.setattr(stage_reads.Board, "ask", lambda _, celex: asked.append(celex))
-    monkeypatch.setattr(stage_reads.Board, "get", lambda _, celex: celex if asked else None)
+    monkeypatch.setattr(stage_reads.Board, "get", lambda _, c: read(c, asked) if asked else None)
     monkeypatch.setattr(desk_data, "ONLINE", "http://localhost:1/none")
     at = AppTest.from_file(str(PAGE), default_timeout=60).run()
     page = runpy.run_path(str(PAGE))
@@ -50,12 +55,55 @@ def test_the_same_question_twice_starts_one_read(monkeypatch):
         page["_ask"]()
     assert not at.exception
     assert asked == ["32026R2650", "32026R2650"]
-    assert state["asked"] == {"number": "2650", "token": "b"}
+    assert state["asked"] == {"number": "2650", "token": "b", "run": "2"}
     asked.clear()  # somebody started the older page over, and the read is gone
     state["desk"] = {"read": {"id": "2650", "token": "b"}}
     page["_ask"]()
     page["_ask"]()
     assert asked == ["32026R2650"]
+
+
+def test_each_visitor_sees_the_read_they_asked_for(monkeypatch):
+    """
+    Another visitor starts a new read of the same act. The first one keeps their own result, and
+    can still open the newer one from the list.
+    """
+    monkeypatch.setattr(desk_data, "ONLINE", "http://localhost:1/none")
+    page = runpy.run_path(str(PAGE))
+    board, runs = stage_reads.Board(fetch=lambda _: b""), desk_runs.Runs()
+    board._work = lambda _: None  # no thread does any work here
+    monkeypatch.setitem(page["_ask"].__globals__, "_board", lambda: board)
+    monkeypatch.setitem(page["_ask"].__globals__, "_runs", lambda: runs)
+
+    def visit(state, **question):
+        monkeypatch.setattr(st, "session_state", state)
+        if question:
+            state["desk"] = {"read": question}
+            page["_ask"]()
+        return page["_read"]()
+
+    def ends():
+        f = finished("2311")
+        board._set(
+            board.get(f.celex),
+            stage="done",
+            fetched=f.fetched,
+            verdict=f.verdict,
+            answer=f.answer,
+            finished=1.0,
+        )
+
+    first, second = {}, {}
+    assert visit(first, id="2311", token="a")["run"]["done"] < 5
+    ends()  # and the second visitor is faster than the first one's next question
+    assert visit(second, id="2311", token="b")["run"]["done"] < 5
+    seen = visit(first, id="2311", token="a")
+    assert seen["run"]["done"] == 5 and seen["run"]["id"] == "1" and seen["token"] == "a"
+    ends()
+    assert visit(second)["run"]["id"] == "2"
+    assert [r["id"] for r in visit(first)["past"]] == ["2", "1"]
+    assert visit(first, id="2311", token="c", run="2")["run"]["id"] == "2"
+    assert visit(first, id="2311", token="d", run="saved")["run"]["id"] == "saved"
 
 
 def test_the_about_page_says_what_the_app_is_and_who_made_it():
