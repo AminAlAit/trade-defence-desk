@@ -11,7 +11,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from trade_defence_desk import desk_data, desk_feed, free_reads, ingest, stage
+from trade_defence_desk import desk_data, desk_feed, free_reads, ingest, stage, stage_reads
 
 ACTS = Path(__file__).parent / "fixtures" / "stage"
 FEED = json.loads(desk_data.FEED.read_text(encoding="utf-8"))
@@ -35,6 +35,10 @@ def saved(fetched: stage.Fetched, timeout: float) -> dict:
 
 def no_answer(fetched: stage.Fetched, timeout: float) -> dict:
     raise TimeoutError
+
+
+def unreached(fetched: stage.Fetched, timeout: float) -> dict:
+    raise stage_reads.NotReached("no key")
 
 
 def client(runs: list[str], found: list[str]) -> httpx.Client:
@@ -162,3 +166,77 @@ def test_an_act_without_an_ai_answer_is_read_again():
         assert feed["acts"][0]["brief"] == desk_feed.NO_ANSWER
         desk_feed.update(feed, http, saved)
     assert feed["acts"][0]["kind"] == "agree" and feed["acts"][0]["tries"] == 2
+
+
+def test_an_act_nobody_was_asked_about_keeps_its_tries():
+    feed = {"checks": copy.deepcopy(FEED["checks"][:1]), "acts": []}
+    with client([], ["32026R2656"]) as http:
+        for _ in range(5):
+            desk_feed.update(feed, http, unreached)
+        [act] = feed["acts"]
+        assert act["brief"] == desk_feed.NOT_ASKED and act["tries"] == 0
+        assert len(act["diary"]) == 5  # no new line for each try
+        desk_feed.update(feed, http, saved)
+    assert act["kind"] == "agree" and act["tries"] == 1
+
+
+def test_after_a_failed_connection_the_update_stops_asking():
+    asked = []
+
+    def ask(fetched, timeout):
+        asked.append(fetched.celex)
+        raise stage_reads.NotReached("no network")
+
+    feed = {"checks": copy.deepcopy(FEED["checks"][:1]), "acts": []}
+    with client([], ["32026R2656", "32026R2647"]) as http:
+        desk_feed.update(feed, http, ask)
+    assert len(feed["acts"]) == 2 and len(asked) == 1
+
+
+def test_a_correction_sends_the_act_to_a_person():
+    feed = {"checks": copy.deepcopy(FEED["checks"][:1]), "acts": []}
+    with client([], ["32026R2656"]) as http:
+        desk_feed.update(feed, http, saved)
+    assert feed["acts"][0]["kind"] == "agree"
+    with client([], ["32026R2656R(01)", "32026R9999R(01)"]) as http:
+        desk_feed.update(feed, http, saved)
+        again = copy.deepcopy(feed)
+        desk_feed.update(feed, http, saved)
+    [act] = feed["acts"]
+    assert (act["kind"], act["brief"]) == ("person", desk_feed.CORRECTED)
+    assert "3 December 2026" in act["why"] and feed == again
+    desk_data.page(feed)
+
+
+def test_an_act_that_breaks_the_program_is_still_listed(monkeypatch):
+    def broken(*_):
+        raise ValueError("odd title")
+
+    monkeypatch.setattr(desk_feed, "goods_and_origins", broken)
+    feed, saves = {"checks": copy.deepcopy(FEED["checks"][:1]), "acts": []}, []
+    with client([], ["32026R2656"]) as http:
+        desk_feed.update(feed, http, saved, save=lambda: saves.append(len(feed["acts"])))
+    assert feed["acts"][0]["goods"] == "An act the desk could not sort" and saves[0] == 1
+    desk_data.page(feed)
+
+
+def test_an_impossible_date_in_the_header_is_ignored():
+    day = desk_feed.date(2027, 2, 1)
+    assert desk_feed.published_on(b"<p>2027/77</p> <p>31.2.2027</p>", "2027/77", day) == day
+
+
+@pytest.mark.parametrize(
+    ("change", "brief"),
+    [
+        ({"origin_country": "ID"}, desk_feed.SEVERAL),
+        ({"rate_pct": None, "needs_review": True}, "Not a plain percentage"),
+        ({}, "The two reads do not match"),
+    ],
+)
+def test_the_page_gives_the_real_reason(change, brief):
+    act = stage.read_act("32026R2656", raw("32026R2656")).act
+    rows = desk_feed.demo.check(act, saved(stage.read_act(act.celex, act.raw), 1)).extraction
+    first, *others = rows.duty_rows
+    assert others
+    found, why = desk_feed._no_match([first.model_copy(update=change), *others], "2 lines of rates")
+    assert found == brief and "a person has to read" in why.lower()

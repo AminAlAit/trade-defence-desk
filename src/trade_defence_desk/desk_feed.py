@@ -11,23 +11,30 @@ import json
 import os
 import re
 import sys
+import time
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import httpx
 
-from trade_defence_desk import demo, free_reads, ingest, stage
+from trade_defence_desk import demo, free_reads, ingest, stage, stage_reads
 from trade_defence_desk.countries import CODES, codes_in
-from trade_defence_desk.desk_data import count, day_name, german
+from trade_defence_desk.desk_data import count, day_name, german, long_day
 from trade_defence_desk.triage import triage
 
 RUNS = "https://api.github.com/repos/AminAlAit/trade-defence-desk/actions/workflows/daily.yaml/runs"
 PLANNED = timedelta(hours=6, minutes=30)  # the daily job is planned for 06:30 UTC
 LOOK_BACK = 10  # days; the catalogue sometimes lists an act days after its date
 PATIENCE = 240.0  # seconds for one answer of the free AI models
+AI_TIME = 25 * 60.0  # seconds for all AI reads of one update; the job has 35 minutes
 TRIES = 3  # checks in which an act without an AI answer is read again
 NO_ANSWER = "No AI answer yet"
+NOT_ASKED = "Not read by the AI yet"
+CORRECTED = "Corrected by the EU"
+SEVERAL = "Several countries"
 ACT = re.compile(r"3\d{4}[RD]\d{4}")
+CORRECTION = re.compile(r"(3\d{4}[RD]\d{4})R\(\d+\)")
 SHORT = {"CN": "China", "KR": "South Korea", "RU": "Russia", "US": "the United States"}
 
 DID = {
@@ -79,7 +86,7 @@ STOPPED = [
     ),
     (
         "several origins",
-        "Several countries",
+        SEVERAL,
         "The act covers several countries, and Python could not tell which rate belongs to which.",
     ),
 ]
@@ -167,6 +174,25 @@ def stopped(refusal: str) -> tuple[str, str]:
     return UNREADABLE
 
 
+def _no_match(rows: list, lines: str) -> tuple[str, str]:
+    """
+    Why two answers do not count as the same: the act can be of a kind the desk can't compare.
+    """
+    if len({row.origin_country for row in rows}) > 1:
+        return SEVERAL, (
+            f"Python read {lines}. The act covers several countries, and the desk can't compare "
+            "the two reads country by country yet. A person has to read it."
+        )
+    if any(row.rate_pct is None for row in rows):
+        return "Not a plain percentage", (
+            f"Python read {lines}. Some of them are amounts of money or rules, and the desk can "
+            "only compare percentages. A person has to read it."
+        )
+    return "The two reads do not match", (
+        "The two reads do not match line by line, so a person has to read this act."
+    )
+
+
 def compare(act: demo.Act, act_type: str, rates: list[str], answer: dict | None) -> dict:
     """
     What the page says after both reads: the kind, a short result and the reason.
@@ -177,8 +203,8 @@ def compare(act: demo.Act, act_type: str, rates: list[str], answer: dict | None)
         why = f"Python read {lines}. The free AI models gave no usable answer."
         return {"kind": "person", "brief": NO_ANSWER, "why": why}
     if not outcome.accepted:
-        why = "The two reads do not match line by line, so a person reads this act."
-        return {"kind": "person", "brief": "The two reads do not match", "why": why}
+        brief, why = _no_match(outcome.extraction.duty_rows, lines)
+        return {"kind": "person", "brief": brief, "why": why}
     if not rates:
         kind = "reg" if act_type == "registration" else "none"
         return {"kind": kind, "brief": "Both found no rate", "why": "Both reads found no rate."}
@@ -208,15 +234,21 @@ def read_act(celex: str, raw: bytes, act_type: str, ask=free_reads.read) -> tupl
     diary = [
         f"Python read {count(len(rates), 'line')} of rates" if rates else "Python found no rate"
     ]
+    result = None
     try:
         answer = ask(fetched, timeout=PATIENCE)
         seconds = answer["latency_ms"] / 1000
         diary.append(f"The AI model {answer['model']} read the act in {seconds:.0f} seconds")
+    except stage_reads.NotReached:  # nobody was asked, so the next check asks for the first time
+        answer = None
+        why = f"Python read {count(len(rates), 'line')} of rates. The AI model has not read it yet."
+        result = {"kind": "person", "brief": NOT_ASKED, "why": why}
+        diary.append("The AI model could not be reached")
     except Exception as e:  # the act stays with a person, and the next check asks again
         print(celex, "no AI answer:", type(e).__name__)
         answer = None
         diary.append("The free AI models gave no answer")
-    result = compare(fetched.act, act_type, rates, answer)
+    result = result or compare(fetched.act, act_type, rates, answer)
     last = "Both reads agree" if result["kind"] != "person" else "Marked: needs a person"
     return result, [*diary, last]
 
@@ -227,7 +259,10 @@ def published_on(raw: bytes, number: str, otherwise: date) -> date:
     """
     text = re.sub(r"<[^>]+>|\s+", " ", raw[:20000].decode("utf-8", "replace"))
     found = re.search(rf"{number}\s+(\d\d?)\.(\d\d?)\.(\d{{4}})", text)
-    return date(int(found[3]), int(found[2]), int(found[1])) if found else otherwise
+    try:
+        return date(int(found[3]), int(found[2]), int(found[1])) if found else otherwise
+    except ValueError:  # a misprint such as 31.2.2027
+        return otherwise
 
 
 def entry(doc: ingest.FoundDocument, raw: bytes, checks: list[dict], ask=free_reads.read) -> dict:
@@ -247,7 +282,7 @@ def entry(doc: ingest.FoundDocument, raw: bytes, checks: list[dict], ask=free_re
     if check is None:
         return {}
     result, diary = read_act(doc.celex, raw, sort.act_type, ask)
-    at, today = german(check["at"]), day_name(german(datetime.now(UTC).isoformat()).date())
+    at = german(check["at"])
     words = SORTED.get(sort.act_type, "another kind of act")
     if sort.confidence == "low":
         words += ", low confidence"
@@ -261,15 +296,39 @@ def entry(doc: ingest.FoundDocument, raw: bytes, checks: list[dict], ask=free_re
         "from": origins,
         "did": did,
         **result,
+        "tries": int(result["brief"] != NOT_ASKED),
         "diary": [
             [found, "Found and downloaded"],
             [found, f"Sorted as {words}"],
-            *([today, line] for line in diary),
+            *([today(), line] for line in diary),
         ],
     }
 
 
 # ------------------------------------------------------------------ the update
+
+
+def within_reason(ask: Callable) -> Callable:
+    """
+    The same question to the AI models, but no more of them after a failed connection or when the
+    time for one update is over.
+    """
+    end, down = time.monotonic() + AI_TIME, []
+
+    def asked(fetched: stage.Fetched, timeout: float) -> dict:
+        if down or time.monotonic() > end:
+            raise stage_reads.NotReached("no more questions in this update")
+        try:
+            return ask(fetched, timeout=timeout)
+        except stage_reads.NotReached:
+            down.append(fetched.celex)
+            raise
+
+    return asked
+
+
+def today() -> str:
+    return day_name(german(datetime.now(UTC).isoformat()).date())
 
 
 def ask_again(act: dict, client: httpx.Client, ask=free_reads.read) -> None:
@@ -279,51 +338,113 @@ def ask_again(act: dict, client: httpx.Client, ask=free_reads.read) -> None:
     celex = act["celex"]
     act_type = "registration" if act["did"] == DID["registration"] else ""
     result, diary = read_act(celex, ingest.download_text(client, celex), act_type, ask)
-    today = day_name(german(datetime.now(UTC).isoformat()).date())
+    if result["brief"] == NOT_ASKED:  # still no connection: nothing new to say
+        return
     act.update(result, tries=act.get("tries", 1) + 1)
-    act["diary"] += [[today, line] for line in diary[1:]]
+    act["diary"] += [[today(), line] for line in diary[1:]]
 
 
-def update(feed: dict, client: httpx.Client, ask=free_reads.read) -> str:
+def correct(act: dict, correction: str, on: date) -> None:
     """
-    Add the checks and acts since the last update. One line on what is new.
+    The EU corrected an act the desk already has: what the desk read may be wrong now.
     """
+    if correction in act.get("corrections", []):
+        return
+    act["corrections"] = [*act.get("corrections", []), correction]
+    act["kind"], act["brief"] = "person", CORRECTED
+    act["why"] = (
+        f"The EU corrected this act on {long_day(on)}. "
+        "A person has to check if that changes the rates."
+    )
+    act["diary"] += [[today(), "Found a correction by the EU"], [today(), "Marked: needs a person"]]
+
+
+def unsorted(doc: ingest.FoundDocument, checks: list[dict]) -> dict:
+    """
+    A new act the desk could not handle at all. It is listed, so that nobody misses it.
+    """
+    published, brief_why = doc.date_document.isoformat(), stopped("")
+    check = next((c for c in checks if c["day"] >= published), checks[-1])
+    return {
+        "act": act_number(doc.celex),
+        "celex": doc.celex,
+        "published": published,
+        "found": check["day"],
+        "goods": "An act the desk could not sort",
+        "from": "",
+        "did": "Not sorted",
+        "kind": "person",
+        "brief": brief_why[0],
+        "why": brief_why[1],
+        "diary": [[today(), "Found and downloaded"], [today(), "Marked: needs a person"]],
+    }
+
+
+def update(
+    feed: dict, client: httpx.Client, ask=free_reads.read, save: Callable = lambda: None
+) -> str:
+    """
+    Add the checks and acts since the last update, and save after each act. One line on what is new.
+    """
+    ask = within_reason(ask)
+    for act in feed["acts"]:
+        left = act["brief"] == NO_ANSWER and act.get("tries", 1) < TRIES
+        if left or act["brief"] == NOT_ASKED:
+            try:
+                ask_again(act, client, ask)
+                save()
+            except httpx.HTTPError as e:
+                print(act["celex"], "not read again:", type(e).__name__)
+
     since = date.fromisoformat(feed["checks"][-1]["day"]) - timedelta(days=LOOK_BACK)
     start = max(since, date.fromisoformat(feed["checks"][0]["day"]))
     checks = new_checks(client, feed["checks"][-1]["day"])
+    end = german((checks or feed["checks"])[-1]["at"]).date()
+    found = ingest.find_documents(client, start, end)  # first: no check without its acts
     feed["checks"] += checks
-    for act in feed["acts"]:
-        if act["brief"] == NO_ANSWER and act.get("tries", 1) < TRIES:
-            try:
-                ask_again(act, client, ask)
-            except httpx.HTTPError as e:
-                print(act["celex"], "not read again:", type(e).__name__)
-    known = {act["act"] for act in feed["acts"]}
-    end = german(feed["checks"][-1]["at"]).date()
+    known = {act["celex"]: act for act in feed["acts"]}
     added = 0
-    for doc in ingest.find_documents(client, start, end):
-        # acts only: a notice or a correction of an act has another kind of number
-        if not ACT.fullmatch(doc.celex) or act_number(doc.celex) in known:
+    for doc in found:
+        # acts only: a notice has another kind of number
+        if not ACT.fullmatch(doc.celex) or doc.celex in known:
             continue
+        since_last = checks or feed["checks"][-1:]
         try:
             raw = ingest.download_text(client, doc.celex)
         except Exception as e:  # the next check asks for it again
             print(doc.celex, "not downloaded:", type(e).__name__)
             continue
-        if new := entry(doc, raw, checks or feed["checks"][-1:], ask):
+        try:
+            new = entry(doc, raw, since_last, ask)
+        except Exception as e:
+            print(doc.celex, "not sorted:", type(e).__name__)
+            new = unsorted(doc, since_last)
+        if new:
             feed["acts"].append(new)
+            known[doc.celex] = new
             added += 1
-    feed["acts"].sort(key=lambda a: (a["published"], a["act"]), reverse=True)
+            feed["acts"].sort(key=lambda a: (a["published"], a["act"]), reverse=True)
+            save()
+    for doc in found:
+        corrected = CORRECTION.fullmatch(doc.celex)
+        if corrected and corrected[1] in known:
+            correct(known[corrected[1]], doc.celex, doc.date_document)
+    save()
     return f"{count(len(checks), 'new check')}, {count(added, 'new act')}"
 
 
 def main(argv: list[str]) -> int:
     path = Path(argv[0])
     feed = json.loads(path.read_text(encoding="utf-8"))
+
+    def save() -> None:
+        text = json.dumps(feed, indent=1, ensure_ascii=False) + "\n"
+        path.write_text(text, encoding="utf-8", newline="\n")
+
     with httpx.Client(timeout=60) as client:
-        print(update(feed, client))
-    text = json.dumps(feed, indent=1, ensure_ascii=False) + "\n"
-    path.write_text(text, encoding="utf-8", newline="\n")
+        print(update(feed, client, save=save))
+    if waiting := sum(act["brief"] == NOT_ASKED for act in feed["acts"]):
+        print(f"::warning::{count(waiting, 'act')} not read by the AI yet: it can't be reached")
     return 0
 
 

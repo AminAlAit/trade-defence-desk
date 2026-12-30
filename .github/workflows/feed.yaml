@@ -58,15 +58,18 @@ jobs:
           authkey: ${{ secrets.TS_AUTHKEY }}
 
       - name: Read the new acts
+        timeout-minutes: 35
         env:
           GITHUB_TOKEN: ${{ github.token }}
           OMNIROUTE_URL: ${{ secrets.OMNIROUTE_URL }}
           OMNIROUTE_KEY: ${{ secrets.OMNIROUTE_KEY }}
         run: uv run python -m trade_defence_desk.desk_feed record/feed.json
 
+      # also after a failed step: what was read until then is kept
       - name: Put the record back on its branch
+        if: ${{ !cancelled() }}
         run: |
-          cd record
+          cd record && test -f feed.json || exit 0
           git add feed.json
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
