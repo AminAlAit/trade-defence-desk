@@ -198,33 +198,104 @@ def check_steps_back(bench, see):
 
 def check_inside_a_frame(bench, see):
     """
-    Inside Streamlit's page, as online, one press on Back is one step, Forward works, and the
-    address of the page around the app follows.
+    Inside Streamlit's page, as online, every page and the reading window are one step in the
+    history. Back and Forward go through all of them, and the visitor sees the right address.
     """
     w = bench.window()
     if bench.local:
         w.open_in_a_frame()
     else:
         w.open("/")
-
-    def outside():
-        return w.page.evaluate("location.hash")
-
+    start, about, act = "This app looks", "About this app", "Lightweight thermal paper"
     before = w.page.evaluate("history.length")
+
+    def look(what, title, address, window=False):
+        w.page.wait_for_timeout(1000)
+        see(w.text("h1").startswith(title), f"{what}: shows {w.text('h1')[:40]!r}")
+        see(w.hash() == address, f"{what}: the address is {w.hash()!r}")
+        see(w.find("[role=dialog]").count() == window, f"{what}: the window is wrong")
+
     w.find("nav a", has_text="About").click()
-    w.page.wait_for_timeout(1500)
-    see(outside() == "#about", f"the page around the app is at {outside()!r}")
+    look("About", about, "#about")
+    w.button("First page").click()
+    look("First page", start, "")
+    w.find("button.exb").first.click()
+    look("the example", act, "#example-2656")
+    w.button("Watch the app read this act").click()
+    look("the window", act, "#example-2656", window=True)
     more = w.page.evaluate("history.length") - before
-    see(more == 1, f"one click makes {more} steps in the history")
-    for way, title, address in (
-        (w.back, "This app looks", ""),
-        (w.forward, "About this app", "#about"),
-        (w.back, "This app looks", ""),
-    ):
-        way()
-        w.page.wait_for_timeout(1500)
-        see(w.text("h1").startswith(title), f"{way.__name__} shows {w.text('h1')[:40]!r}")
-        see(outside() == address, f"{way.__name__}: the address outside is {outside()!r}")
+    see(more == 4, f"four clicks make {more} steps in the history")
+    steps = [(start, ""), (about, "#about"), (start, ""), (act, "#example-2656")]
+    for i in (3, 2, 1, 0):
+        w.back()
+        look(f"Back to {i}", *steps[i])
+    for i in (1, 2, 3):
+        w.forward()
+        look(f"Forward to {i}", *steps[i])
+
+
+def check_way_out(bench, see):
+    """
+    Inside Streamlit's page, Back leads out of the app: after a link to one page with the second
+    press, and after a reload too. An older link with "#" opens the right page.
+    """
+    w = bench.window()
+
+    def visit(part=""):
+        w.page.goto("about:blank")
+        if bench.local:
+            w.open_in_a_frame(part)
+        else:
+            w.open("/" + part)
+        w.page.wait_for_timeout(1000)
+
+    def back(title, what):
+        w.back()
+        w.page.wait_for_timeout(1000)
+        shown = w.text("h1") if w.page.url.startswith("http") else "nothing of the app"
+        see(shown.startswith(title), f"{what}: Back shows {shown[:40]!r}")
+
+    visit("?show=about")
+    see(w.text("h1") == "About this app", f"the link shows {w.text('h1')[:40]!r}")
+    w.button("First page").click()
+    see(w.hash() == "", f"the first page is at {w.hash()!r}")
+    # after a lost connection Streamlit writes the first address again
+    w.page.evaluate("history.replaceState(history.state, '', '?show=about')")
+    w.button(re.compile("^Show all")).click()
+    see(w.hash() == "", f"an old address stays: {w.hash()!r}")
+    back("About this app", "after a link")
+    back("nothing", "after a link, the second time")
+
+    visit()
+    w.find("button.exb").first.click()
+    w.page.wait_for_timeout(500)
+    w.reload()
+    w.page.wait_for_timeout(1000)
+    see(w.text("h1").startswith("Lightweight thermal paper"), "the example is gone after a reload")
+    w.back()  # online the browser has forgotten this step, and nothing changes
+    w.page.wait_for_timeout(1000)
+    back("nothing", "after a reload, the second time")
+
+    visit("#about")
+    see(w.text("h1") == "About this app", f"the link with # shows {w.text('h1')[:40]!r}")
+    see(w.hash() == "#about", f"the link with # ends at {w.hash()!r}")
+
+
+def check_window_stays_with_its_page(bench, see):
+    """
+    The window opens again when its own page is loaded again, and not on another page.
+    """
+    w = bench.window()
+    w.open("/#example-2656")
+    w.button("Watch the app read this act").click()
+    w.page.wait_for_timeout(500)
+    w.reload()
+    w.page.wait_for_timeout(1000)
+    see(w.find("[role=dialog]").count() == 1, "the window is gone after the page loads again")
+    w.page.goto("about:blank")
+    w.open("/#example-2650")
+    w.page.wait_for_timeout(1000)
+    see(w.find("[role=dialog]").count() == 0, "the window opens on the page of another act")
 
 
 def check_addresses_of_parts(bench, see):
