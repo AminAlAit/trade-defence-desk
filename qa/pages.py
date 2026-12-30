@@ -1,0 +1,27 @@
+"""
+The pages a visitor can reach, and the record behind them.
+"""
+
+from __future__ import annotations
+
+import json
+from functools import cache
+
+from trade_defence_desk import desk_data
+
+EXAMPLES = ["2656", "2393", "2311", "2647", "2650"]
+DESK = ["/", "/#about", *(f"/#example-{n}" for n in EXAMPLES)]
+OLDER = {"/?page=stage": ".tdd-brand", "/?page=classic": '[data-testid="stMetricValue"]'}
+
+
+@cache
+def record() -> dict:
+    """
+    The checks and acts the first page shows: the online record, or the copy in the repository.
+    """
+    return desk_data.Record().get()
+
+
+@cache
+def saved_examples() -> dict:
+    return json.loads((desk_data.PAGE / "examples.json").read_text(encoding="utf-8"))

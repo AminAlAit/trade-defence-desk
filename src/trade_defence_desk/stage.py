@@ -208,6 +208,13 @@ def prepare(celex: str, raw: bytes, seconds: float = 0.0) -> Fetched:
     What the page shows before the model answers: title, date, and Python's duty table.
     """
     guard(celex)
+    return read_act(celex, raw, seconds)
+
+
+def read_act(celex: str, raw: bytes, seconds: float = 0.0) -> Fetched:
+    """
+    The same for any act, also one that is not in the catalogue above.
+    """
     sections = normalise(raw, celex)
     title = next((s.text for s in sections if s.kind == "title"), "")
     heading, date = _heading(title)
@@ -255,7 +262,7 @@ def purchases(key: str) -> str:
 
 def measure(act: StageAct, sections: list[ActSection], title: str) -> Measure:
     """
-    The measure card for Shiar's product check, built by hand: store.py only knows the samples.
+    The measure card for the product check, built by hand: store.py only knows the samples.
     """
     registration = "registration" in title.lower()
     return Measure(
@@ -306,7 +313,7 @@ def _scope(fetched: Fetched):
 
 def check(key: str, fetched: Fetched) -> Checks:
     """
-    Shiar's row and product checks and Suma's name check on the company's lines, at once.
+    The row, product and name checks on the company's lines, at once.
     The names come from Python's table, so nothing waits for the model.
     """
     guard(fetched.celex)

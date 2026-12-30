@@ -26,13 +26,13 @@ from pathlib import Path
 from trade_defence_desk import drafts, ingest, labels, pipeline, practice
 from trade_defence_desk.db import database_url
 
-PAGES = {"stage": "stage_app.py", "m2": "demo_app.py"}
+PAGES = {"desk": "desk_app.py", "stage": "stage_app.py", "m2": "demo_app.py"}
 
 
-def _demo(port: int, page_name: str = "stage") -> int:
+def _demo(port: int, page_name: str = "desk") -> int:
     """
     The demo page, on this laptop only (localhost): the AI Router is reached over Tailscale.
-    The stage page by default; the old M2 page with --page m2.
+    The desk page by default; the older pages with --page stage and --page m2.
     """
     from trade_defence_desk import demo
 
@@ -105,10 +105,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     eval_planted.add_argument("--check", action="store_true", help="check the plant files only")
 
-    demo_group = groups.add_parser("demo", help="the stage page, on this laptop")
+    demo_group = groups.add_parser("demo", help="the desk page, on this laptop")
     demo_group.add_argument("--port", type=int, default=8501, help="the page's port")
     demo_group.add_argument(
-        "--page", choices=sorted(PAGES), default="stage", help="m2 opens the old page"
+        "--page", choices=sorted(PAGES), default="desk", help="stage and m2 open the old pages"
     )
 
     cn_group = groups.add_parser("cn-codes", help="download the official CN code list")

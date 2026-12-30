@@ -10,6 +10,11 @@ textColor = "#172033"
 [browser]
 gatherUsageStats = false
 
+# in megabytes, for each visitor: the largest file on the older page and the largest message
+[server]
+maxUploadSize = 1
+maxMessageSize = 10
+
 [client]
 toolbarMode = "minimal"
 showErrorDetails = "type"  # never a traceback on screen

@@ -1,7 +1,7 @@
 """
 Stores one sample act in Postgres: the act, its sections, its measure and its duty rows.
 
-M1 only. Later Suma's ingest writes `act` and her ledger (B-06) writes the measure tables.
+For the sample acts only. ledger.py writes the measure tables for the others.
 Run it with: uv run python -m trade_defence_desk.store 32026R2393
 """
 
@@ -73,7 +73,7 @@ def build_measure(act: Act, sections: list[ActSection]) -> Measure:
     stage: Stage = "definitive" if act.act_type.startswith("definitive") else "provisional"
     product = next(s.text for s in sections if s.section_id == "art_1.1")
     return Measure(
-        measure_id=act.celex,  # agreed with Suma for M1: the act's celex
+        measure_id=act.celex,  # for the samples: the act's celex
         kind="AD",
         stage=stage,
         product_text=product,

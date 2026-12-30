@@ -1,7 +1,7 @@
 """
 The demo page for Streamlit Community Cloud, which runs this file from the repository root.
-With a Tailscale key in the app's secrets, the stage page reaches the AI Router over Tailscale.
-When the router cannot be reached, or with ?page=classic, it shows the older demo page.
+With the keys in the app's secrets, the desk page asks free AI models over Tailscale. Without
+them it shows saved reads. ?page=stage and ?page=classic show the two older pages.
 On a laptop, use: uv run tdd demo
 """
 
@@ -13,6 +13,7 @@ import runpy
 import subprocess
 import sys
 import tarfile
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -32,7 +33,7 @@ HOME = Path("/tmp/tdd-tailscale")
 SOCK = HOME / "tailscaled.sock"
 PROXY = "localhost:1055"
 RETRY = 300  # seconds before a failed connection is tried again
-SECRETS = ("ROUTER_URL", "ROUTER_TOKEN", "TS_AUTHKEY")
+SECRETS = ("OMNIROUTE_URL", "OMNIROUTE_KEY", "TS_AUTHKEY")
 
 
 def copy_secrets() -> None:
@@ -45,6 +46,10 @@ def copy_secrets() -> None:
                 os.environ.setdefault(name, str(st.secrets[name]))
     except Exception:  # no secrets file on a laptop
         pass
+
+
+def programs(machine: str) -> Path:
+    return HOME / f"tailscale_{VERSION}_{BUILDS[machine][0]}"
 
 
 def download(arch: str, sha256: str) -> Path:
@@ -112,7 +117,7 @@ def state(folder: Path) -> str:
         return "unknown"
 
 
-@st.cache_resource(show_spinner="Connecting to the AI Router...")
+@st.cache_resource(show_spinner="Connecting to the AI models...")
 def join_tailnet() -> tuple[str, float]:
     """
     Join the tailnet once per server and send plain http calls through it.
@@ -155,29 +160,38 @@ def join_tailnet() -> tuple[str, float]:
     return "connected", time.time()
 
 
-@st.cache_data(ttl=60, show_spinner=False)
-def router_ok() -> bool:
+def keep_joined() -> None:
     """
-    Does the AI Router answer? Checked at most once a minute.
+    Connect, look every few minutes if the connection is still there, and connect again if not.
     """
-    from trade_defence_desk import demo
+    while (result := join_tailnet()[0]) != "no Tailscale":
+        time.sleep(RETRY)
+        gone = daemon(str(programs(platform.machine()))).poll() is not None
+        if gone:
+            daemon.clear()
+        if gone or result != "connected":
+            join_tailnet.clear()
 
-    try:
-        demo.load_env()  # a laptop keeps the router in .env; the cloud in its secrets
-        up = demo.router_up(timeout=5)
-    except Exception as e:  # never show the address in a traceback
-        print("router check failed:", type(e).__name__)
-        up = False
-    print("router", "up" if up else "NOT reachable")
-    return up
+
+@st.cache_resource(show_spinner=False)
+def join_behind() -> threading.Thread:
+    """
+    Connect while the desk page already shows. Until then it has the saved reads.
+    """
+    thread = threading.Thread(target=keep_joined, daemon=True)
+    thread.start()
+    return thread
 
 
 copy_secrets()
-result, when = join_tailnet()
-if result not in ("connected", "no Tailscale") and time.time() - when > RETRY:
-    join_tailnet.clear()  # try again on the next click
-if st.query_params.get("page") != "classic" and router_ok():
-    os.environ["TDD_PUBLIC"] = "1"  # the reads are shared by every visitor
-    runpy.run_path(str(PAGES / "stage_app.py"), run_name="__main__")
+os.environ["TDD_PUBLIC"] = "1"  # shared reads, free models, saved reads as the fallback
+page = st.query_params.get("page")
+if page not in ("stage", "classic"):
+    join_behind()
+    runpy.run_path(str(PAGES / "desk_app.py"), run_name="__main__")
 else:
-    runpy.run_path(str(PAGES / "demo_app.py"), run_name="__main__")
+    result, when = join_tailnet()
+    if result not in ("connected", "no Tailscale") and time.time() - when > RETRY:
+        join_tailnet.clear()  # try again on the next click
+    script = "stage_app.py" if page == "stage" else "demo_app.py"
+    runpy.run_path(str(PAGES / script), run_name="__main__")

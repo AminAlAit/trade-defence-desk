@@ -38,7 +38,10 @@ A short log, so nobody has to argue the same point twice.
 | D-28 | Replaces D-24 for lane A: the extraction agent and the sealed exam use `glm-5.3` through the team's AI Router, temperature 0. | On the four sample acts it read 4 of 4 duty tables like the parser, `openai/gpt-oss-120b` read 3 of 4 `[MEASURED 2026-12-03]`. | in use since 3 Dec |
 | D-29 | The sealed exam's second run is the reported one, with the first run next to it. | The first run had 5 technical failures, and `docs/18_WRITTEN_PROMISE.md` allows one more run after that. Decided 2026-12-11. | agreed |
 | D-30 | Changes D-06, D-12, D-22 and D-23 for the last presentation: the stage page reads five real acts fresh, with no replay, for Lidl, BASF, Jack Wolfskin and BMW. Their purchases are invented. | Names people know make the cases easy to follow. | shown on 18 Dec |
-| D-31 | The page on Streamlit Community Cloud can reach the AI Router over Tailscale, with keys kept in the app's secrets. If the router does not answer, the older demo page shows. | So the audience sees fresh reads on the public page. Decided 2026-12-17. | in use since 17 Dec |
+| D-31 | The page on Streamlit Community Cloud can reach the AI Router over Tailscale, with keys kept in the app's secrets. If the router does not answer, the older demo page shows. | So the audience sees fresh reads on the public page. Decided 2026-12-17. | replaced by D-32 |
+| D-32 | Replaces D-31: the public page asks free AI models (`tdd-combo`) with a key and a daily limit of its own, and no longer the team's AI Router. Saved reads with their date show when no new read is possible. | Anyone with the link could use the private router. Decided 2026-12-27. | in use |
+| D-33 | A new first page shows every daily check and the new acts it found, each read twice. Its importers are made up. The two older pages stay at `?page=stage` and `?page=classic`. | So visitors see what the app does each day, not only five fixed acts. Decided 2026-12-29. | in use |
+| D-34 | `qa/` checks the running app in a real browser, on the laptop and online, before a merge and after a deploy. | The other tests don't open a page, so they miss what a visitor sees. Decided 2026-12-30. | in use |
 
 "Proposed" rows were put to the team at the kickoff on Mon 23 Nov. Once the team has
 confirmed a row, change its status to "agreed" in a pull request.

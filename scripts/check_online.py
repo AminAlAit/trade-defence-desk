@@ -50,7 +50,7 @@ def checks(app: FrameLocator) -> list[tuple[str, bool, str]]:
     sidebar = app.locator('[data-testid="stSidebar"]').inner_text()
     for part in PARTS:
         line = next((x for x in sidebar.splitlines() if f"{part}:" in x), "")
-        results.append((f"sidebar names who made {part}", bool(line), line.strip() or "missing"))
+        results.append((f"sidebar says what ran for {part}", bool(line), line.strip() or "missing"))
     crashed = [x.strip() for x in sidebar.splitlines() if "failed" in x]
     results.append(("no part failed to load", not crashed, "; ".join(crashed) or "none"))
 
