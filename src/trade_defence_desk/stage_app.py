@@ -707,7 +707,7 @@ def _header(key: str | None) -> None:
         if key:
             back.button("← Watchlist", key="back", on_click=_go, kwargs={"view": "acts"})
         with over.popover("↺ Start over", width="stretch", key="start-over-pop", on_change="rerun"):
-            whose = " for every visitor" if PUBLIC else ""
+            whose = " for every visitor, unless one is still running," if PUBLIC else ""
             _html(f'<div class="note">Clears every read{whose} and goes back to the start.</div>')
             st.button("Yes, start over", key="start-over", on_click=_start_over, type="primary")
         dark.toggle("Dark mode", value=_dark(), key="dark-toggle", on_change=_flip_dark)

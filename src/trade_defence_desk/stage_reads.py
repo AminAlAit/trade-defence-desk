@@ -153,10 +153,13 @@ class Board:
 
     def reset(self) -> None:
         """
-        Forget every read; threads still running are ignored when they finish.
+        Forget every read; threads still running are ignored when they finish. On the public page
+        only when none is running, or a loop of clicks piles up reads.
         """
         with self._lock:
-            self._reads = {}
+            running = any(self._now(r).stage in READING for r in self._reads.values())
+            if self.patience is None or not running:
+                self._reads = {}
 
     def state(self) -> dict[str, Read]:
         with self._lock:
@@ -253,7 +256,8 @@ class Board:
         try:
             start = time.perf_counter()
             raw = self.fetch(read.celex)
-            self._set(read, stage="fetched")
+            if not self._set(read, stage="fetched"):
+                return  # started over: nobody waits for this read
             step = "Python could not read the act"
             fetched = stage.prepare(read.celex, raw, time.perf_counter() - start)
             self._set(read, stage="python_read", fetched=fetched)

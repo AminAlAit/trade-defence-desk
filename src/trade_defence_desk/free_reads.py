@@ -13,6 +13,7 @@ import os
 import sys
 import threading
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
 from functools import cache
@@ -35,6 +36,7 @@ READS_A_DAY = 5  # full reads of all five acts; the key has its own limit on the
 AT_ONCE = 2  # the free models refuse more requests at the same time
 PATIENCE = 90.0  # seconds from the click until a saved read shows instead
 ASK_AGAIN = 8.0  # seconds to wait when every model is busy; the key allows 15 requests a minute
+KEEP = 600.0  # seconds a fetched act is used again
 NO_USE = (400, 401, 403)  # asking again changes nothing
 REFUSED = (401, 403)  # a wrong or disabled key
 JOINING = 40.0  # seconds to wait for the network: a page that just woke up may still join it
@@ -167,6 +169,25 @@ class Allowance:
             self._used = max(0, self._used - 1)
 
 
+class Acts:
+    """
+    The texts of the acts, each kept for ten minutes: many clicks are still one download.
+    """
+
+    def __init__(self, fetch: Callable[[str], bytes] = stage.fetch):
+        self.fetch = fetch
+        self._kept: dict[str, tuple[float, bytes]] = {}
+        self._locks = {celex: threading.Lock() for celex in stage.all_acts()}
+
+    def get(self, celex: str) -> bytes:
+        with self._locks[celex]:
+            at, raw = self._kept.get(celex, (0.0, b""))
+            if not raw or time.monotonic() - at > KEEP:
+                raw = self.fetch(celex)
+                self._kept[celex] = time.monotonic(), raw
+            return raw
+
+
 def saved(celex: str) -> tuple[dict, str] | None:
     """
     The saved read of one act and its date in words, or None.
@@ -183,6 +204,7 @@ def board() -> stage_reads.Board:
     allowance = Allowance()
     return stage_reads.Board(
         read,
+        Acts().get,
         saved=saved,
         allowed=allowance.take,
         give_back=allowance.give_back,

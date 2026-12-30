@@ -239,12 +239,12 @@ def test_when_the_time_is_up_every_act_shows_its_saved_read(monkeypatch):
 def test_after_start_over_a_waiting_act_is_not_asked():
     go, asked = threading.Event(), []
 
-    def read(f, timeout):
+    def read(f):
         asked.append(f.celex)
         go.wait(10)
         return free_reads.saved(f.celex)[0]
 
-    board = stage_reads.Board(read, fake_fetch, saved=free_reads.saved, at_once=2, patience=30)
+    board = stage_reads.Board(read, fake_fetch, saved=free_reads.saved, at_once=2)
     board.start()
     end = time.time() + 10
     while time.time() < end and (
@@ -333,3 +333,38 @@ def test_a_refused_key_is_not_asked_again(monkeypatch, status):
     with pytest.raises(stage_reads.NotReached, match="refused"):
         free_reads.read(fetched("32026R2311"), timeout=20)
     assert len(seen) == 1
+
+
+def test_an_act_is_fetched_once_in_ten_minutes(monkeypatch):
+    fetches = []
+
+    def fetch(celex):
+        fetches.append(celex)
+        return b"act"
+
+    acts = free_reads.Acts(fetch)
+    assert [acts.get("32026R2656") for _ in range(3)] == [b"act"] * 3
+    assert acts.get("32026R2650") == b"act" and fetches == ["32026R2656", "32026R2650"]
+    monkeypatch.setattr(free_reads, "KEEP", -1.0)
+    acts.get("32026R2656")
+    assert len(fetches) == 3
+
+
+def test_start_over_waits_for_the_reads_on_the_public_page():
+    go = threading.Event()
+
+    def slow(f, timeout):
+        go.wait(20)
+        raise TimeoutError
+
+    board = stage_reads.Board(slow, fake_fetch, saved=free_reads.saved, patience=60)
+    for _ in range(5):  # a loop of clicks
+        board.start()
+        board.reset()
+    assert next(board._attempts) == 6  # five reads, not twenty-five
+    go.set()
+    end = time.time() + 20
+    while not board.landed() and time.time() < end:
+        time.sleep(0.05)
+    board.reset()
+    assert board.state() == {}
