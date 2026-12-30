@@ -135,7 +135,7 @@ class Desk {
     this.open = { act: '', all: false, example: '', watching: false, pick: '2656', token: '', saved: false };
     this.shown = null;
     this.panelRef = (el) => { this.panel = el; };
-    this.headRef = (el) => el.focus();
+    this.headRef = (el) => el.focus({ preventScroll: true });
     this.endRef = (el) => { this.end = el; };
     this.listen();
   }
@@ -147,7 +147,23 @@ class Desk {
   // '' is the first page, 'about' the About page, and a number one of the examples
   at() {
     const id = (location.hash.match(/^#(?:example-(\d+)|about)$/) || ['', ''])[1] || location.hash.slice(1);
-    return id === 'about' || this.data.examples[id] ? id : '';
+    return id === 'about' || this.has(id) ? id : '';
+  }
+
+  has(id) { return Object.hasOwn(this.data.examples, id); }
+
+  buttons() { return [...this.root.querySelectorAll('#app a, #app button')]; }
+
+  focus(el) {
+    const h1 = this.root.querySelector('h1');
+    h1.tabIndex = -1;
+    (el || h1).focus({ preventScroll: true });
+  }
+
+  // Before a step forward: the place and the button to come back to.
+  leave() {
+    this.keep(this.scroller.scrollTop);
+    history.replaceState({ ...history.state, deskFocus: this.buttons().indexOf(this.pressed) }, '');
   }
 
   keep(top) {
@@ -155,11 +171,19 @@ class Desk {
     history.replaceState({ ...history.state, deskTop: top }, '');
   }
 
-  push(hash, top) { history.pushState({ deskTop: top }, '', location.href.split('#')[0] + hash); }
+  // The reading window has an entry of its own in the browser's history. A page that is opened from
+  // the window takes its place. In a frame, only a "hashchange" tells the outer page the address.
+  push(hash, state) {
+    const was = location.hash, address = location.href.split('#')[0] + hash;
+    const how = history.state && history.state.deskWindow ? 'replaceState' : 'pushState';
+    history[how](state, '', address);
+    if (location.hash !== was) dispatchEvent(new HashChangeEvent('hashchange'));
+  }
 
   jump(id) {
     const el = this.root.getElementById(id);
-    if (el) el.scrollIntoView();
+    if (el) el.scrollIntoView(); else this.scroller.scrollTop = 0;
+    return el;
   }
 
   listen() {
@@ -168,12 +192,16 @@ class Desk {
     history.scrollRestoration = 'manual';
     addEventListener('popstate', () => {
       clearTimeout(this.later);
-      const top = history.state ? history.state.deskTop : null;
+      if (this.closing) { this.closing = false; return; }
+      const { deskTop, deskFocus, deskWindow = false } = history.state || {};
       this.back = true;
-      this.set({ example: this.at(), watching: false });
+      this.set({ example: this.at(), watching: deskWindow, saved: deskWindow || this.open.saved });
       this.back = false;
-      if (top != null) this.scroller.scrollTop = top; else this.jump(location.hash.slice(1));
+      if (deskTop != null) this.scroller.scrollTop = deskTop; else this.jump(location.hash.slice(1));
+      if (!deskWindow) this.focus(this.buttons()[deskFocus]);
     }, { signal });
+    document.addEventListener('keydown', (e) => { if (this.open.watching) this.keys(e); }, { signal, capture: true });
+    this.box.addEventListener('click', (e) => { this.pressed = e.target.closest('a, button'); }, { signal, capture: true });
     this.scroller.addEventListener('scroll', () => {
       clearTimeout(this.later);
       this.later = setTimeout(() => this.keep(this.scroller.scrollTop), 120);
@@ -183,9 +211,11 @@ class Desk {
       if (!link) return;
       e.preventDefault();
       if (link.hash === '#about') { this.show('about'); return; }
-      this.keep(this.scroller.scrollTop);
-      this.push(link.getAttribute('href'), null);
-      this.jump(link.getAttribute('href').slice(1));
+      this.leave();
+      this.push(link.getAttribute('href'), {});
+      const head = this.jump(link.getAttribute('href').slice(1)).querySelector('h2');
+      head.tabIndex = -1;
+      head.focus({ preventScroll: true });
       this.keep(this.scroller.scrollTop);
     }, { signal });
     this.box.addEventListener('mousedown', (e) => {
@@ -195,8 +225,14 @@ class Desk {
 
   // ------------------------------------------------ what buttons do
 
-  show(id) { this.set({ example: id, watching: false }); this.scroller.scrollTop = 0; }
-  home() { this.set({ example: '' }); this.scroller.scrollTop = 0; }
+  show(id) {
+    if (id === this.open.example && this.open.watching) this.shut();
+    this.set({ example: id, watching: false });
+    this.scroller.scrollTop = 0;
+    this.focus();
+  }
+
+  home() { this.show(''); }
 
   read(id) {
     const token = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -213,31 +249,45 @@ class Desk {
     if (!S.watching || S.saved || over) return;
     if (Date.now() - this.begun > LONGEST) { this.set({ saved: true }); return; }
     this.ask({ id: S.pick, token: S.token });
+    this.draw(); // the seconds
     this.next = setTimeout(() => this.look(), 1000);
   }
 
-  watch(e, id) { this.opener = e.currentTarget; this.read(id); }
+  watch(id) {
+    this.opener = this.pressed;
+    this.leave();
+    history.pushState({ deskTop: this.scroller.scrollTop, deskWindow: true }, '');
+    this.read(id);
+  }
 
   shut() {
     this.set({ watching: false });
-    const el = this.opener;
-    if (el && el.isConnected) el.focus();
+    if (history.state && history.state.deskWindow) { this.closing = true; history.back(); }
+    this.focus(this.opener && this.opener.isConnected ? this.opener : null);
   }
 
   keys(e) {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.shut(); return; }
     if (e.key !== 'Tab') return;
     const all = this.panel.querySelectorAll('button'), first = all[0], last = all[all.length - 1];
-    const at = this.root.activeElement;
-    if (e.shiftKey && (at === first || at.id === 'watch-h')) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+    const at = this.root.activeElement, out = !at || !this.panel.contains(at);
+    if (e.shiftKey && (out || at === first || at.id === 'watch-h')) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (out || at === last)) { e.preventDefault(); first.focus(); }
   }
 
   lead(act) {
+    this.leave();
+    this.push(location.hash, {});
     this.set({ act, all: this.open.all || this.data.acts.findIndex((a) => a.act === act) >= FIRST });
     const row = this.root.getElementById(anchor(act));
     row.querySelector('button').focus({ preventScroll: true });
     row.scrollIntoView();
+    this.keep(this.scroller.scrollTop);
+  }
+
+  all(all) {
+    this.set({ all });
+    if (!all) this.pressed.scrollIntoView({ block: 'nearest' });
   }
 
   // ------------------------------------------------ what the template shows
@@ -256,12 +306,15 @@ class Desk {
     const steps = from.steps.map((s, i) => {
       const now = i === from.done && !over, done = i < from.done;
       return {
-        h: s.name, d: done ? s.said : now ? 'Working...' : '', t: done || now ? s.took : '',
+        h: s.name, d: done ? s.said : now ? 'Working...' : '',
+        t: done ? s.took : now && i === 2 ? `${Math.floor((Date.now() - this.begun) / 1000)} s` : '',
         cls: done ? s.end : now ? 'busy' : 'wait', mark: done ? (s.end === 'warn' ? '!' : '✓') : i + 1,
       };
     });
     const box = doors(from.kind, from.done, from.steps[1].end === 'warn');
-    return { note, steps, over, reading: !over, box };
+    // for screen readers: one sentence for each step
+    const status = over ? `${from.steps[4].said} ${note}` : `Step ${from.done + 1} of 5: ${from.steps[from.done].name}`;
+    return { note, steps, over, reading: !over, box, status };
   }
 
   exampleView(id) {
@@ -271,10 +324,12 @@ class Desk {
       strCls: e.striped === '0%' ? '' : 'str', hasTable: e.table.length > 0, open: () => this.show(id),
       madeUp: real ? `Importer: ${name}, with made-up purchases.` : `Made-up importer: ${name}.`,
       table: e.table.map(([n, r]) => ({ n, r })),
-      lines: e.lines.map(([g, w, v, r, x]) => ({ g, w, c: `${x || v} euros`, v: e.eur ? `${r} of ${v} euros` : 'bought in 2025' })),
+      lines: e.lines.map(([g, w, v, r, x]) => ({
+        g, w, c: `${x || v} euros`, v: e.eur ? `${r} of ${v} euros` : 'bought in 2025',
+      })),
       quotes: e.quotes.map(([a, m, b, p]) => ({ a, m, b, p })),
       moves: e.moves.map(([x, t, a], i) => ({ x, t, a, link: regulation(a), cls: i === e.moves.length - 1 ? 'now' : '' })),
-      doors: doors(e.kind, 5, e.kind === 'person'), watch: (ev) => this.watch(ev, id),
+      doors: doors(e.kind, 5, e.kind === 'person'), watch: () => this.watch(id),
     };
   }
 
@@ -311,13 +366,14 @@ class Desk {
         toggle: () => this.set({ act: S.act === r.act ? '' : r.act }),
         hasCase: !!r.example, openCase: () => this.show(r.example), diary: r.diary.map(([t, x]) => ({ t, x })),
       })),
-      all: S.all, allLabel: S.all ? 'Show fewer' : `Show all ${D.acts.length}`, toggleAll: () => this.set({ all: !S.all }),
+      all: S.all, allLabel: S.all ? 'Show fewer' : `Show all ${D.acts.length}`, toggleAll: () => this.all(!S.all),
       namesNote: D.real ? 'The companies are real. Their purchases and all euro amounts are invented.' : 'The importers, their purchases and all euro amounts are made up.',
       accepted: ['2656', '2393', '2311'].map((id) => this.exampleView(id)),
       others: ['2647', '2650'].map((id) => this.exampleView(id)),
       piles: PILES.map((p) => ({ ...p, items: Array.from({ length: p.n }) })),
-      watching: S.watching, w, steps: w.steps, panelRef: this.panelRef, headRef: this.headRef, endRef: this.endRef,
-      openWatch: (e) => this.watch(e, '2656'), closeWatch: () => this.shut(), watchKeys: (e) => this.keys(e),
+      watching: S.watching, covered: S.watching ? '' : null, w, steps: w.steps,
+      panelRef: this.panelRef, headRef: this.headRef, endRef: this.endRef,
+      openWatch: () => this.watch('2656'), closeWatch: () => this.shut(),
       again: () => this.read(S.pick), skip: () => this.set({ saved: true }), openResult: () => this.show(S.pick),
       picks: ['2656', '2647', '2650'].map((id) => ({
         label: D.examples[id].pick, on: S.pick === id, go: () => this.read(id),
@@ -336,27 +392,42 @@ class Desk {
   }
 
   draw() {
-    const S = this.open, first = this.shown === null, top = this.scroller.scrollTop, refs = [];
+    const S = this.open, first = this.shown === null, refs = [];
     if (first) {
       S.example = this.at();
       const id = remembered();
-      if (this.data.examples[id]) Object.assign(S, { pick: id, watching: true, saved: true });
+      if (this.has(id)) Object.assign(S, { pick: id, watching: true, saved: true });
     }
     remember(S.watching ? S.pick : '');
+    const inWindow = history.state && history.state.deskWindow;
+    if (!first && !this.back && !inWindow && S.example !== this.shown) this.leave();
     const now = document.createElement('div'), view = this.view();
     this.template.childNodes.forEach((c) => build(c, view, now, '', refs));
+    const had = this.root.activeElement;
     patch(this.box, now);
     refs.forEach(([el, ref]) => el.isConnected && ref(el));
     this.lock(S.watching);
+    if (S.watching) this.follow(had, view.w.over);
+    const D = this.data, name = S.example === 'about' ? 'About' : S.example && D.examples[S.example].goods;
+    document.title = (name ? `${name} | ` : '') + 'Trade Defence Desk';
     if (S.example !== this.shown) {
       this.shown = S.example;
-      if (first || this.back) return;
-      this.keep(top);
-      this.push(S.example === 'about' ? '#about' : S.example ? '#example-' + S.example : '', 0);
-      const h1 = this.root.querySelector('h1');
-      h1.tabIndex = -1;
-      h1.focus({ preventScroll: true });
+      if (this.back) return;
+      if (first) {
+        const { deskTop } = history.state || {};
+        if (deskTop != null) this.scroller.scrollTop = deskTop; else this.jump(location.hash.slice(1));
+        return;
+      }
+      this.push(S.example === 'about' ? '#about' : S.example ? '#example-' + S.example : '', { deskTop: 0 });
     }
+  }
+
+  // In the window: a pressed button that is gone hands the focus to the next one, and the end of a
+  // read comes into view.
+  follow(had, over) {
+    if (had && !had.isConnected) this.end.querySelector('button').focus({ preventScroll: true });
+    if (over && !this.ended) this.end.scrollIntoView({ block: 'nearest' });
+    this.ended = over;
   }
 }
 

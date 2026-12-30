@@ -23,6 +23,7 @@ FRAME = """<style>
   src: url(data:font/woff2;base64,FONT) format("woff2");
 }
 [data-testid="stHeader"], [data-testid="stStatusWidget"] {display: none;}
+html {font-size: 100% !important;}
 [data-testid="stMainBlockContainer"] {padding: 0; max-width: none;}
 [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] {gap: 0;}
 [data-testid="stApp"] {background: #CFE0E6;}

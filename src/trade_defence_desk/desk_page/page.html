@@ -1,4 +1,5 @@
 <div class="p">
+<div inert="{{ covered }}">
 <when test="isHome">
 <div class="sky port">
 <header class="top"><div class="wrap">
@@ -42,7 +43,7 @@
 <each of="legend" as="m"><span class="lg"><i class="{{ m.cls }}"><icon shape="{{ m.icon }}" size="13" line="2.4"></icon></i>{{ m.text }}</span></each></p>
 <p class="flag">{{ page.last }} <a href="https://github.com/AminAlAit/trade-defence-desk/actions/workflows/daily.yaml" target="_blank" rel="noopener">See every run</a></p>
 </div>
-<ol class="bays" aria-label="The daily checks, the newest last">
+<ol class="bays" role="list" aria-label="The daily checks, the newest last">
 <each of="bays" as="bay"><li class="{{ bay.cls }}" title="{{ bay.title }}"><when test="bay.quiet"><b class="nn" aria-hidden="true">nothing new</b></when><when test="bay.more"><button class="crate more-of" onclick="{{ bay.all }}">{{ bay.more }} more</button></when><each of="bay.crates" as="b"><button class="{{ b.cls }}" onclick="{{ b.go }}" aria-label="{{ b.label }}" aria-expanded="{{ b.open }}"><b>{{ b.name }}</b><icon shape="{{ b.icon }}" size="17"></icon></button></each><span class="day"><i class="dd">{{ bay.day }}</i><i class="mo">{{ bay.month }}</i></span></li></each>
 </ol>
 </div>
@@ -55,7 +56,7 @@
 <button class="go" onclick="{{ openWatch }}"><icon shape="play" size="16"></icon>Watch it read an act</button>
 </div>
 
-<main>
+<div>
 <div class="wrap">
 <section class="sec" id="found" aria-labelledby="found-h">
 <h2 id="found-h">{{ page.board }}</h2>
@@ -80,7 +81,7 @@
 </div>
 <div>
 <h3>The desk's diary</h3>
-<ol class="diary"><each of="row.diary" as="d"><li><span class="t">{{ d.t }}</span><span>{{ d.x }}</span></li></each></ol>
+<ol class="diary" role="list"><each of="row.diary" as="d"><li><span class="t">{{ d.t }}</span><span>{{ d.x }}</span></li></each></ol>
 </div>
 </div>
 </when>
@@ -132,7 +133,7 @@
 </div>
 </section>
 </div>
-</main>
+</div>
 </when>
 
 <when test="isCase">
@@ -159,7 +160,7 @@
 </section>
 </div>
 </div>
-<main>
+<div>
 <div class="wrap two">
 <div>
 <section>
@@ -180,7 +181,7 @@
 <section>
 <h2>The made-up purchases</h2>
 <p class="sub">{{ k.linesNote }}</p>
-<ul class="lines"><each of="k.lines" as="l"><li><span><b>{{ l.g }}</b><span class="w">{{ l.w }}</span></span><span class="m"><b>{{ l.c }}</b><span class="w">{{ l.v }}</span></span></li></each></ul>
+<ul class="lines" role="list"><each of="k.lines" as="l"><li><span><b>{{ l.g }}</b><span class="w">{{ l.w }}</span></span><span class="m"><b>{{ l.c }}</b><span class="w">{{ l.v }}</span></span></li></each></ul>
 </section>
 </div>
 <div>
@@ -191,12 +192,12 @@
 </section>
 <section>
 <h2>{{ k.movesHead }}</h2>
-<ol class="tl"><each of="k.moves" as="m"><li class="{{ m.cls }}"><span><b>{{ m.x }}</b><span class="muted">{{ m.t }}, <a href="{{ m.link }}" target="_blank" rel="noopener">act {{ m.a }}</a></span></span></li></each></ol>
+<ol class="tl" role="list"><each of="k.moves" as="m"><li class="{{ m.cls }}"><span><b>{{ m.x }}</b><span class="muted">{{ m.t }}, <a href="{{ m.link }}" target="_blank" rel="noopener">act {{ m.a }}</a></span></span></li></each></ol>
 <p class="sub">{{ k.next }}</p>
 </section>
 </div>
 </div>
-</main>
+</div>
 </when>
 
 <when test="isAbout">
@@ -207,7 +208,7 @@
 <section class="ch one"><div><h1>About this app</h1></div></section>
 </div>
 </div>
-<main>
+<div>
 <div class="wrap two words">
 <div>
 <section>
@@ -220,7 +221,7 @@
 </section>
 <section>
 <h2>Who worked on it</h2>
-<ul class="people"><li><b>Amin</b><a href="https://github.com/AminAlAit" target="_blank" rel="noopener">github.com/AminAlAit</a></li><li><b>Suma</b><a href="https://github.com/sumalatha0808" target="_blank" rel="noopener">github.com/sumalatha0808</a></li><li><b>Shiar</b><a href="https://github.com/ShiarOs" target="_blank" rel="noopener">github.com/ShiarOs</a></li></ul>
+<ul class="people" role="list"><li><b>Amin</b><a href="https://github.com/AminAlAit" target="_blank" rel="noopener">github.com/AminAlAit</a></li><li><b>Suma</b><a href="https://github.com/sumalatha0808" target="_blank" rel="noopener">github.com/sumalatha0808</a></li><li><b>Shiar</b><a href="https://github.com/ShiarOs" target="_blank" rel="noopener">github.com/ShiarOs</a></li></ul>
 <p>It was our final project in an AI and machine learning bootcamp, from 23 November to 18 December 2026. We added this page after the course.</p>
 </section>
 <section>
@@ -249,23 +250,25 @@
 </section>
 </div>
 </div>
-</main>
+</div>
 </when>
 
 <footer class="foot"><div class="wrap"><span>A student project by Amin, Suma and Shiar. Not an EU service.</span><span class="fl"><a href="#about">About this app</a><a href="https://github.com/AminAlAit/trade-defence-desk" target="_blank" rel="noopener">Code on GitHub</a></span></div></footer>
+</div>
 
 <when test="watching">
 <div class="over">
-<section class="panel" role="dialog" aria-modal="true" aria-labelledby="watch-h" ref="{{ panelRef }}" onkeydown="{{ watchKeys }}">
+<section class="panel" role="dialog" aria-modal="true" aria-labelledby="watch-h" aria-describedby="watch-note" ref="{{ panelRef }}">
 <div class="ph"><h2 id="watch-h" tabindex="-1" ref="{{ headRef }}">Watch the desk read an act</h2><button class="x" aria-label="Close" onclick="{{ closeWatch }}"><icon shape="close" size="20"></icon></button></div>
-<p class="muted small" aria-live="polite">{{ w.note }}</p>
+<p class="muted small" id="watch-note">{{ w.note }}</p>
+<p class="vh" role="status">{{ w.status }}</p>
 <div class="pick" role="group" aria-label="Pick an act"><each of="picks" as="b"><button onclick="{{ b.go }}" aria-pressed="{{ b.on }}">{{ b.label }}</button></each></div>
 <div class="{{ w.box.cls }}" aria-hidden="true">
 <div class="{{ w.box.pyDoor }}"><div class="tag"><b>Python</b><icon shape="{{ w.box.pyIcon }}" size="24" line="2.6" square></icon></div></div>
 <div class="hold"><icon shape="{{ w.box.icon }}" size="44" line="2.4" square></icon></div>
 <div class="{{ w.box.aiDoor }}"><div class="tag"><b>AI model</b><icon shape="{{ w.box.aiIcon }}" size="24" line="2.6" square></icon></div></div>
 </div>
-<ol class="steps" aria-live="polite"><each of="steps" as="s"><li class="{{ s.cls }}"><span class="dot" aria-hidden="true">{{ s.mark }}</span><span><b>{{ s.h }}</b><span class="d">{{ s.d }}</span></span><span class="tm">{{ s.t }}</span></li></each></ol>
+<ol class="steps" role="list"><each of="steps" as="s"><li class="{{ s.cls }}"><span class="dot" aria-hidden="true">{{ s.mark }}</span><span><b>{{ s.h }}</b><span class="d">{{ s.d }}</span></span><span class="tm">{{ s.t }}</span></li></each></ol>
 <div class="pf" ref="{{ endRef }}"><when test="w.over"><button class="go" onclick="{{ openResult }}">Open the full example</button><button class="quiet" onclick="{{ again }}">Read it again</button></when><when test="w.reading"><button class="quiet" onclick="{{ skip }}">Show the saved read</button></when></div>
 </section>
 </div>

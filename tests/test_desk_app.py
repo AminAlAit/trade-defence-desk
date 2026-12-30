@@ -60,7 +60,7 @@ def test_the_same_question_twice_starts_one_read(monkeypatch):
 
 def test_the_about_page_says_what_the_app_is_and_who_made_it():
     html = (desk_data.PAGE / "page.html").read_text(encoding="utf-8")
-    about = html.split('<when test="isAbout">')[1].split("</main>")[0]
+    about = html.split('<when test="isAbout">')[1].split("</when>")[0]
     for words in [
         "What it is",
         "Who worked on it",

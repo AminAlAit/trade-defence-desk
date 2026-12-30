@@ -297,10 +297,10 @@ def new_steps(read: stage_reads.Read, example: dict) -> dict:
     """
     A read a visitor asked for: how far it is, and what each step found.
     """
-    seconds = f"{read.seconds:.0f} s"
     stopped = read.fetched is not None and read.fetched.refusal is not None
     if read.verdict is None:
-        steps = _plan(example["act"], [example["py"], "", "", ""], seconds, ["done"] * 5)
+        # no seconds here: the page counts them, so nothing is sent while nothing changes
+        steps = _plan(example["act"], [example["py"], "", "", ""], "", ["done"] * 5)
         steps[1]["end"] = "warn" if stopped else "done"
         done, failed = AT_STEP.get(read.stage, 0), read.stage == "failed"
         return {"done": done, "steps": steps, "failed": read.reason if failed else ""}
@@ -321,7 +321,9 @@ def new_steps(read: stage_reads.Read, example: dict) -> dict:
     ends = ["done", "warn" if stopped else "done", "done", "done", end]
     return {
         "done": 5,
-        "steps": _plan(example["act"], [example["py"], ai, quotes, result], seconds, ends),
+        "steps": _plan(
+            example["act"], [example["py"], ai, quotes, result], f"{read.seconds:.0f} s", ends
+        ),
         "kind": kind,
         "model": getattr(v.outcome.extraction, "model", None) or "",
         "saved": False,
