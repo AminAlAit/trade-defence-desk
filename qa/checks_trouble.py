@@ -70,7 +70,7 @@ def check_no_internet(bench, see):
         text = _read(w)
         see("saved result of" in text, text[:200])
         w.page.keyboard.press("Escape")
-        see("new acts in" in w.text(), "the list of acts is missing")
+        see("new acts since" in w.text(), "the list of acts is missing")
     finally:
         app.stop()
 

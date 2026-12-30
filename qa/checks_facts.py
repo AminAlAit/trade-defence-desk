@@ -5,17 +5,18 @@ sums again.
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import UTC, date, datetime, timedelta
 from functools import cache
 
 import httpx
 
-from qa.pages import EXAMPLES, record, saved_examples
+from qa.pages import EXAMPLES, record, saved_answer, saved_examples
 from trade_defence_desk import desk_data, ingest
 
 WORDS = {"agree": "Python and AI agree", "person": "Needs a person", "reg": "Registered"}
-KINDS = {"agree": "Python and AI agree on {}", "person": "{} need", "none": "{} set"}
+KINDS = {"agree": "Both agree on {}", "person": "{} need", "none": "{} set"}
 
 
 @cache
@@ -39,6 +40,20 @@ def plain(text: str) -> str:
     return re.sub(r"\s+([,.;:)])", r"\1", text)
 
 
+def dashes(text: str) -> str:
+    """
+    The page writes a short dash where an act has a long one.
+    """
+    return text.replace(chr(0x2014), "-").replace(chr(0x2013), "-")
+
+
+def tight(text: str) -> str:
+    """
+    Without any spaces: a raised 2 or a new line in the act puts one where the quote has none.
+    """
+    return re.sub(r"\s", "", dashes(plain(text)))
+
+
 def day(iso: str) -> str:
     d = date.fromisoformat(iso)
     return f"{d.day} {d:%b}"
@@ -50,21 +65,21 @@ def number(text: str) -> int:
 
 def check_counts(bench, see):
     """
-    The number of checks, new acts and results on the first page are those of the record.
+    The number of new acts and results on the first page and the last check are those of the record.
     """
     w = bench.window()
     w.open("/")
     text, acts, checks = w.text(), record()["acts"], record()["checks"]
     see(
-        f"{len(acts)} new acts in {len(checks)} daily checks" in text,
-        "the count of acts and checks",
+        f"{len(acts)} new acts since" in text,
+        "the count of acts",
     )
     kinds = ["none" if a["kind"] == "reg" else a["kind"] for a in acts]
     for kind, words in KINDS.items():
         if n := kinds.count(kind):
             see(words.format(n) in text, f"the number of acts marked {kind}: {n}")
     at = desk_data.german(checks[-1]["at"])
-    last = f"Last check: {at.day} {at:%B %Y, %H:%M} German time"
+    last = f"Last check: {at.day} {at:%b, %H:%M}"
     see(last in text, f"it does not say {last!r}")
 
 
@@ -127,7 +142,8 @@ def check_quotes(bench, see):
         w.open(f"/#example-{n}")
         act = act_text(f"32026R{n}")
         quotes = w.find("p.q")
-        quotes.first.wait_for()
+        quotes.first.wait_for(state="attached")
+        w.unfold()
         see(quotes.count() == len(saved_examples()[n]["quotes"]), f"{n}: a quote is missing")
         for i in range(quotes.count()):
             place = quotes.nth(i).locator("cite").inner_text()
@@ -159,6 +175,34 @@ def check_rates(bench, see):
             see(now == rate, f"{n}: the act gives {now} for {name}, the page {rate}")
 
 
+def check_behind_the_steps(bench, see):
+    """
+    What opens behind the steps of a saved read is true: the AI model's answer is the saved one,
+    each quote is in the act word for word, and both tables have the rates of the example.
+    """
+    w = bench.window()
+    for n in EXAMPLES:
+        w.open(f"/#example-{n}")
+        w.button("Watch the app read this act").click()
+        w.show_saved()
+        w.unfold()
+        act, answer = act_text(f"32026R{n}"), saved_answer(n)
+        step = w.find(".steps > li")
+        raw = json.loads(step.nth(2).locator("pre").inner_text())
+        see(
+            raw == json.loads(dashes(json.dumps(answer["reading"], ensure_ascii=False))), f"{n}: AI"
+        )
+        see(answer["model"] in step.nth(2).inner_text(), f"{n}: the name of the AI model")
+        found = step.nth(3).locator(".found-q span")
+        see(found.count() > 0, f"{n}: no quotes")
+        for text in found.evaluate_all("all => all.map(q => q.firstChild.data)"):
+            see(tight(text) in tight(act), f"{n}: not in the act: {text[:80]!r}")
+        rates = {rate for _, rate in saved_examples()[n]["table"]}
+        for i, who in ((1, "Python"), (2, "AI")) if rates else ():
+            shown = set(step.nth(i).locator(".rt td.r").all_inner_texts())
+            see(shown == rates, f"{n}: {who} has {shown}, the example {rates}")
+
+
 def check_sums(bench, see):
     """
     The euro amounts on the example pages add up when they are worked out again.
@@ -168,6 +212,7 @@ def check_sums(bench, see):
         w.open(f"/#example-{n}")
         if not w.find(".big").first.inner_text().endswith("euros"):
             continue
+        w.unfold()
         low = high = 0
         lines = w.find(".lines li")
         for i in range(lines.count()):
@@ -212,6 +257,7 @@ def check_test_result(bench, see):
     right, accepted = int(combined[1]), int(combined[2])
     w = bench.window()
     w.open("/")
+    w.unfold()
     text = w.text("#trust")
     for words in (
         f"{tables} acts with a table of companies",
@@ -235,6 +281,7 @@ def check_links(bench, see):
     links = {}
     for path in ("/", "/#about", *(f"/#example-{n}" for n in EXAMPLES)):
         w.open(path)
+        w.unfold()
         if (more := w.button(re.compile("^Show all"))).count():
             more.click()
         for i in range(w.find("button.rowb").count()):  # a closed row has no link yet

@@ -44,6 +44,7 @@ To save new reads for the repository, with `OMNIROUTE_URL` and `OMNIROUTE_KEY` s
 
 ```
 uv run python -m trade_defence_desk.free_reads
+uv run python -m trade_defence_desk.desk_runs    # what the page shows behind each step
 ```
 
 These free models are not the one in our test (`glm-5.3`), so the test results say nothing about them.

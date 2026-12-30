@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from trade_defence_desk import desk_data, desk_feed, free_reads, stage, stage_reads
+from trade_defence_desk import desk_data, desk_feed, free_reads, stage
 
 ACTS = Path(__file__).parent / "fixtures" / "stage"
 FEED = json.loads(desk_data.FEED.read_text(encoding="utf-8"))
@@ -75,10 +75,9 @@ def test_every_check_has_one_place_and_every_act_one_container():
     assert len(days) == len(FEED["checks"]) == 18
     shown = [n for bay in days for n in bay["acts"]]
     assert sorted(shown) == sorted(a["act"] for a in FEED["acts"])
-    assert data["count"] == "8 new acts in 18 daily checks"
-    assert data["ground"] == "One field for each daily check."
-    assert data["lead"].startswith("5 of the 8 new acts")
-    assert data["last"].endswith("27 December 2026, 14:48 German time. Nothing new that day.")
+    assert data["count"] == "8 new acts"
+    assert data["ground"] == "One field is one daily check. One box is one new act."
+    assert data["last"] == "Last check: 27 Dec, 14:48"
     json.dumps(data)  # plain data only
 
 
@@ -97,12 +96,12 @@ def test_the_quay_never_gets_too_full():
     assert len(full) == desk_data.FULL
     assert all(len(b["acts"]) == desk_data.STACK and b["more"] == 2 for b in full)
     assert "Older acts are in the list below." in data["ground"]
-    assert data["count"] == "72 new acts in 36 daily checks"  # the numbers still count them all
+    assert data["count"] == "72 new acts"  # the numbers still count them all
 
 
 def test_the_page_says_when_the_checks_have_stopped():
     data = desk_data.page(FEED, SOON + timedelta(days=5))
-    assert data["last"].startswith("Daily checking has paused. Last check: 27 December 2026")
+    assert data["last"].startswith("Daily checking has paused. Last check: 27 Dec")
     assert "every day" not in data["looks"]
     assert data["board"] == "Found up to 27 December 2026"
 
@@ -165,28 +164,6 @@ def test_the_page_does_not_say_paused_when_it_only_has_the_old_copy():
     data = desk_data.page(FEED, SOON + timedelta(days=5), reached=False)
     assert "paused" not in data["last"]
     assert data["last"].startswith("This list ends on 27 December 2026.")
-
-
-def test_a_new_read_is_told_step_by_step():
-    example = desk_data.examples()["2656"]
-    f = fetched("2656")
-    read = stage_reads.Read("32026R2656", "lidl", "ai_reading", 0.0, 1, fetched=f, finished=12.0)
-    half = desk_data.new_steps(read, example)
-    assert half["done"] == 2 and half["steps"][1]["said"] == "2 rates found"
-
-    answer, _ = free_reads.saved("32026R2656")
-    verdict = stage.verdict("lidl", f, answer)
-    done = desk_data.new_steps(
-        stage_reads.Read("32026R2656", "lidl", "done", 0.0, 1, f, verdict, finished=12.0), example
-    )
-    assert done["done"] == 5 and done["kind"] == "agree" and done["model"] == "intellect-4"
-    assert done["steps"][3]["said"] == "13 of 13 found, word for word"
-
-    none = stage.verdict("lidl", f, None)
-    lost = desk_data.new_steps(
-        stage_reads.Read("32026R2656", "lidl", "done", 0.0, 1, f, none, finished=12.0), example
-    )
-    assert lost["kind"] == "person" and lost["steps"][2]["said"] == "Gave no usable answer"
 
 
 def test_the_words_on_the_page_are_plain():

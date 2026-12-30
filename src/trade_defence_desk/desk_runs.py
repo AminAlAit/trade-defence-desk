@@ -1,0 +1,274 @@
+"""
+One read of an act as the reading window shows it: five steps, and behind each step what it is
+based on. It all comes from the read itself. No Streamlit here.
+After new saved reads: uv run python -m trade_defence_desk.desk_runs
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+from collections import deque
+from datetime import UTC, date, datetime
+
+from trade_defence_desk import demo, desk_data, desk_feed, extract, free_reads, stage, stage_reads
+
+KEPT = 5  # new reads of each act that can be opened again
+RESULT = {
+    "agree": "Python and AI agree. Accepted.",
+    "reg": "Neither found a rate. Registered: duty may be collected later.",
+}
+
+
+def count(n: int, word: str) -> str:
+    return f"{n:,} {word}{'' if n == 1 else 's'}"
+
+
+def details(**what) -> dict:
+    """
+    What opens behind a step: facts, a table, quotes and a text as it came.
+    """
+    return {"facts": [], "head": [], "rows": [], "quotes": [], "raw": "", "link": ""} | what
+
+
+def step(name: str, said: str = "", took: str = "", end: str = "done", more=None) -> dict:
+    return {"name": name, "said": said, "took": took, "end": end, "more": more}
+
+
+def rate_of(row) -> str:
+    return desk_feed.plain_rate(demo.rate_label(row).replace("\u00a0", " "))
+
+
+def producer(row) -> str:
+    if row.category == "country_wide":
+        return "All imports"
+    if row.names:
+        return " / ".join(row.names)
+    return "All other imports" if row.category == "residual" else "Other producers"
+
+
+def words(sections) -> int:
+    return sum(len(s.text.split()) for s in sections)
+
+
+# ------------------------------------------------------------------ the five steps
+
+
+def _fetch(act: str, f: stage.Fetched) -> dict:
+    size = len(f.act.raw) / 1024
+    took = f"{f.seconds:.1f} s" if f.seconds >= 0.05 else ""
+    facts = [
+        ["Title", f.title],
+        ["Length", f"{count(words(f.act.sections), 'word')}, {size:,.0f} KB"],
+    ]
+    if not took:
+        facts.append(["Download", "Kept from a read less than ten minutes ago"])
+    said = f"Act {act}, {count(words(f.act.sections), 'word')}"
+    return step(desk_data.STEPS[0], said, took, more=details(facts=facts, link=act))
+
+
+def _python(f: stage.Fetched) -> dict:
+    name = desk_data.STEPS[1]
+    if f.refusal is not None:
+        short, why = next(
+            ((short, why) for part, short, why in desk_feed.STOPPED if part in f.refusal),
+            ("The table has a form it can't read", ""),
+        )
+        facts = [["Why", why]] if why else []
+        facts.append(["Python's message", f.refusal])
+        return step(
+            name, f"Stopped: {short[0].lower()}{short[1:]}", "", "warn", details(facts=facts)
+        )
+    rows = [[producer(r), rate_of(r)] for r in f.rows]
+    if not rows:
+        facts = [["Result", "The act has no table with rates"]]
+        return step(name, "No duty table in this act", more=details(facts=facts))
+    return step(
+        name,
+        f"{count(len(rows), 'rate')} found",
+        more=details(head=["Producer", "Rate"], rows=rows),
+    )
+
+
+def _ai(f: stage.Fetched, answer: dict, day: str) -> dict:
+    name = desk_data.STEPS[2]
+    given = len(extract.act_text(f.act.sections).split())
+    facts = [
+        ["AI model", answer["model"]],
+        ["Text it got", f"{given:,} words: the title, the articles and the annexes of the act"],
+    ]
+    if answer.get("requests", 1) > 1:
+        facts.append(["Tries", str(answer["requests"])])
+    raw = json.dumps(answer.get("reading"), indent=1, ensure_ascii=False)
+    try:
+        found = [[producer(r), rate_of(r)] for r in extract.to_extraction(answer).duty_rows]
+    except ValueError:
+        return step(name, "No usable answer", "", "warn", details(facts=facts, raw=raw))
+    said = f"{count(len(found), 'rate')} found" if found else "No rate found"
+    said += f", by {answer['model']}" + (f" on {day}" if day else "")
+    more = details(facts=facts, head=["Producer", "Rate"] if found else [], rows=found, raw=raw)
+    return step(name, said, f"{answer['latency_ms'] / 1000:.0f} s", more=more)
+
+
+def _quotes(f: stage.Fetched, v: stage.Verdict) -> dict:
+    name = desk_data.STEPS[3]
+    if not v.tally.quotes:
+        return step(name, "No quotes to look up", "", "warn")
+    seen: dict[tuple, int] = {}
+    for c in v.outcome.checks:
+        if c.quote:
+            place = f.act.place(c.section_id) if c.section_id else ""
+            key = (c.status == "quote_found", c.quote, place)
+            seen[key] = seen.get(key, 0) + 1
+    quotes = [
+        {
+            "ok": ok,
+            "text": text,
+            "place": place[:1].upper() + place[1:] + (f", used {n} times" if n > 1 else ""),
+        }
+        for (ok, text, place), n in seen.items()
+    ]
+    said = f"{v.tally.quotes_found} of {v.tally.quotes} are in the act, word for word"
+    all_there = v.tally.quotes_found == v.tally.quotes
+    return step(name, said, "", "done" if all_there else "warn", details(quotes=quotes))
+
+
+def _result(f: stage.Fetched, v: stage.Verdict, answer: dict, kind: str) -> dict:
+    name = desk_data.STEPS[4]
+    try:
+        theirs = extract.to_extraction(answer).duty_rows
+    except ValueError:
+        return step(name, "Nothing to compare. Needs a person.", "", "warn")
+    if f.refusal is not None or v.outcome.extraction is None:
+        said = f"Python has no result to compare with the AI's {count(len(theirs), 'rate')}."
+        return step(name, f"{said} Needs a person.", "", "warn")
+    if kind == "reg":
+        return step(name, RESULT[kind])
+    code = {(r.taric_additional_code, r.category): r for r in theirs}
+    rows = []
+    for view, mine in zip(v.rows, v.outcome.extraction.duty_rows, strict=True):
+        other = code.pop((mine.taric_additional_code, mine.category), None)
+        same = "Same" if view.accepted else "Differs"
+        rows.append([producer(mine), rate_of(mine), rate_of(other) if other else "None", same])
+    rows += [[producer(r), "None", rate_of(r), "Differs"] for r in code.values()]
+    more = details(head=["Producer", "Python", "AI", ""], rows=rows)
+    if kind == "person":
+        differ = sum(r[3] == "Differs" for r in rows)
+        return step(
+            name, f"{differ} of {count(len(rows), 'row')} differ. Needs a person.", "", "warn", more
+        )
+    return step(name, RESULT.get(kind, ""), more=more)
+
+
+# ------------------------------------------------------------------ one read
+
+
+def _no_long_dashes(run: dict) -> dict:
+    """
+    The acts use long dashes, the page never shows one.
+    """
+    text = json.dumps(run, ensure_ascii=False)
+    return json.loads(text.replace("\N{EM DASH}", "-").replace("\N{EN DASH}", "-"))
+
+
+def run(read: stage_reads.Read, act: str, saved_on: str = "") -> dict:
+    """
+    How far a read is, and what each step found. `saved_on` is the day of a saved answer.
+    """
+    at = desk_data.german(datetime.fromtimestamp(read.finished or read.started, UTC).isoformat())
+    out = {
+        "id": str(read.attempt),
+        "at": f"{desk_data.day_name(at.date())}, {at:%H:%M}",
+        "done": desk_data.AT_STEP.get(read.stage, 0),
+        "steps": [step(name) for name in desk_data.STEPS],
+        "failed": read.reason if read.stage == "failed" else "",
+        "saved": bool(read.saved),
+        "why": read.reason if read.saved else "",
+    }
+    if out["done"] > 0:
+        out["steps"][0]["said"] = f"Act {act}"
+    if f := read.fetched:
+        out["steps"][:2] = [_fetch(act, f), _python(f)]
+    if read.heard and read.verdict is None:
+        out["heard"] = read.heard
+    if read.verdict is None or f is None or read.answer is None:
+        return out
+    v, kind = read.verdict, desk_data.KIND[read.verdict.status]
+    out["steps"][2:] = [
+        _ai(f, read.answer, saved_on),
+        _quotes(f, v),
+        _result(f, v, read.answer, kind),
+    ]
+    model, secs = read.answer["model"], round(read.seconds)
+    return _no_long_dashes(out | {"done": 5, "kind": kind, "model": model, "secs": secs})
+
+
+class Runs:
+    """
+    The last new reads of each act, so a visitor can open one again. A restart empties it.
+    """
+
+    def __init__(self) -> None:
+        self._runs: dict[str, deque] = {}
+        self._lock = threading.Lock()
+
+    def of(self, read: stage_reads.Read, number: str, act: str) -> dict:
+        """
+        The read as the page shows it. A finished one is worked out once, then kept.
+        """
+        with self._lock:
+            kept = self._runs.setdefault(number, deque(maxlen=KEPT))
+            for one in kept:
+                if one["id"] == str(read.attempt):
+                    return one
+            new = run(read, act, desk_data.examples()[number]["readOn"] if read.saved else "")
+            if new["done"] >= 5 and not new["saved"]:
+                kept.appendleft(new)
+            return new
+
+    def get(self, number: str, run_id: str) -> dict | None:
+        with self._lock:
+            return next((r for r in self._runs.get(number, ()) if r["id"] == run_id), None)
+
+    def past(self, number: str) -> list[dict]:
+        """
+        One line for each kept read, the newest first.
+        """
+        with self._lock:
+            return [
+                {k: r[k] for k in ("id", "at", "model", "secs", "kind")}
+                for r in self._runs.get(number, ())
+            ]
+
+
+def saved_run(celex: str, raw: bytes) -> dict:
+    """
+    The saved read of one act, worked out from its saved answer and the text of the act.
+    """
+    number = celex[-4:]
+    example = desk_data.examples()[number]
+    kept = json.loads((free_reads.SAVED / f"{celex}.json").read_text(encoding="utf-8"))
+    answer = kept["answer"]
+    f = stage.prepare(celex, raw)
+    company = stage.guard(celex).company
+    seconds = answer["latency_ms"] / 1000
+    verdict = stage.verdict(company, f, answer)
+    read = stage_reads.Read(
+        celex, company, "done", 0.0, 0, f, verdict, finished=seconds, answer=answer
+    )
+    done = run(read, example["act"])
+    day = date.fromisoformat(kept["read_on"])
+    done["steps"][0]["more"]["facts"] = done["steps"][0]["more"]["facts"][:2]  # no download here
+    return done | {"id": "saved", "at": desk_data.day_name(day), "saved": True}
+
+
+def main() -> int:
+    runs = {celex[-4:]: saved_run(celex, stage.fetch(celex)) for celex in stage.all_acts()}
+    text = json.dumps(runs, indent=1, ensure_ascii=False) + "\n"
+    desk_data.SAVED_RUNS.write_text(text, encoding="utf-8", newline="\n")
+    print("\n".join(f"{n}: {r['steps'][4]['said']}" for n, r in runs.items()))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -126,6 +126,12 @@ class Window:
     def find(self, selector: str, **more) -> Locator:
         return self.frame.locator(selector, **more)
 
+    def unfold(self) -> None:
+        """
+        Open everything that is folded away.
+        """
+        self.find("details").evaluate_all("all => all.forEach(d => { d.open = true; })")
+
     def show_saved(self) -> None:
         """
         The saved read in the open window at once, unless the new read has already ended.
@@ -135,6 +141,7 @@ class Window:
             self.button("Show the saved result").click(timeout=1500)
         except Error:
             self.button("Read it again").wait_for()
+        self.find(".steps details").nth(2).wait_for()  # the details follow
 
     def button(self, name: str | re.Pattern) -> Locator:
         """

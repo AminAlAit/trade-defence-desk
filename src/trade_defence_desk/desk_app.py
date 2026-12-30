@@ -39,6 +39,13 @@ def _board():
 
 
 @st.cache_resource(show_spinner=False)
+def _runs():
+    from trade_defence_desk import desk_runs
+
+    return desk_runs.Runs()
+
+
+@st.cache_resource(show_spinner=False)
 def _record() -> desk_data.Record:
     return desk_data.Record()
 
@@ -47,7 +54,7 @@ def _get_ready() -> None:
     """
     Load the AI libraries once the page shows, so the first new read starts sooner.
     """
-    name = "trade_defence_desk.free_reads"
+    name = "trade_defence_desk.desk_runs"
     if name not in sys.modules:
         threading.Thread(target=importlib.import_module, args=(name,), daemon=True).start()
 
@@ -63,13 +70,17 @@ def _file(name: str) -> str:
 
 def _ask() -> None:
     """
-    A visitor wants to see one act read again. Only the acts of the examples can be asked for.
-    The page repeats the question every second with the same token, to see how far the read is.
+    A visitor wants to see one act read again, or opens an older read of it. Only the acts of the
+    examples can be asked for. The page repeats the question every second with the same token, to
+    see how far the read is.
     """
     wanted = st.session_state["desk"].get("read") or {}
     number, token = wanted.get("id"), str(wanted.get("token"))
     asked = st.session_state.get("asked") or {}
     if number not in desk_data.examples():
+        return
+    if older := wanted.get("run"):
+        st.session_state["asked"] = {"number": number, "token": token, "run": str(older)}
         return
     celex = f"32026R{number}"  # the read is gone when somebody started the older page over
     if token != asked.get("token") or _board().get(celex) is None:
@@ -77,16 +88,31 @@ def _ask() -> None:
         st.session_state["asked"] = {"number": number, "token": token}
 
 
+def _read() -> dict | None:
+    """
+    The read this visitor looks at: a new one, or an older one they opened.
+    """
+    if not (asked := st.session_state.get("asked")):
+        return None
+    number, older = asked["number"], asked.get("run")
+    if older:
+        run = _runs().get(number, older) or desk_data.saved_runs()[number]
+    elif read := _board().get(f"32026R{number}"):
+        run = _runs().of(read, number, desk_data.examples()[number]["act"])
+    else:
+        return None
+    return {"token": asked["token"], "run": run, "past": _runs().past(number)}
+
+
 @st.fragment
 def _show() -> None:
+    """
+    The read has a part of its own, so the page is not sent again with every second of it.
+    """
     record = _record()
     data = desk_data.page(record.get(), reached=record.reached)
-    if asked := st.session_state.get("asked"):
-        number = asked["number"]
-        if read := _board().get(f"32026R{number}"):
-            steps = desk_data.new_steps(read, data["examples"][number])
-            data["ask"] = steps | {"token": asked["token"]}
     DESK(key="desk", data=data, on_read_change=_ask)
+    READ(key="read", data=_read() or {})
 
 
 st.set_page_config("Trade Defence Desk", layout="wide")
@@ -97,5 +123,6 @@ DESK = st.components.v2.component(
     css=_file("page.css"),
     js=_file("page.js"),
 )
+READ = st.components.v2.component("trade_defence_read", html="<i hidden></i>", js=_file("read.js"))
 _show()
 _get_ready()

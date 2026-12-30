@@ -185,7 +185,7 @@ def test_the_public_board_keeps_the_daily_limit(monkeypatch):
     """
     asked = []
 
-    def read(fetched, timeout):
+    def read(fetched, timeout, heard):
         asked.append(fetched.celex)
         return free_reads.saved(fetched.celex)[0]
 
@@ -201,7 +201,7 @@ def test_the_public_board_keeps_the_daily_limit(monkeypatch):
 def test_the_public_board_counts_only_reads_that_reached_a_model(monkeypatch):
     asked = []
 
-    def read(fetched, timeout):
+    def read(fetched, timeout, heard):
         asked.append(fetched.celex)
         raise stage_reads.NotReached("no connection")
 
@@ -246,7 +246,7 @@ def landed(board: stage_reads.Board, seconds: float = 20) -> dict:
 def test_at_most_two_acts_are_asked_at_the_same_time():
     lock, now, most = threading.Lock(), [0], [0]
 
-    def read(f, timeout):
+    def read(f, timeout, heard):
         with lock:
             now[0] += 1
             most[0] = max(most[0], now[0])
@@ -266,7 +266,7 @@ def test_when_the_time_is_up_every_act_shows_its_saved_read(monkeypatch):
     monkeypatch.setattr(stage_reads, "TOO_LATE", 1.0)
     asked = []
 
-    def slow(f, timeout):
+    def slow(f, timeout, heard):
         asked.append(f.celex)
         time.sleep(max(0, timeout))
         raise TimeoutError
@@ -357,6 +357,39 @@ def test_what_the_models_are_asked(monkeypatch):
     assert stage.verdict("lidl", act, answer).status == "accepted"
 
 
+def test_the_answer_is_followed_while_it_is_written(monkeypatch):
+    """
+    The model thinks first, then writes. Only what it writes shows, and only the end of it.
+    """
+    reading = json.dumps(free_reads.saved("32026R2311")[0]["reading"])
+    parts = [{"reasoning_content": "Let me see"}]
+    parts += [{"content": reading[i : i + 200]} for i in range(0, len(reading), 200)]
+
+    def server(request: httpx.Request) -> httpx.Response:
+        assert json.loads(request.content)["stream"] is True
+        chunk = {"id": "1", "object": "chat.completion.chunk", "created": 1, "model": "a/one:free"}
+        lines = [chunk | {"choices": [{"index": 0, "delta": p}]} for p in parts]
+        lines.append(chunk | {"choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]})
+        text = "".join(f"data: {json.dumps(line)}\n\n" for line in lines) + "data: [DONE]\n\n"
+        return httpx.Response(200, text=text, headers={"content-type": "text/event-stream"})
+
+    def client(**kwargs):
+        http = httpx.AsyncClient(transport=httpx.MockTransport(server))
+        return AsyncOpenAI(**kwargs, http_client=http)
+
+    clock = iter(range(1, 10_000))  # each look at the clock is a second later
+    monkeypatch.setattr(free_reads, "AsyncOpenAI", client)
+    monkeypatch.setattr(free_reads.time, "monotonic", lambda: float(next(clock)))
+    monkeypatch.setenv("OMNIROUTE_URL", "http://models.test/v1")
+    monkeypatch.setenv("OMNIROUTE_KEY", "k")
+    heard = []
+    answer = free_reads.read(fetched("32026R2311"), heard=heard.append)
+    assert answer["model"] == "one" and json.dumps(answer["reading"]) == reading
+    assert heard[0] == {"writing": False, "letters": 10, "tail": ""}
+    assert heard[-1]["writing"] and heard[-1]["letters"] == len(reading)
+    assert heard[-1]["tail"] == reading[-free_reads.TAIL :]
+
+
 def test_busy_models_are_asked_again(monkeypatch):
     seen = models(monkeypatch, 429, 503, 200)
     assert free_reads.read(fetched("32026R2311"), timeout=20)["model"] == "particle-1"
@@ -397,7 +430,7 @@ def test_an_act_is_fetched_once_in_ten_minutes(monkeypatch):
 def test_start_over_waits_for_the_reads_on_the_public_page():
     go = threading.Event()
 
-    def slow(f, timeout):
+    def slow(f, timeout, heard):
         go.wait(20)
         raise TimeoutError
 

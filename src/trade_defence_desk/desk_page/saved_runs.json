@@ -1,0 +1,1150 @@
+{
+ "2656": {
+  "id": "saved",
+  "at": "27 Dec",
+  "done": 5,
+  "steps": [
+   {
+    "name": "Get the act from the EU",
+    "said": "Act 2026/2656, 19,216 words",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [
+      [
+       "Title",
+       "COMMISSION IMPLEMENTING REGULATION (EU) 2026/2656 of 3 December 2026 imposing a definitive countervailing duty and definitively collecting the provisional duty imposed on imports of certain lightweight thermal paper originating in the People’s Republic of China"
+      ],
+      [
+       "Length",
+       "19,216 words, 306 KB"
+      ]
+     ],
+     "head": [],
+     "rows": [],
+     "quotes": [],
+     "raw": "",
+     "link": "2026/2656"
+    }
+   },
+   {
+    "name": "Python reads the duty table",
+    "said": "2 rates found",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [],
+     "head": [
+      "Producer",
+      "Rate"
+     ],
+     "rows": [
+      [
+       "Guangdong Guanhao High-Tech Co.",
+       "28.8%"
+      ],
+      [
+       "All other imports",
+       "70.5%"
+      ]
+     ],
+     "quotes": [],
+     "raw": "",
+     "link": ""
+    }
+   },
+   {
+    "name": "An AI model reads the act on its own",
+    "said": "2 rates found, by intellect-4",
+    "took": "26 s",
+    "end": "done",
+    "more": {
+     "facts": [
+      [
+       "AI model",
+       "intellect-4"
+      ],
+      [
+       "Text it got",
+       "627 words: the title, the articles and the annexes of the act"
+      ]
+     ],
+     "head": [
+      "Producer",
+      "Rate"
+     ],
+     "rows": [
+      [
+       "Guangdong Guanhao High-Tech Co.",
+       "28.8%"
+      ],
+      [
+       "All other imports",
+       "70.5%"
+      ]
+     ],
+     "quotes": [],
+     "raw": "{\n \"stage\": {\n  \"value\": \"definitive\",\n  \"quote\": \"imposing a definitive countervailing duty and definitively collecting the provisional duty imposed on imports of certain lightweight thermal paper originating in the People’s Republic of China\",\n  \"section_id\": \"tit\"\n },\n \"origins\": [\n  {\n   \"value\": \"the People’s Republic of China\",\n   \"quote\": \"originating in the People’s Republic of China\",\n   \"section_id\": \"art_1.1\"\n  }\n ],\n \"product_text\": {\n  \"value\": \"lightweight thermal paper\",\n  \"quote\": \"A definitive countervailing duty is imposed on imports of lightweight thermal paper, defined as thermal paper having a basis weight of 65 g/m2 or less\",\n  \"section_id\": \"art_1.1\"\n },\n \"cn_codes\": [\n  {\n   \"value\": \"ex 4809 90 00\",\n   \"quote\": \"currently classified under CN codes ex 4809 90 00 , ex 4811 90 00 , ex 4816 90 00 and ex 4823 90 85\",\n   \"section_id\": \"art_1.1\"\n  },\n  {\n   \"value\": \"ex 4811 90 00\",\n   \"quote\": \"currently classified under CN codes ex 4809 90 00 , ex 4811 90 00 , ex 4816 90 00 and ex 4823 90 85\",\n   \"section_id\": \"art_1.1\"\n  },\n  {\n   \"value\": \"ex 4816 90 00\",\n   \"quote\": \"currently classified under CN codes ex 4809 90 00 , ex 4811 90 00 , ex 4816 90 00 and ex 4823 90 85\",\n   \"section_id\": \"art_1.1\"\n  },\n  {\n   \"value\": \"ex 4823 90 85\",\n   \"quote\": \"currently classified under CN codes ex 4809 90 00 , ex 4811 90 00 , ex 4816 90 00 and ex 4823 90 85\",\n   \"section_id\": \"art_1.1\"\n  }\n ],\n \"applies_from_rule\": {\n  \"value\": \"the day following that of its publication in the Official Journal of the European Union\",\n  \"quote\": \"This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.\",\n  \"section_id\": \"art_4.1\"\n },\n \"previous_act\": {\n  \"value\": \"2026/1914\",\n  \"quote\": \"The amounts secured by way of the provisional countervailing duty under Implementing Regulation (EU) 2026/1914 imposing a provisional countervailing duty on imports of certain lightweight thermal paper originating in the People’s Republic of China shall be definitively collected.\",\n  \"section_id\": \"art_2.1\"\n },\n \"duty_rows\": [\n  {\n   \"taric_additional_code\": \"88FO\",\n   \"category\": \"individual\",\n   \"rate_text\": \"28,8\",\n   \"names\": [\n    \"Guangdong Guanhao High-Tech Co.\"\n   ],\n   \"section_id\": \"art_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"8999\",\n   \"category\": \"residual\",\n   \"rate_text\": \"70,5\",\n   \"names\": [],\n   \"section_id\": \"art_1.2\"\n  }\n ],\n \"conditions\": {\n  \"invoice_declaration_required\": true,\n  \"invoice_declaration\": {\n   \"value\": \"a valid commercial invoice, on which shall appear a declaration dated and signed by an official of the entity issuing such invoice, identified by name and function\",\n   \"quote\": \"The application of the individual countervailing duty rates specified for the company mentioned in paragraph 2 shall be conditional upon presentation to the Member States’ customs authorities of a valid commercial invoice, on which shall appear a declaration dated and signed by an official of the entity issuing such invoice, identified by name and function, drafted as follows\",\n   \"section_id\": \"art_1.3\"\n  },\n  \"provisional_collection\": {\n   \"value\": \"shall be definitively collected\",\n   \"quote\": \"The amounts secured by way of the provisional countervailing duty under Implementing Regulation (EU) 2026/1914 imposing a provisional countervailing duty on imports of certain lightweight thermal paper originating in the People’s Republic of China shall be definitively collected.\",\n   \"section_id\": \"art_2.1\"\n  },\n  \"retroactive_collection\": {\n   \"value\": \"The duty is applicable as of 10 May 2026 at the rates set out in Article 1(2).\",\n   \"quote\": \"The duty is applicable as of 10 May 2026 at the rates set out in Article 1(2).\",\n   \"section_id\": \"art_3.1\"\n  },\n  \"new_exporter_clause\": null,\n  \"registration_celex\": {\n   \"value\": \"Implementing Regulation (EU) 2026/313\",\n   \"quote\": \"which were registered under Implementing Regulation (EU) 2026/313\",\n   \"section_id\": \"art_3.1\"\n  }\n }\n}",
+     "link": ""
+    }
+   },
+   {
+    "name": "Look up every quote in the act",
+    "said": "13 of 13 are in the act, word for word",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [],
+     "head": [],
+     "rows": [],
+     "quotes": [
+      {
+       "ok": true,
+       "text": "imposing a definitive countervailing duty and definitively collecting the provisional duty imposed on imports of certain lightweight thermal paper originating in the People’s Republic of China",
+       "place": "The title"
+      },
+      {
+       "ok": true,
+       "text": "originating in the People’s Republic of China",
+       "place": "Article 1(1)"
+      },
+      {
+       "ok": true,
+       "text": "A definitive countervailing duty is imposed on imports of lightweight thermal paper, defined as thermal paper having a basis weight of 65 g/m2 or less",
+       "place": "Article 1(1)"
+      },
+      {
+       "ok": true,
+       "text": "currently classified under CN codes ex 4809 90 00 , ex 4811 90 00 , ex 4816 90 00 and ex 4823 90 85",
+       "place": "Article 1(1), used 4 times"
+      },
+      {
+       "ok": true,
+       "text": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+       "place": "Article 4"
+      },
+      {
+       "ok": true,
+       "text": "The amounts secured by way of the provisional countervailing duty under Implementing Regulation (EU) 2026/1914 imposing a provisional countervailing duty on imports of certain lightweight thermal paper originating in the People’s Republic of China shall be definitively collected.",
+       "place": "Article 2, used 2 times"
+      },
+      {
+       "ok": true,
+       "text": "The application of the individual countervailing duty rates specified for the company mentioned in paragraph 2 shall be conditional upon presentation to the Member States’ customs authorities of a valid commercial invoice, on which shall appear a declaration dated and signed by an official of the entity issuing such invoice, identified by name and function, drafted as follows",
+       "place": "Article 1(3)"
+      },
+      {
+       "ok": true,
+       "text": "The duty is applicable as of 10 May 2026 at the rates set out in Article 1(2).",
+       "place": "Article 3"
+      },
+      {
+       "ok": true,
+       "text": "which were registered under Implementing Regulation (EU) 2026/313",
+       "place": "Article 3"
+      }
+     ],
+     "raw": "",
+     "link": ""
+    }
+   },
+   {
+    "name": "Compare the two",
+    "said": "Python and AI agree. Accepted.",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [],
+     "head": [
+      "Producer",
+      "Python",
+      "AI",
+      ""
+     ],
+     "rows": [
+      [
+       "Guangdong Guanhao High-Tech Co.",
+       "28.8%",
+       "28.8%",
+       "Same"
+      ],
+      [
+       "All other imports",
+       "70.5%",
+       "70.5%",
+       "Same"
+      ]
+     ],
+     "quotes": [],
+     "raw": "",
+     "link": ""
+    }
+   }
+  ],
+  "failed": "",
+  "saved": true,
+  "why": "",
+  "kind": "agree",
+  "model": "intellect-4",
+  "secs": 26
+ },
+ "2311": {
+  "id": "saved",
+  "at": "27 Dec",
+  "done": 5,
+  "steps": [
+   {
+    "name": "Get the act from the EU",
+    "said": "Act 2026/2311, 8,441 words",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [
+      [
+       "Title",
+       "COMMISSION IMPLEMENTING REGULATION (EU) 2026/2311 of 19 October 2026 imposing a definitive anti-dumping duty on imports of certain heavyweight thermal paper originating in the Republic of Korea following an expiry review pursuant to Article 11(2) of Regulation (EU) 2016/1036 of the European Parliament and of the Council"
+      ],
+      [
+       "Length",
+       "8,441 words, 246 KB"
+      ]
+     ],
+     "head": [],
+     "rows": [],
+     "quotes": [],
+     "raw": "",
+     "link": "2026/2311"
+    }
+   },
+   {
+    "name": "Python reads the duty table",
+    "said": "1 rate found",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [],
+     "head": [
+      "Producer",
+      "Rate"
+     ],
+     "rows": [
+      [
+       "All imports",
+       "15.8%"
+      ]
+     ],
+     "quotes": [],
+     "raw": "",
+     "link": ""
+    }
+   },
+   {
+    "name": "An AI model reads the act on its own",
+    "said": "1 rate found, by intellect-4",
+    "took": "7 s",
+    "end": "done",
+    "more": {
+     "facts": [
+      [
+       "AI model",
+       "intellect-4"
+      ],
+      [
+       "Text it got",
+       "253 words: the title, the articles and the annexes of the act"
+      ]
+     ],
+     "head": [
+      "Producer",
+      "Rate"
+     ],
+     "rows": [
+      [
+       "All imports",
+       "15.8%"
+      ]
+     ],
+     "quotes": [],
+     "raw": "{\n \"stage\": {\n  \"value\": \"definitive\",\n  \"quote\": \"A definitive anti-dumping duty is imposed\",\n  \"section_id\": \"art_1.1\"\n },\n \"origins\": [\n  {\n   \"value\": \"the Republic of Korea\",\n   \"quote\": \"originating in the Republic of Korea\",\n   \"section_id\": \"art_1.1\"\n  }\n ],\n \"product_text\": {\n  \"value\": \"certain heavyweight thermal paper\",\n  \"quote\": \"certain heavyweight thermal paper, defined as thermal paper which weighs more than 65 g/m2\",\n  \"section_id\": \"art_1.1\"\n },\n \"cn_codes\": [\n  {\n   \"value\": \"ex 4809 90 00\",\n   \"quote\": \"currently falling under CN codes ex 4809 90 00 , ex 4811 59 00 and ex 4811 90 00\",\n   \"section_id\": \"art_1.1\"\n  },\n  {\n   \"value\": \"ex 4811 59 00\",\n   \"quote\": \"currently falling under CN codes ex 4809 90 00 , ex 4811 59 00 and ex 4811 90 00\",\n   \"section_id\": \"art_1.1\"\n  },\n  {\n   \"value\": \"ex 4811 90 00\",\n   \"quote\": \"currently falling under CN codes ex 4809 90 00 , ex 4811 59 00 and ex 4811 90 00\",\n   \"section_id\": \"art_1.1\"\n  }\n ],\n \"applies_from_rule\": {\n  \"value\": \"the day following that of its publication\",\n  \"quote\": \"This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.\",\n  \"section_id\": \"art_2.1\"\n },\n \"previous_act\": null,\n \"duty_rows\": [\n  {\n   \"taric_additional_code\": null,\n   \"category\": \"country_wide\",\n   \"rate_text\": \"15,8\",\n   \"names\": [],\n   \"section_id\": \"art_1.2\"\n  }\n ],\n \"conditions\": {\n  \"invoice_declaration_required\": null,\n  \"invoice_declaration\": null,\n  \"provisional_collection\": null,\n  \"retroactive_collection\": null,\n  \"new_exporter_clause\": null,\n  \"registration_celex\": null\n }\n}",
+     "link": ""
+    }
+   },
+   {
+    "name": "Look up every quote in the act",
+    "said": "7 of 7 are in the act, word for word",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [],
+     "head": [],
+     "rows": [],
+     "quotes": [
+      {
+       "ok": true,
+       "text": "A definitive anti-dumping duty is imposed",
+       "place": "Article 1(1)"
+      },
+      {
+       "ok": true,
+       "text": "originating in the Republic of Korea",
+       "place": "Article 1(1)"
+      },
+      {
+       "ok": true,
+       "text": "certain heavyweight thermal paper, defined as thermal paper which weighs more than 65 g/m2",
+       "place": "Article 1(1)"
+      },
+      {
+       "ok": true,
+       "text": "currently falling under CN codes ex 4809 90 00 , ex 4811 59 00 and ex 4811 90 00",
+       "place": "Article 1(1), used 3 times"
+      },
+      {
+       "ok": true,
+       "text": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+       "place": "Article 2"
+      }
+     ],
+     "raw": "",
+     "link": ""
+    }
+   },
+   {
+    "name": "Compare the two",
+    "said": "Python and AI agree. Accepted.",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [],
+     "head": [
+      "Producer",
+      "Python",
+      "AI",
+      ""
+     ],
+     "rows": [
+      [
+       "All imports",
+       "15.8%",
+       "15.8%",
+       "Same"
+      ]
+     ],
+     "quotes": [],
+     "raw": "",
+     "link": ""
+    }
+   }
+  ],
+  "failed": "",
+  "saved": true,
+  "why": "",
+  "kind": "agree",
+  "model": "intellect-4",
+  "secs": 7
+ },
+ "2647": {
+  "id": "saved",
+  "at": "27 Dec",
+  "done": 5,
+  "steps": [
+   {
+    "name": "Get the act from the EU",
+    "said": "Act 2026/2647, 606 words",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [
+      [
+       "Title",
+       "COMMISSION IMPLEMENTING REGULATION (EU) 2026/2647 of 1 December 2026 making imports of furfuryl alcohol originating in the People’s Republic of China subject to registration with a view to allowing the levy of anti-dumping duties on the imports subject to registration"
+      ],
+      [
+       "Length",
+       "606 words, 17 KB"
+      ]
+     ],
+     "head": [],
+     "rows": [],
+     "quotes": [],
+     "raw": "",
+     "link": "2026/2647"
+    }
+   },
+   {
+    "name": "Python reads the duty table",
+    "said": "No duty table in this act",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [
+      [
+       "Result",
+       "The act has no table with rates"
+      ]
+     ],
+     "head": [],
+     "rows": [],
+     "quotes": [],
+     "raw": "",
+     "link": ""
+    }
+   },
+   {
+    "name": "An AI model reads the act on its own",
+    "said": "No rate found, by intellect-4",
+    "took": "21 s",
+    "end": "done",
+    "more": {
+     "facts": [
+      [
+       "AI model",
+       "intellect-4"
+      ],
+      [
+       "Text it got",
+       "139 words: the title, the articles and the annexes of the act"
+      ]
+     ],
+     "head": [],
+     "rows": [],
+     "quotes": [],
+     "raw": "{\n \"stage\": null,\n \"origins\": [\n  {\n   \"value\": \"the People's Republic of China\",\n   \"quote\": \"originating in the People's Republic of China\",\n   \"section_id\": \"art_1.1\"\n  }\n ],\n \"product_text\": {\n  \"value\": \"furfuryl alcohol (C4H3O-CH2OH)\",\n  \"quote\": \"imports into the Union of furfuryl alcohol (C4H3O-CH2OH), currently falling under CAS numbers 98-00-0 classified under CN code ex 2932 13 00 (TARIC code 2932 13 00 30) and originating in the People's Republic of China\",\n  \"section_id\": \"art_1.1\"\n },\n \"cn_codes\": [\n  {\n   \"value\": \"ex 2932 13 00\",\n   \"quote\": \"classified under CN code ex 2932 13 00 (TARIC code 2932 13 00 30)\",\n   \"section_id\": \"art_1.1\"\n  }\n ],\n \"applies_from_rule\": {\n  \"value\": \"the day following that of its publication in the Official Journal of the European Union\",\n  \"quote\": \"This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.\",\n  \"section_id\": \"art_2.1\"\n },\n \"previous_act\": null,\n \"duty_rows\": [],\n \"conditions\": {\n  \"invoice_declaration_required\": null,\n  \"invoice_declaration\": null,\n  \"provisional_collection\": null,\n  \"retroactive_collection\": null,\n  \"new_exporter_clause\": null,\n  \"registration_celex\": {\n   \"value\": \"2026/2647\",\n   \"quote\": \"COMMISSION IMPLEMENTING REGULATION (EU) 2026/2647 of 1 December 2026 making imports of furfuryl alcohol originating in the People's Republic of China subject to registration with a view to allowing the levy of anti-dumping duties on the imports subject to registration\",\n   \"section_id\": \"tit\"\n  }\n }\n}",
+     "link": ""
+    }
+   },
+   {
+    "name": "Look up every quote in the act",
+    "said": "5 of 5 are in the act, word for word",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [],
+     "head": [],
+     "rows": [],
+     "quotes": [
+      {
+       "ok": true,
+       "text": "originating in the People's Republic of China",
+       "place": "Article 1(1)"
+      },
+      {
+       "ok": true,
+       "text": "imports into the Union of furfuryl alcohol (C4H3O-CH2OH), currently falling under CAS numbers 98-00-0 classified under CN code ex 2932 13 00 (TARIC code 2932 13 00 30) and originating in the People's Republic of China",
+       "place": "Article 1(1)"
+      },
+      {
+       "ok": true,
+       "text": "classified under CN code ex 2932 13 00 (TARIC code 2932 13 00 30)",
+       "place": "Article 1(1)"
+      },
+      {
+       "ok": true,
+       "text": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+       "place": "Article 2"
+      },
+      {
+       "ok": true,
+       "text": "COMMISSION IMPLEMENTING REGULATION (EU) 2026/2647 of 1 December 2026 making imports of furfuryl alcohol originating in the People's Republic of China subject to registration with a view to allowing the levy of anti-dumping duties on the imports subject to registration",
+       "place": "The title"
+      }
+     ],
+     "raw": "",
+     "link": ""
+    }
+   },
+   {
+    "name": "Compare the two",
+    "said": "Neither found a rate. Registered: duty may be collected later.",
+    "took": "",
+    "end": "done",
+    "more": null
+   }
+  ],
+  "failed": "",
+  "saved": true,
+  "why": "",
+  "kind": "reg",
+  "model": "intellect-4",
+  "secs": 21
+ },
+ "2393": {
+  "id": "saved",
+  "at": "27 Dec",
+  "done": 5,
+  "steps": [
+   {
+    "name": "Get the act from the EU",
+    "said": "Act 2026/2393, 14,878 words",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [
+      [
+       "Title",
+       "COMMISSION IMPLEMENTING REGULATION (EU) 2026/2393 of 29 October 2026 imposing a definitive anti-dumping duty and definitively collecting the provisional duty imposed on imports of PET Spunbond originating in People’s Republic of China"
+      ],
+      [
+       "Length",
+       "14,878 words, 227 KB"
+      ]
+     ],
+     "head": [],
+     "rows": [],
+     "quotes": [],
+     "raw": "",
+     "link": "2026/2393"
+    }
+   },
+   {
+    "name": "Python reads the duty table",
+    "said": "8 rates found",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [],
+     "head": [
+      "Producer",
+      "Rate"
+     ],
+     "rows": [
+      [
+       "Hubei Unibon nonwovens Co Ltd",
+       "39.8%"
+      ],
+      [
+       "Changde Tiandingfeng Nonwovens Co Ltd / Tiandingfeng Nonwovens Co Ltd",
+       "48.1%"
+      ],
+      [
+       "Hebei Jinliu Chemical Fiber Co., Ltd.",
+       "47.1%"
+      ],
+      [
+       "Hebei Saikefu Nonwovens Co., Ltd.",
+       "47.1%"
+      ],
+      [
+       "Hubei Bushi Nonwovens Co., Ltd.",
+       "47.1%"
+      ],
+      [
+       "Shouguang Fada Cloth Co., Ltd.",
+       "47.1%"
+      ],
+      [
+       "Jiangyin Huasicheng Nonwoven Co., Ltd.",
+       "47.1%"
+      ],
+      [
+       "All other imports",
+       "48.1%"
+      ]
+     ],
+     "quotes": [],
+     "raw": "",
+     "link": ""
+    }
+   },
+   {
+    "name": "An AI model reads the act on its own",
+    "said": "8 rates found, by intellect-4",
+    "took": "12 s",
+    "end": "done",
+    "more": {
+     "facts": [
+      [
+       "AI model",
+       "intellect-4"
+      ],
+      [
+       "Text it got",
+       "591 words: the title, the articles and the annexes of the act"
+      ]
+     ],
+     "head": [
+      "Producer",
+      "Rate"
+     ],
+     "rows": [
+      [
+       "Hubei Unibon nonwovens Co Ltd",
+       "39.8%"
+      ],
+      [
+       "Changde Tiandingfeng Nonwovens Co Ltd / Tiandingfeng Nonwovens Co Ltd",
+       "48.1%"
+      ],
+      [
+       "Hebei Jinliu Chemical Fiber Co., Ltd.",
+       "47.1%"
+      ],
+      [
+       "Hebei Saikefu Nonwovens Co., Ltd.",
+       "47.1%"
+      ],
+      [
+       "Hubei Bushi Nonwovens Co., Ltd.",
+       "47.1%"
+      ],
+      [
+       "Shouguang Fada Cloth Co., Ltd.",
+       "47.1%"
+      ],
+      [
+       "Jiangyin Huasicheng Nonwoven Co., Ltd.",
+       "47.1%"
+      ],
+      [
+       "All other imports",
+       "48.1%"
+      ]
+     ],
+     "quotes": [],
+     "raw": "{\n \"stage\": {\n  \"value\": \"definitive\",\n  \"quote\": \"imposing a definitive anti-dumping duty and definitively collecting the provisional duty imposed on imports of PET Spunbond originating in People’s Republic of China\",\n  \"section_id\": \"tit\"\n },\n \"origins\": [\n  {\n   \"value\": \"People’s Republic of China\",\n   \"quote\": \"originating in the People’s Republic of China\",\n   \"section_id\": \"art_1.1\"\n  }\n ],\n \"product_text\": {\n  \"value\": \"certain non-woven needle-punched sheets of polyester filaments\",\n  \"quote\": \"A definitive anti-dumping duty is imposed on imports of certain non-woven needle-punched sheets of polyester filaments, whether or not reinforced by glass fibres\",\n  \"section_id\": \"art_1.1\"\n },\n \"cn_codes\": [\n  {\n   \"value\": \"ex 5603 13 90\",\n   \"quote\": \"currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80\",\n   \"section_id\": \"art_1.1\"\n  },\n  {\n   \"value\": \"5603 14 20\",\n   \"quote\": \"currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80\",\n   \"section_id\": \"art_1.1\"\n  },\n  {\n   \"value\": \"ex 5603 14 80\",\n   \"quote\": \"currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80\",\n   \"section_id\": \"art_1.1\"\n  }\n ],\n \"applies_from_rule\": {\n  \"value\": \"the day following that of its publication\",\n  \"quote\": \"This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.\",\n  \"section_id\": \"art_4.1\"\n },\n \"previous_act\": {\n  \"value\": \"2026/1063\",\n  \"quote\": \"The amounts secured by way of the provisional anti-dumping duty under Commission Implementing Regulation (EU) 2026/1063 shall be definitively collected.\",\n  \"section_id\": \"art_2.1\"\n },\n \"duty_rows\": [\n  {\n   \"taric_additional_code\": \"88CB\",\n   \"category\": \"individual\",\n   \"rate_text\": \"39,8\",\n   \"names\": [\n    \"Hubei Unibon nonwovens Co Ltd\"\n   ],\n   \"section_id\": \"art_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CC\",\n   \"category\": \"individual\",\n   \"rate_text\": \"48,1\",\n   \"names\": [\n    \"Changde Tiandingfeng Nonwovens Co Ltd\",\n    \"Tiandingfeng Nonwovens Co Ltd\"\n   ],\n   \"section_id\": \"art_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CD\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"47,1\",\n   \"names\": [\n    \"Hebei Jinliu Chemical Fiber Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CE\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"47,1\",\n   \"names\": [\n    \"Hebei Saikefu Nonwovens Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CF\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"47,1\",\n   \"names\": [\n    \"Hubei Bushi Nonwovens Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CG\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"47,1\",\n   \"names\": [\n    \"Shouguang Fada Cloth Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CH\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"47,1\",\n   \"names\": [\n    \"Jiangyin Huasicheng Nonwoven Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"8999\",\n   \"category\": \"residual\",\n   \"rate_text\": \"48,1\",\n   \"names\": [],\n   \"section_id\": \"art_1.2\"\n  }\n ],\n \"conditions\": {\n  \"invoice_declaration_required\": true,\n  \"invoice_declaration\": {\n   \"value\": \"I, the undersigned, certify that the (volume in tonnes) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in the People’s Republic of China. I declare that the information provided in this invoice is complete and correct.\",\n   \"quote\": \"on which shall appear a declaration dated and signed by an official of the entity issuing such invoice, identified by his/her name and function, drafted as follows: ‘I, the undersigned, certify that the (volume in tonnes) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in the People’s Republic of China. I declare that the information provided in this invoice is complete and correct.’\",\n   \"section_id\": \"art_1.3\"\n  },\n  \"provisional_collection\": {\n   \"value\": \"shall be definitively collected\",\n   \"quote\": \"The amounts secured by way of the provisional anti-dumping duty under Commission Implementing Regulation (EU) 2026/1063 shall be definitively collected.\",\n   \"section_id\": \"art_2.1\"\n  },\n  \"retroactive_collection\": null,\n  \"new_exporter_clause\": {\n   \"value\": \"may be amended to add new exporting producers from the People’s Republic of China and make them subject to the appropriate weighted average anti-dumping duty rate for cooperating companies not included in the sample\",\n   \"quote\": \"Article 1(2) may be amended to add new exporting producers from the People’s Republic of China and make them subject to the appropriate weighted average anti-dumping duty rate for cooperating companies not included in the sample.\",\n   \"section_id\": \"art_3.1\"\n  },\n  \"registration_celex\": null\n }\n}",
+     "link": ""
+    }
+   },
+   {
+    "name": "Look up every quote in the act",
+    "said": "11 of 11 are in the act, word for word",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [],
+     "head": [],
+     "rows": [],
+     "quotes": [
+      {
+       "ok": true,
+       "text": "imposing a definitive anti-dumping duty and definitively collecting the provisional duty imposed on imports of PET Spunbond originating in People’s Republic of China",
+       "place": "The title"
+      },
+      {
+       "ok": true,
+       "text": "originating in the People’s Republic of China",
+       "place": "Article 1(1)"
+      },
+      {
+       "ok": true,
+       "text": "A definitive anti-dumping duty is imposed on imports of certain non-woven needle-punched sheets of polyester filaments, whether or not reinforced by glass fibres",
+       "place": "Article 1(1)"
+      },
+      {
+       "ok": true,
+       "text": "currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
+       "place": "Article 1(1), used 3 times"
+      },
+      {
+       "ok": true,
+       "text": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+       "place": "Article 4"
+      },
+      {
+       "ok": true,
+       "text": "The amounts secured by way of the provisional anti-dumping duty under Commission Implementing Regulation (EU) 2026/1063 shall be definitively collected.",
+       "place": "Article 2, used 2 times"
+      },
+      {
+       "ok": true,
+       "text": "on which shall appear a declaration dated and signed by an official of the entity issuing such invoice, identified by his/her name and function, drafted as follows: ‘I, the undersigned, certify that the (volume in tonnes) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in the People’s Republic of China. I declare that the information provided in this invoice is complete and correct.’",
+       "place": "Article 1(3)"
+      },
+      {
+       "ok": true,
+       "text": "Article 1(2) may be amended to add new exporting producers from the People’s Republic of China and make them subject to the appropriate weighted average anti-dumping duty rate for cooperating companies not included in the sample.",
+       "place": "Article 3"
+      }
+     ],
+     "raw": "",
+     "link": ""
+    }
+   },
+   {
+    "name": "Compare the two",
+    "said": "Python and AI agree. Accepted.",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [],
+     "head": [
+      "Producer",
+      "Python",
+      "AI",
+      ""
+     ],
+     "rows": [
+      [
+       "Hubei Unibon nonwovens Co Ltd",
+       "39.8%",
+       "39.8%",
+       "Same"
+      ],
+      [
+       "Changde Tiandingfeng Nonwovens Co Ltd / Tiandingfeng Nonwovens Co Ltd",
+       "48.1%",
+       "48.1%",
+       "Same"
+      ],
+      [
+       "Hebei Jinliu Chemical Fiber Co., Ltd.",
+       "47.1%",
+       "47.1%",
+       "Same"
+      ],
+      [
+       "Hebei Saikefu Nonwovens Co., Ltd.",
+       "47.1%",
+       "47.1%",
+       "Same"
+      ],
+      [
+       "Hubei Bushi Nonwovens Co., Ltd.",
+       "47.1%",
+       "47.1%",
+       "Same"
+      ],
+      [
+       "Shouguang Fada Cloth Co., Ltd.",
+       "47.1%",
+       "47.1%",
+       "Same"
+      ],
+      [
+       "Jiangyin Huasicheng Nonwoven Co., Ltd.",
+       "47.1%",
+       "47.1%",
+       "Same"
+      ],
+      [
+       "All other imports",
+       "48.1%",
+       "48.1%",
+       "Same"
+      ]
+     ],
+     "quotes": [],
+     "raw": "",
+     "link": ""
+    }
+   }
+  ],
+  "failed": "",
+  "saved": true,
+  "why": "",
+  "kind": "agree",
+  "model": "intellect-4",
+  "secs": 12
+ },
+ "2650": {
+  "id": "saved",
+  "at": "27 Dec",
+  "done": 5,
+  "steps": [
+   {
+    "name": "Get the act from the EU",
+    "said": "Act 2026/2650, 105,769 words",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [
+      [
+       "Title",
+       "COMMISSION IMPLEMENTING REGULATION (EU) 2026/2650 of 3 December 2026 imposing a definitive countervailing duty on imports of new pneumatic tyres, of rubber, of a kind used on motor cars, buses or lorries with a load index not exceeding 121 (‘tyres’) originating in the People’s Republic of China and amending Implementing Regulation (EU) 2026/1540 imposing a definitive anti-dumping duty on imports of new pneumatic tyres, of rubber, of a kind used on motor cars, buses or lorries with a load index not exceeding 121 (‘tyres’) originating in the People’s Republic of China"
+      ],
+      [
+       "Length",
+       "105,769 words, 1,829 KB"
+      ]
+     ],
+     "head": [],
+     "rows": [],
+     "quotes": [],
+     "raw": "",
+     "link": "2026/2650"
+    }
+   },
+   {
+    "name": "Python reads the duty table",
+    "said": "Stopped: two duties in one act",
+    "took": "",
+    "end": "warn",
+    "more": {
+     "facts": [
+      [
+       "Why",
+       "The act gives the same producer two rates. The app can't read such a table yet."
+      ],
+      [
+       "Python's message",
+       "one TARIC additional code with two rates, a person reads this act"
+      ]
+     ],
+     "head": [],
+     "rows": [],
+     "quotes": [],
+     "raw": "",
+     "link": ""
+    }
+   },
+   {
+    "name": "An AI model reads the act on its own",
+    "said": "67 rates found, by intellect-4",
+    "took": "40 s",
+    "end": "done",
+    "more": {
+     "facts": [
+      [
+       "AI model",
+       "intellect-4"
+      ],
+      [
+       "Text it got",
+       "1,484 words: the title, the articles and the annexes of the act"
+      ]
+     ],
+     "head": [
+      "Producer",
+      "Rate"
+     ],
+     "rows": [
+      [
+       "Shandong Linglong Tyre Co., Ltd.",
+       "24.01%"
+      ],
+      [
+       "Shandong Yongsheng Rubber Group Co., Ltd.",
+       "23.89%"
+      ],
+      [
+       "Chongqing Hankook Tire Co., Ltd. / Jiangsu Hankook Tire Co., Ltd. / Hankook Tire China Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "All other imports",
+       "24.01%"
+      ],
+      [
+       "Anhui Jichi Tire Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "CHENG SHIN RUBBER (XIAMEN) IND., LTD.",
+       "23.94%"
+      ],
+      [
+       "CHENG SHIN TIRE & RUBBER (CHINA) CO., LTD.",
+       "23.94%"
+      ],
+      [
+       "Continental Tires (China) Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Cooper (Kunshan) Tire Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "DONGYING FANGXING RUBBER CO., LTD.",
+       "23.94%"
+      ],
+      [
+       "Dongying Zhangao Rubber Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Double Coin Group (Anhui) Warrior Tire Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Doublestar-Dongfeng Tyre Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "GITI Radial Tire (Anhui) Company Ltd.",
+       "23.94%"
+      ],
+      [
+       "GITI Tire (Fujian) Company Ltd.",
+       "23.94%"
+      ],
+      [
+       "GITI Tire (Hualin) Company Ltd.",
+       "23.94%"
+      ],
+      [
+       "Goodyear Dalian Tire Company Limited",
+       "23.94%"
+      ],
+      [
+       "HEBEI WANDA TYRE CO., LTD.",
+       "23.94%"
+      ],
+      [
+       "Jining Shenzhou Tyre Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "KENDA RUBBER (CHINA) CO., LTD.",
+       "23.94%"
+      ],
+      [
+       "KENDA RUBBER (TIANJIN) CO., LTD.",
+       "23.94%"
+      ],
+      [
+       "Kumho Tire (Changchun) Co., Inc.",
+       "23.94%"
+      ],
+      [
+       "Kumho Tire (Tianjin) Co., Inc.",
+       "23.94%"
+      ],
+      [
+       "Nanjing Kumho Tire Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "NANKANG (ZHANGJIAGANG FREE TRADE ZONE) RUBBER INDUSTRIAL CO., LTD.",
+       "23.94%"
+      ],
+      [
+       "Pirelli Tyre (Jiaozuo) Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Pirelli Tyre Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Prinx Chengshan (Shandong) Tire Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Qingdao Doublestar Tire Industrial Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Qingdao Fullrun Tyre Tech Corp., Ltd.",
+       "23.94%"
+      ],
+      [
+       "QINGDAO NEXEN TIRE CORPORATION",
+       "23.94%"
+      ],
+      [
+       "Qingdao Sentury Tire Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Qingzhou Rydanz Rubber Science And Technology Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Sailun (Dongying) Tire Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Sailun Group Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Shaanxi Yanchang Petroleum Group Rubber Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Shandong Changlu Hong Tire Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Shandong Duratti Rubber Corporation Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Shandong Fengyuan Tire Manufacturing Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Shandong Haohua Tire Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Shandong Hongsheng Rubber Technology Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "SHANDONG MIRAGE TYRES CO., LTD.",
+       "23.94%"
+      ],
+      [
+       "Shandong New Continent Tire Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Shandong Province Sanli Tire Manufacture Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Shandong Xinghongyuan Tyre Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "SHANDONG YONGFENG TYRES CO., LTD.",
+       "23.94%"
+      ],
+      [
+       "Shandong Youyue Rubber Technology Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Shouguang Firemax Tyre Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Sichuan Tyre & Rubber Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Sichuan Yuanxing Rubber Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Sumitomo Rubber (Changshu) Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Sumitomo Rubber (Hunan) Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "Tercelo Tire (Qingzhou) Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "TIANJIN WANDA TYRE CO., LTD.",
+       "23.94%"
+      ],
+      [
+       "TRIANGLE TYRE CO., LTD.",
+       "23.94%"
+      ],
+      [
+       "Wanli Tire Corporation Limited",
+       "23.94%"
+      ],
+      [
+       "ZHAOQING JUNHONG CO., LTD.",
+       "23.94%"
+      ],
+      [
+       "Zhongyi Rubber Co., Ltd.",
+       "23.94%"
+      ],
+      [
+       "ZODO TIRE CO., LIMITED",
+       "23.94%"
+      ],
+      [
+       "GUIZHOU TYRE CO., LTD.",
+       "24.01%"
+      ],
+      [
+       "JIANGSU GENERAL SCIENCE TECHNOLOGY CO., LTD.",
+       "24.01%"
+      ],
+      [
+       "Shandong Habilead Rubber Co., Ltd.",
+       "24.01%"
+      ],
+      [
+       "Shandong Lutai Rubber Company Limited",
+       "24.01%"
+      ],
+      [
+       "SHANDONG WANDA BOTO TYRE CO., LTD.",
+       "24.01%"
+      ],
+      [
+       "Zhongce Rubber Group Co., Ltd.",
+       "24.01%"
+      ],
+      [
+       "Bridgestone (Tianjin) Tire Company Limited",
+       "23.94%"
+      ],
+      [
+       "Bridgestone (Wuxi) Tire Company Limited",
+       "23.94%"
+      ]
+     ],
+     "quotes": [],
+     "raw": "{\n \"stage\": {\n  \"value\": \"definitive\",\n  \"quote\": \"A definitive countervailing duty is imposed\",\n  \"section_id\": \"art_1.1\"\n },\n \"origins\": [\n  {\n   \"value\": \"the People’s Republic of China\",\n   \"quote\": \"originating in the People’s Republic of China\",\n   \"section_id\": \"art_1.1\"\n  }\n ],\n \"product_text\": {\n  \"value\": \"new pneumatic tyres\",\n  \"quote\": \"imports of new pneumatic tyres, of rubber, of a kind used\",\n  \"section_id\": \"art_1.1\"\n },\n \"cn_codes\": [\n  {\n   \"value\": \"4011 10 00\",\n   \"quote\": \"currently falling under CN codes 4011 10 00 and 4011 20 10\",\n   \"section_id\": \"art_1.1\"\n  },\n  {\n   \"value\": \"4011 20 10\",\n   \"quote\": \"currently falling under CN codes 4011 10 00 and 4011 20 10\",\n   \"section_id\": \"art_1.1\"\n  }\n ],\n \"applies_from_rule\": {\n  \"value\": \"the day following that of its publication in the Official Journal of the European Union\",\n  \"quote\": \"This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.\",\n  \"section_id\": \"art_3.1\"\n },\n \"previous_act\": {\n  \"value\": \"2026/1540\",\n  \"quote\": \"amending Implementing Regulation (EU) 2026/1540\",\n  \"section_id\": \"tit\"\n },\n \"duty_rows\": [\n  {\n   \"taric_additional_code\": \"88DW\",\n   \"category\": \"individual\",\n   \"rate_text\": \"24,01\",\n   \"names\": [\n    \"Shandong Linglong Tyre Co., Ltd.\"\n   ],\n   \"section_id\": \"art_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CP\",\n   \"category\": \"individual\",\n   \"rate_text\": \"23,89\",\n   \"names\": [\n    \"Shandong Yongsheng Rubber Group Co., Ltd.\"\n   ],\n   \"section_id\": \"art_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CO\",\n   \"category\": \"individual\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Chongqing Hankook Tire Co., Ltd.\",\n    \"Jiangsu Hankook Tire Co., Ltd.\",\n    \"Hankook Tire China Co., Ltd.\"\n   ],\n   \"section_id\": \"art_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"8999\",\n   \"category\": \"residual\",\n   \"rate_text\": \"24,01\",\n   \"names\": [],\n   \"section_id\": \"art_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CQ\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Anhui Jichi Tire Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CR\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"CHENG SHIN RUBBER (XIAMEN) IND., LTD.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CS\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"CHENG SHIN TIRE & RUBBER (CHINA) CO., LTD.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CT\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Continental Tires (China) Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EV\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Cooper (Kunshan) Tire Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CU\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"DONGYING FANGXING RUBBER CO., LTD.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CV\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Dongying Zhangao Rubber Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CW\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Double Coin Group (Anhui) Warrior Tire Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CX\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Doublestar-Dongfeng Tyre Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EW\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"GITI Radial Tire (Anhui) Company Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CY\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"GITI Tire (Fujian) Company Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EX\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"GITI Tire (Hualin) Company Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EY\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Goodyear Dalian Tire Company Limited\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DA\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"HEBEI WANDA TYRE CO., LTD.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DB\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Jining Shenzhou Tyre Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DC\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"KENDA RUBBER (CHINA) CO., LTD.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DD\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"KENDA RUBBER (TIANJIN) CO., LTD.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88FA\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Kumho Tire (Changchun) Co., Inc.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88FB\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Kumho Tire (Tianjin) Co., Inc.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88FC\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Nanjing Kumho Tire Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DE\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"NANKANG (ZHANGJIAGANG FREE TRADE ZONE) RUBBER INDUSTRIAL CO., LTD.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DF\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Pirelli Tyre (Jiaozuo) Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DG\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Pirelli Tyre Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DH\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Prinx Chengshan (Shandong) Tire Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DI\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Qingdao Doublestar Tire Industrial Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DJ\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Qingdao Fullrun Tyre Tech Corp., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DK\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"QINGDAO NEXEN TIRE CORPORATION\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DL\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Qingdao Sentury Tire Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DM\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Qingzhou Rydanz Rubber Science And Technology Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DN\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Sailun (Dongying) Tire Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DO\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Sailun Group Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DP\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Shaanxi Yanchang Petroleum Group Rubber Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DQ\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Shandong Changlu Hong Tire Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DR\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Shandong Duratti Rubber Corporation Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DS\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Shandong Fengyuan Tire Manufacturing Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DU\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Shandong Haohua Tire Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DV\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Shandong Hongsheng Rubber Technology Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DY\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"SHANDONG MIRAGE TYRES CO., LTD.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DZ\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Shandong New Continent Tire Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EA\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Shandong Province Sanli Tire Manufacture Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EC\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Shandong Xinghongyuan Tyre Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88ED\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"SHANDONG YONGFENG TYRES CO., LTD.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EE\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Shandong Youyue Rubber Technology Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EF\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Shouguang Firemax Tyre Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EG\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Sichuan Tyre & Rubber Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EH\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Sichuan Yuanxing Rubber Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EI\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Sumitomo Rubber (Changshu) Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EJ\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Sumitomo Rubber (Hunan) Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EK\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Tercelo Tire (Qingzhou) Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EL\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"TIANJIN WANDA TYRE CO., LTD.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EM\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"TRIANGLE TYRE CO., LTD.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EN\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Wanli Tire Corporation Limited\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EO\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"ZHAOQING JUNHONG CO., LTD.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EQ\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Zhongyi Rubber Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88ER\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"ZODO TIRE CO., LIMITED\"\n   ],\n   \"section_id\": \"anx_1.2\"\n  },\n  {\n   \"taric_additional_code\": \"88CZ\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"24,01\",\n   \"names\": [\n    \"GUIZHOU TYRE CO., LTD.\"\n   ],\n   \"section_id\": \"anx_2.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EZ\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"24,01\",\n   \"names\": [\n    \"JIANGSU GENERAL SCIENCE TECHNOLOGY CO., LTD.\"\n   ],\n   \"section_id\": \"anx_2.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DT\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"24,01\",\n   \"names\": [\n    \"Shandong Habilead Rubber Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_2.2\"\n  },\n  {\n   \"taric_additional_code\": \"88DX\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"24,01\",\n   \"names\": [\n    \"Shandong Lutai Rubber Company Limited\"\n   ],\n   \"section_id\": \"anx_2.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EB\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"24,01\",\n   \"names\": [\n    \"SHANDONG WANDA BOTO TYRE CO., LTD.\"\n   ],\n   \"section_id\": \"anx_2.2\"\n  },\n  {\n   \"taric_additional_code\": \"88EP\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"24,01\",\n   \"names\": [\n    \"Zhongce Rubber Group Co., Ltd.\"\n   ],\n   \"section_id\": \"anx_2.2\"\n  },\n  {\n   \"taric_additional_code\": \"88IT\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Bridgestone (Tianjin) Tire Company Limited\"\n   ],\n   \"section_id\": \"anx_3.2\"\n  },\n  {\n   \"taric_additional_code\": \"88IU\",\n   \"category\": \"cooperating_not_sampled\",\n   \"rate_text\": \"23,94\",\n   \"names\": [\n    \"Bridgestone (Wuxi) Tire Company Limited\"\n   ],\n   \"section_id\": \"anx_3.2\"\n  }\n ],\n \"conditions\": {\n  \"invoice_declaration_required\": true,\n  \"invoice_declaration\": {\n   \"value\": \"I, the undersigned, certify that the (volume in unit we are using) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in the People’s Republic of China. I declare that the information provided in this invoice is complete and correct.\",\n   \"quote\": \"‘I, the undersigned, certify that the (volume in unit we are using) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in the People’s Republic of China. I declare that the information provided in this invoice is complete and correct.’\",\n   \"section_id\": \"art_1.3\"\n  },\n  \"provisional_collection\": null,\n  \"retroactive_collection\": null,\n  \"new_exporter_clause\": null,\n  \"registration_celex\": null\n }\n}",
+     "link": ""
+    }
+   },
+   {
+    "name": "Look up every quote in the act",
+    "said": "8 of 8 are in the act, word for word",
+    "took": "",
+    "end": "done",
+    "more": {
+     "facts": [],
+     "head": [],
+     "rows": [],
+     "quotes": [
+      {
+       "ok": true,
+       "text": "A definitive countervailing duty is imposed",
+       "place": "Article 1(1)"
+      },
+      {
+       "ok": true,
+       "text": "originating in the People’s Republic of China",
+       "place": "Article 1(1)"
+      },
+      {
+       "ok": true,
+       "text": "imports of new pneumatic tyres, of rubber, of a kind used",
+       "place": "Article 1(1)"
+      },
+      {
+       "ok": true,
+       "text": "currently falling under CN codes 4011 10 00 and 4011 20 10",
+       "place": "Article 1(1), used 2 times"
+      },
+      {
+       "ok": true,
+       "text": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+       "place": "Article 3"
+      },
+      {
+       "ok": true,
+       "text": "amending Implementing Regulation (EU) 2026/1540",
+       "place": "The title"
+      },
+      {
+       "ok": true,
+       "text": "‘I, the undersigned, certify that the (volume in unit we are using) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in the People’s Republic of China. I declare that the information provided in this invoice is complete and correct.’",
+       "place": "Article 1(3)"
+      }
+     ],
+     "raw": "",
+     "link": ""
+    }
+   },
+   {
+    "name": "Compare the two",
+    "said": "Python has no result to compare with the AI's 67 rates. Needs a person.",
+    "took": "",
+    "end": "warn",
+    "more": null
+   }
+  ],
+  "failed": "",
+  "saved": true,
+  "why": "",
+  "kind": "person",
+  "model": "intellect-4",
+  "secs": 40
+ }
+}

@@ -97,7 +97,8 @@ function patch(was, now) {
     left.delete(o);
     if (o === at) at = at.nextSibling; else was.insertBefore(o, at);
     if (o.nodeType === 3) { if (o.data !== n.data) o.data = n.data; continue; }
-    for (const { name } of [...o.attributes]) if (!n.hasAttribute(name)) o.removeAttribute(name);
+    // "open" on a fold belongs to the visitor
+    for (const { name } of [...o.attributes]) if (!n.hasAttribute(name) && name !== 'open') o.removeAttribute(name);
     for (const { name, value } of n.attributes) if (o.getAttribute(name) !== value) o.setAttribute(name, value);
     o.on = n.on;
     patch(o, n);
@@ -136,7 +137,7 @@ class Desk {
     this.box = root.querySelector('#app');
     this.template = root.querySelector('#page').content;
     this.scroller = document.querySelector('[data-testid="stMain"]') || document.scrollingElement;
-    this.open = { act: '', all: false, example: '', watching: false, pick: '2656', token: '', saved: false };
+    this.open = { act: '', all: false, example: '', watching: false, pick: '2656', token: '', older: '', saved: false };
     this.shown = null;
     this.panelRef = (el) => { this.panel = el; };
     this.headRef = (el) => el.focus({ preventScroll: true });
@@ -211,11 +212,13 @@ class Desk {
       if (this.closing) { this.closing = false; return; }
       const { deskTop, deskFocus, deskWindow = false } = history.state || {};
       this.back = true;
-      this.set({ example: this.at(), watching: deskWindow, saved: deskWindow || this.open.saved });
+      this.set({ example: this.at(), watching: deskWindow });
+      if (deskWindow) this.older('saved');
       this.back = false;
       if (deskTop != null) this.scroller.scrollTop = deskTop; else this.jump(location.hash.slice(1));
       if (!deskWindow) this.focus(this.buttons()[deskFocus]);
     }, { signal });
+    addEventListener('desk-read', () => this.draw(), { signal });
     document.addEventListener('keydown', (e) => { if (this.open.watching) this.keys(e); }, { signal, capture: true });
     this.box.addEventListener('click', (e) => { this.pressed = e.target.closest('a, button'); }, { signal, capture: true });
     this.scroller.addEventListener('scroll', () => {
@@ -250,21 +253,33 @@ class Desk {
 
   home() { this.show(''); }
 
-  read(id) {
+  read(id) { this.start({ pick: id, older: '', saved: false }); }
+
+  // A result from before: the saved one or one of the last few. The page has the saved one in
+  // short, so that shows at once, and the details follow.
+  older(id) { this.start({ older: id, saved: id === 'saved' }); }
+
+  start(changes) {
     const token = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    this.set({ watching: true, pick: id, token, saved: false });
+    if (!changes.older) this.root.querySelectorAll('.panel details').forEach((d) => { d.open = false; });
+    this.set({ watching: true, token, ...changes });
     this.begun = Date.now();
     this.look();
+  }
+
+  // The read this visitor asked for, as far as Python has sent it.
+  sent() {
+    const live = window.deskRead;
+    return live && live.token === this.open.token ? live : null;
   }
 
   // Asks Python every second until this read is over. A question that gets lost does no harm.
   look() {
     clearTimeout(this.next);
-    const S = this.open, live = this.data.ask;
-    const over = live && live.token === S.token && (live.done >= 5 || live.failed);
-    if (!S.watching || S.saved || over) return;
+    const S = this.open, sent = this.sent();
+    if (!S.watching || (sent && (sent.run.done >= 5 || sent.run.failed))) return;
     if (Date.now() - this.begun > LONGEST) { this.set({ saved: true }); return; }
-    this.ask({ id: S.pick, token: S.token });
+    this.ask({ id: S.pick, token: S.token, run: S.older });
     this.draw(); // the seconds
     this.next = setTimeout(() => this.look(), 1000);
   }
@@ -309,28 +324,42 @@ class Desk {
   // ------------------------------------------------ what the template shows
 
   watchView() {
-    const S = this.open, example = this.data.examples[S.pick], live = this.data.ask;
-    const mine = live && live.token === S.token ? live : { done: 0, steps: example.steps, failed: '' };
-    const saved = S.saved || mine.failed || mine.saved;
-    const from = S.saved || mine.failed ? { done: 5, steps: example.steps, kind: example.kind } : mine;
-    const over = from.done >= 5;
-    let note = 'Python and a free AI model are reading this act now. This can take up to 90 seconds.';
-    if (mine.failed) note = `${mine.failed} This is the saved result of ${example.readOn}.`;
-    else if (saved) note = `This is the saved result of ${example.readOn}.`;
-    else if (over) note = `Read just now, by Python and by the AI model ${from.model}.`;
-    if (mine.saved && !S.saved) note = `No new result this time: ${mine.why}. ${note}`;
-    const steps = from.steps.map((s, i) => {
-      const now = i === from.done && !over, done = i < from.done;
-      return {
-        h: s.name, d: done ? s.said : now ? 'Working...' : '',
-        t: done ? s.took : now && i === 2 ? `${Math.floor((Date.now() - this.begun) / 1000)} s` : '',
-        cls: done ? s.end : now ? 'busy' : 'wait', mark: done ? (s.end === 'warn' ? '!' : '✓') : i + 1,
-      };
-    });
-    const box = doors(from.kind, from.done, from.steps[1].end === 'warn');
+    const S = this.open, example = this.data.examples[S.pick], sent = this.sent();
+    const waiting = { done: 0, steps: example.run.steps.map(({ name }) => ({ name })) };
+    const got = sent && !sent.run.failed ? sent.run : null;
+    const run = got || (S.saved || sent ? example.run : waiting), over = run.done >= 5;
+    let note = 'Reading now. This can take up to 90 seconds.';
+    if (sent && sent.run.failed) note = `${sent.run.failed} This is the saved result of ${example.readOn}.`;
+    else if (run.id === 'saved') note = `This is the saved result of ${example.readOn}.`;
+    else if (run.saved) note = `No new answer from the AI: ${run.why}. Its part is from the saved result of ${example.readOn}.`;
+    else if (over) note = `Read ${S.older ? 'on ' + run.at : 'just now'}, in ${run.secs} seconds.`;
+    const steps = run.steps.map((s, i) => this.stepView(s, i, run));
     // for screen readers: one sentence for each step
-    const status = over ? `${from.steps[4].said} ${note}` : `Step ${from.done + 1} of 5: ${from.steps[from.done].name}`;
-    return { note, steps, over, reading: !over, box, status };
+    const status = over ? `${run.steps[4].said} ${note}` : `Step ${run.done + 1} of 5: ${run.steps[run.done].name}`;
+    const line = (r, at) => ({
+      at, how: `${r.model}, ${r.secs} s`, ...KIND[r.kind], on: r.id === run.id, go: () => this.older(r.id),
+    });
+    const past = [...(sent ? sent.past : []).map((r) => line(r, r.at)), line(example.run, example.run.at)];
+    return { note, steps, over, reading: !over, status, past, hasPast: over && past.length > 1 };
+  }
+
+  stepView(s, i, run) {
+    const over = run.done >= 5, now = i === run.done && !over, done = i < run.done, more = done ? s.more : null;
+    const ai = now && i === 2, heard = ai && run.heard;
+    const far = heard ? `${heard.writing ? 'Writing its answer' : 'Thinking'}: ${heard.letters.toLocaleString('en')} letters so far` : 'Waiting for the AI model';
+    return {
+      h: s.name, d: done ? s.said : ai ? far : now ? 'Working' : '',
+      t: done ? s.took : ai ? `${Math.floor((Date.now() - this.begun) / 1000)} s` : '',
+      cls: done ? s.end : now ? 'busy' : 'wait', mark: done ? (s.end === 'warn' ? '!' : '✓') : i + 1,
+      heard: heard ? heard.tail : '', plain: !more,
+      more: more && {
+        facts: more.facts.map(([k, v]) => ({ k, v })), hasFacts: more.facts.length > 0,
+        head: more.head, hasRows: more.rows.length > 0, cls: `rt c${more.head.length}`, about: `${s.name}: the table`,
+        rows: more.rows.map((r) => r.map((x, c) => ({ x, cls: c === 0 ? '' : x === 'Same' ? 'ok' : x === 'Differs' ? 'no' : 'r' }))),
+        quotes: more.quotes.map((q) => ({ ...q, cls: q.ok ? 'ok' : 'no', icon: q.ok ? 'agree' : 'wrong' })), hasQuotes: more.quotes.length > 0,
+        raw: more.raw, link: more.link && regulation(more.link),
+      },
+    };
   }
 
   exampleView(id) {
@@ -360,7 +389,7 @@ class Desk {
       };
     };
     const paper = this.exampleView('2656'), tyres = this.exampleView('2650');
-    const [a, m, b] = D.examples['2656'].quotes[0], rate = D.examples['2656'].table[0][1];
+    const [a, m] = D.examples['2656'].quotes[0], rate = D.examples['2656'].table[0][1];
     const pairs = [...rate].map((x, i) => ({
       py: x, ai: x, cls: /\d/.test(x) ? 'pair d' : 'pair s', delay: `${80 + 100 * i}ms`,
     }));
@@ -369,8 +398,8 @@ class Desk {
       page: D, isHome: !S.example, isAbout: S.example === 'about', isCase: !!D.examples[S.example],
       k: D.examples[S.example] ? this.exampleView(S.example) : null,
       goHome: () => this.home(),
-      hero: { ...paper, a: a.trim(), m, b: b.trim(), py: rate, ai: rate, pairs, means: paper.quoteNote.split('. ')[1] },
-      refused: { goods: tyres.goods, py: `Python ${tyres.py[0].toLowerCase()}${tyres.py.slice(1)}`, chip: tyres.chip, open: () => this.show('2650') },
+      hero: { ...paper, a: a.trim(), m, py: rate, ai: rate, pairs },
+      refused: { goods: tyres.goods, chip: tyres.chip, open: () => this.show('2650') },
       legend: D.legend.map((l) => ({ text: l.text, icon: KIND[l.kind].icon, cls: 'mini crate ' + l.kind })),
       bays: D.bays.map((bay) => ({
         ...bay, crates: bay.acts.map((n) => box(n, bay.day + (bay.month || ''))),
@@ -383,14 +412,13 @@ class Desk {
         hasCase: !!r.example, openCase: () => this.show(r.example), diary: r.diary.map(([t, x]) => ({ t, x })),
       })),
       all: S.all, allLabel: S.all ? 'Show fewer' : `Show all ${D.acts.length}`, toggleAll: () => this.all(!S.all),
-      namesNote: D.real ? 'The companies are real. Their purchases and all euro amounts are invented.' : 'The importers, their purchases and all euro amounts are made up.',
       accepted: ['2656', '2393', '2311'].map((id) => this.exampleView(id)),
       others: ['2647', '2650'].map((id) => this.exampleView(id)),
       piles: PILES.map((p) => ({ ...p, items: Array.from({ length: p.n }) })),
       watching: S.watching, covered: S.watching ? '' : null, w, steps: w.steps,
       panelRef: this.panelRef, headRef: this.headRef, endRef: this.endRef,
       openWatch: () => this.watch('2656'), closeWatch: () => this.shut(),
-      again: () => this.read(S.pick), skip: () => this.set({ saved: true }), openResult: () => this.show(S.pick),
+      again: () => this.read(S.pick), skip: () => this.older('saved'), openResult: () => this.show(S.pick),
       picks: ['2656', '2647', '2650'].map((id) => ({
         label: D.examples[id].pick, on: S.pick === id, go: () => this.read(id),
       })),
@@ -412,7 +440,7 @@ class Desk {
     if (first) {
       S.example = this.at();
       const id = remembered();
-      if (this.has(id)) Object.assign(S, { pick: id, watching: true, saved: true });
+      if (this.has(id)) { Object.assign(S, { pick: id, watching: true, saved: true }); setTimeout(() => this.older('saved')); }
     }
     remember(S.watching ? S.pick : '');
     const inWindow = history.state && history.state.deskWindow;

@@ -10,16 +10,14 @@ import json
 import threading
 import time
 from datetime import UTC, date, datetime, timedelta
+from functools import cache
 from pathlib import Path
-from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
 import httpx
 
-if TYPE_CHECKING:  # the page shows before the AI libraries behind this are loaded
-    from trade_defence_desk import stage_reads
-
 PAGE = Path(__file__).with_name("desk_page")
+SAVED_RUNS = PAGE / "saved_runs.json"
 FEED = PAGE / "feed.json"  # the copy in the repository, if the newer one cannot be reached
 ONLINE = "https://raw.githubusercontent.com/AminAlAit/trade-defence-desk/desk-data/feed.json"
 REAL_NAMES = False  # True: the importers of the examples carry their "brand" name
@@ -177,22 +175,11 @@ def _legend(acts: list[dict]) -> list[dict]:
     agree, person = kinds.count("agree"), kinds.count("person")
     none = len(acts) - agree - person
     parts = [
-        ("agree", agree, f"Python and AI agree on {agree}"),
+        ("agree", agree, f"Both agree on {agree}"),
         ("person", person, f"{person} {'needs' if person == 1 else 'need'} a person"),
         ("none", none, f"{none} {'sets' if none == 1 else 'set'} no rate"),
     ]
     return [{"kind": kind, "text": text} for kind, n, text in parts if n]
-
-
-def _lead(acts: list[dict], same_day: int) -> str:
-    """
-    How many acts were found on their first day. Nothing to say without acts.
-    """
-    if len(acts) > 1:
-        return (
-            f"{same_day} of the {len(acts)} new acts were found on the day the EU published them."
-        )
-    return "It was found on the day the EU published it." if same_day else ""
 
 
 def page(feed: dict, now: datetime | None = None, reached: bool = True) -> dict:
@@ -206,18 +193,14 @@ def page(feed: dict, now: datetime | None = None, reached: bool = True) -> dict:
     at = german(last["at"])
     old = now - at > PAUSED
     paused = old and reached
-    today = sum(a["found"] == last["day"] for a in acts)
-    ran = {c["day"]: german(c["at"]).date().isoformat() for c in checks}
-    same_day = sum(ran[a["found"]] == a["published"] for a in acts)
     bays, start = quay(checks, acts)
 
-    ground = "One field for each daily check."
+    ground = "One field is one daily check. One box is one new act."
     if any(bay["cls"].startswith("tail on") for bay in bays):
         ground += " Many days without a new act share one field."
     if start > checks[0]["day"]:
         ground += " Older acts are in the list below."
-    when = f"Last check: {long_day(at.date())}, {at:%H:%M} German time."
-    news = f"{count(today, 'new act')} that day." if today else "Nothing new that day."
+    when = f"Last check: {day_name(at.date())}, {at:%H:%M}"
     shown = []
     kept = examples()
     for act in acts:
@@ -225,25 +208,24 @@ def page(feed: dict, now: datetime | None = None, reached: bool = True) -> dict:
         number = act["act"].split("/")[1]
         example = number if number in kept and kept[number]["act"] == act["act"] else ""
         shown.append(act | {"published": day_name(published), "example": example})
-    for example in kept.values():
+    for number, example in kept.items():
         if REAL_NAMES:
             example["who"] = example["brand"]
-        example["steps"] = saved_steps(example)
+        example["run"] = in_short(saved_runs()[number])
     first = date.fromisoformat(checks[0]["day"])
     if paused:
         said = f"Daily checking has paused. {when}"
     elif old:
         said = f"This list ends on {long_day(at.date())}. The newer part can't be loaded right now."
     else:
-        said = f"{when} {news}"
+        said = when
     return {
         "looks": f"This app looks for new EU import duties{'' if paused else ' every day'}.",
-        "count": f"{count(len(acts), 'new act')} in {count(len(checks), 'daily check')}",
+        "count": count(len(acts), "new act"),
         "since": f"since {first.day} {first:%B}",
         "legend": _legend(acts),
         "last": said,
         "board": f"Found up to {long_day(at.date())}" if old else "New acts",
-        "lead": _lead(acts, same_day),
         "ground": ground,
         "bays": bays,
         "acts": shown,
@@ -255,76 +237,26 @@ def page(feed: dict, now: datetime | None = None, reached: bool = True) -> dict:
 # ------------------------------------------------------------------ one read, step by step
 
 STEPS = [
-    "Fetch the act from the EU catalogue",
+    "Get the act from the EU",
     "Python reads the duty table",
-    "An AI model reads the same act on its own",
-    "Every quote is looked up in the act",
-    "Compare the two results",
+    "An AI model reads the act on its own",
+    "Look up every quote in the act",
+    "Compare the two",
 ]
-RESULT = {
-    "agree": "Python and AI agree. Accepted.",
-    "reg": "Both found no rate. Registered: duty may be collected later.",
-    "person": "Python has no result, so there is nothing to compare. Needs a person.",
-}
 KIND = {"accepted": "agree", "registered": "reg", "to_person": "person"}
 AT_STEP = {"waiting": 0, "fetched": 1, "python_read": 2, "ai_reading": 2}
 
 
-def _plan(act: str, said: list[str], took: str, ends: list[str]) -> list[dict]:
-    said = [f"Act {act}, in English", *said]
-    times = ["", "", took, "", ""]
-    return [
-        {"name": name, "said": words, "took": time, "end": end}
-        for name, words, time, end in zip(STEPS, said, times, ends, strict=True)
-    ]
-
-
-def saved_steps(example: dict) -> list[dict]:
+@cache
+def saved_runs() -> dict[str, dict]:
     """
-    The five steps of the saved read of one example.
+    The saved read of each example, with what is behind each step. desk_runs.py writes the file.
     """
-    n, kind = example["quotesFound"], example["kind"]
-    said = [example["py"], example["ai"], f"{n} of {n} found, word for word", RESULT[kind]]
-    end = "warn" if kind == "person" else "done"
-    return _plan(example["act"], said, f"{example['secs']} s", ["done", end, "done", "done", end])
+    return json.loads(SAVED_RUNS.read_text(encoding="utf-8"))
 
 
-def new_steps(read: stage_reads.Read, example: dict) -> dict:
+def in_short(run: dict) -> dict:
     """
-    A read a visitor asked for: how far it is, and what each step found.
+    A read without the details, for the case that the app stops answering.
     """
-    stopped = read.fetched is not None and read.fetched.refusal is not None
-    if read.verdict is None:
-        # no seconds here: the page counts them, so nothing is sent while nothing changes
-        steps = _plan(example["act"], [example["py"], "", "", ""], "", ["done"] * 5)
-        steps[1]["end"] = "warn" if stopped else "done"
-        done, failed = AT_STEP.get(read.stage, 0), read.stage == "failed"
-        return {"done": done, "steps": steps, "failed": read.reason if failed else ""}
-
-    if read.saved:
-        steps = saved_steps(example)
-        done = {"done": 5, "steps": steps, "kind": example["kind"], "failed": ""}
-        return done | {"saved": True, "why": read.reason or "the free AI models gave no answer"}
-
-    v, kind = read.verdict, KIND[read.verdict.status]
-    quotes = f"{v.tally.quotes_found} of {v.tally.quotes} found, word for word"
-    ai, result = example["ai"], RESULT[kind]
-    if kind == "person" and not stopped:
-        no_answer = v.outcome.extraction is None
-        ai = "Gave no usable answer" if no_answer else "Its result does not match Python's"
-        result = (
-            "There is no second result to compare" if no_answer else "The two results do not match"
-        )
-        result += ". Needs a person."
-    end = "warn" if kind == "person" else "done"
-    ends = ["done", "warn" if stopped else "done", "done", "done", end]
-    return {
-        "done": 5,
-        "steps": _plan(
-            example["act"], [example["py"], ai, quotes, result], f"{read.seconds:.0f} s", ends
-        ),
-        "kind": kind,
-        "model": getattr(v.outcome.extraction, "model", None) or "",
-        "saved": False,
-        "failed": "",
-    }
+    return run | {"steps": [s | {"more": None} for s in run["steps"]]}
