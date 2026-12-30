@@ -241,6 +241,28 @@ def test_the_catalogue_is_asked_for_acts_signed_weeks_ago(monkeypatch):
     assert (end - start).days >= 40 and end == date(2027, 1, 30)
 
 
+def test_a_silent_catalogue_is_asked_three_times(monkeypatch):
+    pauses, tries = [], []
+
+    def silent(*_):
+        tries.append(1)
+        if len(tries) < 3:
+            raise httpx.ReadTimeout("no answer")
+        return []
+
+    monkeypatch.setattr(ingest, "find_documents", silent)
+    monkeypatch.setattr(desk_feed.time, "sleep", pauses.append)
+    feed = {"checks": copy.deepcopy(FEED["checks"][:1]), "acts": []}
+    with client(["2026-12-11T13:00:00Z"], []) as http:
+        assert desk_feed.update(feed, http, saved) == "1 new check, 0 new acts"
+        assert pauses == [60, 240]
+        monkeypatch.setattr(desk_feed, "PAUSES", ())
+        tries.clear()
+        with pytest.raises(httpx.ReadTimeout):  # the job goes red, and no check is recorded
+            desk_feed.update(feed, http, saved)
+    assert len(feed["checks"]) == 2
+
+
 def test_an_act_from_before_the_record_is_not_new():
     feed = {"checks": copy.deepcopy(FEED["checks"][:1]), "acts": []}
     with client([], ["32026R2647"]) as http:

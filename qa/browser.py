@@ -71,7 +71,8 @@ class Window:
             wake = self.page.get_by_role("button", name=WAKE)
             if wake.count():
                 wake.first.click()
-            for frame in self.page.frames:
+            # online there is one more frame, from Streamlit's status page
+            for frame in (f for f in self.page.frames if "statuspage" not in f.url):
                 try:
                     if frame.locator(ready).first.is_visible():
                         self.frame = frame
@@ -140,11 +141,14 @@ class Window:
         )
 
     def back(self) -> None:
-        self.page.go_back()
+        """
+        The Back button. Pressed from inside the page, because the app sits in a frame online.
+        """
+        self.page.evaluate("history.back()")
         self.page.wait_for_timeout(300)
 
     def forward(self) -> None:
-        self.page.go_forward()
+        self.page.evaluate("history.forward()")
         self.page.wait_for_timeout(300)
 
     def picture(self, path) -> None:
