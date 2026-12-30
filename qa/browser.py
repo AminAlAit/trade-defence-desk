@@ -35,6 +35,8 @@ class Window:
         self.page.on("console", self._console)
         self.page.on("pageerror", lambda e: self.errors.append(f"script: {e}"))
         self.page.on("response", self._response)
+        self.sent = 0  # bytes the app sent over its open connection
+        self.page.on("websocket", lambda s: s.on("framereceived", self._frame))
         self.frame: Frame = self.page.main_frame
 
     def _console(self, message) -> None:
@@ -45,6 +47,9 @@ class Window:
         if response.url.startswith("http"):
             self.hosts.add(re.sub(r"^https?://([^/:]+).*", r"\1", response.url))
             self.weight += int(response.headers.get("content-length") or 0)
+
+    def _frame(self, data) -> None:
+        self.sent += len(data)
 
     def open(self, path: str = "/", ready: str = "h1") -> float:
         """

@@ -8,7 +8,9 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import httpx
@@ -64,3 +66,26 @@ class App:
             self.process.wait(timeout=10)
         except subprocess.TimeoutExpired:
             self.process.kill()
+
+
+class SlowModel:
+    """
+    A pretend AI model on this laptop: it takes the question and is silent for a while.
+    """
+
+    def __init__(self, seconds: float):
+        class Answer(BaseHTTPRequestHandler):
+            def do_POST(self):
+                time.sleep(seconds)
+                self.send_error(400)
+
+            def log_message(self, *_):
+                pass
+
+        self.server = ThreadingHTTPServer(("localhost", 0), Answer)
+        self.server.daemon_threads = True
+        self.url = f"http://localhost:{self.server.server_port}/v1"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def stop(self) -> None:
+        self.server.shutdown()
