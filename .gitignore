@@ -12,3 +12,4 @@ mlflow.db
 mlartifacts/
 models/*
 !models/name_matcher/
+qa/report/

@@ -74,3 +74,17 @@ Only the owner of the GitHub repository can do this, on share.streamlit.io.
 
 Streamlit Cloud does not always pick up a push. If the page looks old, open **Manage app** and click
 **Reboot**.
+
+## Check the app in a browser
+
+`qa/` holds the browser checks: every number and quote against the EU's own text, every button, all
+screen sizes, the keyboard, loading time, and what happens when a service is missing. It needs Chrome
+or Edge.
+
+```
+uv run --group qa python -m qa.sweep
+uv run --group qa python -m qa.sweep https://trade-defence-desk.streamlit.app
+```
+
+The first line starts the app and checks it on the laptop. The second one checks the app online. Each
+check prints one line, and `qa/report/index.html` has the result with a picture of each fault.
