@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from qa.pages import DESK
+from qa.pages import DESK, WORDS
 from qa.server import ROOT, App
 
 SIZES = {320: 640, 375: 812, 414: 896, 768: 1024, 1024: 768, 1360: 850, 1920: 1080}
@@ -94,10 +94,10 @@ def check_open_row_and_window(bench, see):
 
 def check_large_text(bench, see):
     """
-    The first page and the About page still work when the browser is zoomed to 200%.
+    The first page and the pages of text still work when the browser is zoomed to 200%.
     """
     w = bench.window(680, 425, device_scale_factor=2)
-    for path in DESK[:2]:
+    for path in ("/", *(f"/#{name}" for name in WORDS)):
         w.open(path)
         w.settle()
         _look(w, see, f"200%, {path}")

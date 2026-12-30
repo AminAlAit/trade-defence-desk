@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from qa.pages import DESK, OLDER
+from qa.pages import DESK, OLDER, WORDS
 
 # words nobody uses when they explain something to a friend
 STIFF = """seamless leverage robust cutting-edge state-of-the-art unlock empower delve journey
@@ -100,10 +100,10 @@ def check_credits(bench, see):
 
 def check_short_sentences(bench, see):
     """
-    No sentence on the first page or the About page has more than 30 words.
+    No sentence on the first page or a page of text has more than 30 words.
     """
     w = bench.window()
-    for path in ("/", "/#about"):
+    for path in ("/", *(f"/#{name}" for name in WORDS)):
         w.open(path)
         w.unfold()
         blocks = w.find("#app p, #app li").all_inner_texts()

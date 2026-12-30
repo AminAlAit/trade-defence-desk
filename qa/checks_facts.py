@@ -12,7 +12,7 @@ from functools import cache
 
 import httpx
 
-from qa.pages import EXAMPLES, record, saved_answer, saved_examples
+from qa.pages import DESK, EXAMPLES, record, saved_answer, saved_examples
 from trade_defence_desk import desk_data, ingest
 
 WORDS = {"agree": "Python and AI agree", "person": "Needs a person", "reg": "Registered"}
@@ -276,7 +276,7 @@ def check_links(bench, see):
     """
     w = bench.window()
     links = {}
-    for path in ("/", "/#about", *(f"/#example-{n}" for n in EXAMPLES)):
+    for path in DESK:
         w.open(path)
         w.unfold()
         if (more := w.button(re.compile("^Show all"))).count():

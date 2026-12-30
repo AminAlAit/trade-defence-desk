@@ -43,6 +43,7 @@ A short log, so nobody has to argue the same point twice.
 | D-33 | A new first page shows every daily check and the new acts it found, each read twice. Its importers are made up. The two older pages stay at `?page=stage` and `?page=classic`. | So visitors see what the app does each day, not only five fixed acts. Decided 2026-12-29. | in use |
 | D-34 | The reading window shows what each step of a read found, with the AI model's own answer next to Python's. An exception to AI rule 1. | So visitors can see that a read is real and check it. Decided 2026-12-30. | in use |
 | D-34 | `qa/` checks the running app in a real browser, on the laptop and online, before a merge and after a deploy. | The other tests don't open a page, so they miss what a visitor sees. Decided 2026-12-30. | in use |
+| D-35 | A page "How it's built" shows the two daily jobs, how failures are handled, the data model, the tests and what we would change. The first page keeps its plain words. | Technical readers found one line on the engineering. Decided 2026-12-31. | in use |
 
 "Proposed" rows were put to the team at the kickoff on Mon 23 Nov. Once the team has
 confirmed a row, change its status to "agreed" in a pull request.
