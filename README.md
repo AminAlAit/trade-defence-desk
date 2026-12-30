@@ -6,8 +6,9 @@ rate for each producer and shows the sentence in the act where it found it.
 See it here: https://trade-defence-desk.streamlit.app (it may need a minute to wake up).
 To run it on a laptop, see [DEMO.md](DEMO.md).
 
-Amin, Suma and Shiar built it as their final project in an AI and machine learning bootcamp, from
-23 November to 18 December 2026. The first page of the app was added after the course.
+[Amin](https://github.com/AminAlAit), [Suma](https://github.com/sumalatha0808) and
+[Shiar](https://github.com/ShiarOs) built it as their final project in an AI and machine learning
+bootcamp, from 23 November to 18 December 2026. The first page of the app was added after the course.
 
 ## How it works
 

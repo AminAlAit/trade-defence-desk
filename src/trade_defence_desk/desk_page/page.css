@@ -208,6 +208,9 @@ a{color:#0B2C37;text-underline-offset:.2em;text-decoration-thickness:1px}a:hover
 .two .box{margin-top:18px}
 .ch.one{grid-template-columns:minmax(0,1fr)}
 .words p{margin-top:12px;max-width:640px;text-wrap:pretty}
+.words .people{margin-top:6px}
+.words .people li{display:flex;align-items:center;gap:14px;min-height:36px}
+.words .people b{width:56px}
 .words .nums{margin-top:12px;padding-left:24px;list-style:decimal;max-width:640px}
 .words .nums li+li{margin-top:8px}
 .words .nums li::marker{font-weight:800}

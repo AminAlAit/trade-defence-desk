@@ -64,6 +64,8 @@ def test_the_about_page_says_what_the_app_is_and_who_made_it():
         ">Shiar<",
     ]:
         assert words in about, words
+    for profile in ["AminAlAit", "sumalatha0808", "ShiarOs"]:
+        assert f'href="https://github.com/{profile}"' in about, profile
 
 
 def test_no_page_says_who_made_which_part():
