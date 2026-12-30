@@ -134,7 +134,7 @@ def run(group: str, check, bench: Bench) -> Result:
         result.skipped = str(e)
     except Exception as e:  # a check that crashes has failed
         where = traceback.extract_tb(e.__traceback__)[-1]
-        result.wrong.append(f"{type(e).__name__} at line {where.lineno}: {str(e)[:300]}")
+        result.wrong.append(f"{type(e).__name__} at line {where.lineno}: {str(e)[:900]}")
     result.seconds = time.monotonic() - start
     if result.wrong and bench.windows:
         result.picture = f"{group}_{name}.png"

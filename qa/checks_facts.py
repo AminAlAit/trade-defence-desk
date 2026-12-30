@@ -6,13 +6,13 @@ sums again.
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from functools import cache
 
 import httpx
 
 from qa.pages import EXAMPLES, record, saved_examples
-from trade_defence_desk import ingest
+from trade_defence_desk import desk_data, ingest
 
 WORDS = {"agree": "Both reads agree", "person": "Needs a person", "reg": "Registered"}
 KINDS = {"agree": "both reads agree on {}", "person": "{} need", "none": "{} set"}
@@ -60,8 +60,22 @@ def check_counts(bench, see):
     for kind, words in KINDS.items():
         if n := kinds.count(kind):
             see(words.format(n) in text, f"the number of acts marked {kind}: {n}")
-    last = date.fromisoformat(checks[-1]["day"])
-    see(f"{last.year}, " in text and "German time" in text, "the time of the last check")
+    at = desk_data.german(checks[-1]["at"])
+    last = f"Last check: {at.day} {at:%B %Y, %H:%M} German time"
+    see(last in text, f"it does not say {last!r}")
+
+
+def check_online_record(bench, see):
+    """
+    The public app gets its list of acts from the nightly job, and the last check is less than three
+    days old.
+    """
+    if bench.local:
+        bench.skip("only online")
+    online = desk_data.Record()
+    last = datetime.fromisoformat(online.get()["checks"][-1]["at"])
+    see(online.reached, "there is no online record, so the page shows the copy in the repository")
+    see(datetime.now(UTC) - last < timedelta(days=3), f"the last check was on {last:%d %B %Y}")
 
 
 def check_rows(bench, see):
@@ -123,8 +137,9 @@ def check_quotes(bench, see):
 
 def check_rates(bench, see):
     """
-    Every rate in the example tables is in the act, next to the name of the producer.
+    Every rate in the example tables is the one the act gives for that producer.
     """
+    words = {"All imports": "shall be", "Five more": "Other cooperating companies"}
     w = bench.window()
     for n in EXAMPLES:
         w.open(f"/#example-{n}")
@@ -132,8 +147,12 @@ def check_rates(bench, see):
         for name, rate in saved_examples()[n]["table"]:
             shown = w.find(f'.tb :text-is("{rate}")').count()
             see(shown >= 2, f"{n}: {rate} is not shown for Python and for the AI model")
-            see(rate.rstrip("%").replace(".", ",") in act, f"{n}: the act has no rate {rate}")
-            see(name.split(" ")[0] in act, f"{n}: the act does not name {name}")
+            start = " ".join(name.split()[:2])
+            # the articles come last in an act, so the last rate after the name counts
+            found = re.findall(rf"{words.get(start, start)}[^\d]{{0,250}}?(\d+,\d+)", act)
+            see(found, f"{n}: the act does not name {name}")
+            now = found[-1].replace(",", ".") + "%" if found else "nothing"
+            see(now == rate, f"{n}: the act gives {now} for {name}, the page {rate}")
 
 
 def check_sums(bench, see):
@@ -203,16 +222,29 @@ def check_test_result(bench, see):
 
 def check_links(bench, see):
     """
-    Every link to another site opens.
+    Every link to another site opens, and every link to an act leads to the act it names.
     """
     w = bench.window()
-    links = set()
+    links = {}
     for path in ("/", "/#about", *(f"/#example-{n}" for n in EXAMPLES)):
         w.open(path)
+        if (more := w.button(re.compile("^Show all"))).count():
+            more.click()
+        for i in range(w.find("button.rowb").count()):  # a closed row has no link yet
+            row = w.find("button.rowb").nth(i)
+            if row.get_attribute("aria-expanded") != "true":
+                row.click()
         found = w.find("#app a[href^=http]")
-        links |= {found.nth(i).get_attribute("href") for i in range(found.count())}
+        links |= {a.get_attribute("href"): " ".join(a.inner_text().split()) for a in found.all()}
+    acts = {link: text for link, text in links.items() if "eur-lex" in link}
+    see(len(acts) > len(EXAMPLES), f"only {len(acts)} links to acts")
+    for link, text in acts.items():  # EUR-Lex lets no script in, so the EU's catalogue has to say
+        year, number = re.search(r"(\d{4})/(\d+)", text).groups()
+        celex = link.split("CELEX:")[-1]
+        see(re.fullmatch(rf"3{year}[RD]0*{number}", celex), f"{text!r} leads to {celex}")
+        see(f"{year}/{number}" in act_text(celex)[:3000], f"{celex} is not act {year}/{number}")
     with httpx.Client(timeout=40, follow_redirects=True) as client:
-        for link in sorted(links):
+        for link in sorted(links.keys() - acts.keys()):
             try:
                 status = client.get(link, headers={"User-Agent": "Mozilla/5.0"}).status_code
             except httpx.HTTPError as e:

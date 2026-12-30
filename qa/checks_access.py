@@ -93,6 +93,8 @@ def check_keyboard(bench, see):
     w = bench.window()
     w.open("/")
     w.settle()
+    crate = w.find(".bays .crate[aria-label]").first.get_attribute("aria-label")
+    act, example = (w.find(f"button.{c}").first.inner_text().strip() for c in ("rowb", "exb"))
     w.find("button.brand").focus()
     names = []
     for _ in range(60):
@@ -103,10 +105,19 @@ def check_keyboard(bench, see):
         names.append(now["name"])
         see(now["ring"], f"no ring around {now['name']!r}")
         see(-2 <= now["y"] <= 850, f"{now['name']!r} is out of view")
-    order = ["New acts", "About", "Watch it read an act", "Show all", "Lightweight thermal paper"]
-    places = [next((i for i, n in enumerate(names) if n.startswith(o)), -1) for o in order]
-    see(-1 not in places[:3], f"the Tab key misses one of {order[:3]}: {names[:12]}")
-    see(len(names) > 15, f"the Tab key reaches only {len(names)} things")
+    last = -1
+    for what in (
+        "New acts",
+        "About",
+        "Watch it read an act",
+        crate,
+        act,
+        example,
+        "Code on GitHub",
+    ):
+        place = names.index(what[:40]) if what[:40] in names else -1
+        see(place > last, f"{what[:40]!r} is number {place + 1} for the Tab key, after {last + 1}")
+        last = max(last, place)
 
 
 def check_window_keyboard(bench, see):

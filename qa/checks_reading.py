@@ -65,7 +65,7 @@ def check_quick_changes(bench, see):
     for i in (1, 2, 0, 2, 1, 2):
         picks.nth(i).click(delay=0)
     lost = 0
-    for _ in range(40):
+    for _ in range(300):  # a minute: the act is long, and the EU's server sometimes slow
         w.page.wait_for_timeout(200)
         lost += w.find(BOX).count() == 0
         if "Act 2026/2650" in (w.text(BOX) if w.find(BOX).count() else ""):
@@ -101,5 +101,6 @@ def check_new_read(bench, see):
     text = w.text(BOX)
     fresh = "Read just now, by Python and by the AI model" in text
     see(fresh or "No new read this time" in text, f"the note is {text[:200]!r}")
+    see("can't be reached" not in text, "the app has no connection to the AI models")
     see("Both reads agree" in text or "Needs a person" in text, "no result")
     print("       " + ("a new answer came" if fresh else "no new answer, the saved read showed"))

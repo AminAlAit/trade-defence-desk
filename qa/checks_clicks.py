@@ -125,7 +125,6 @@ def check_own_address(bench, see):
     """
     A link to an example or to the About page opens it at once. An unknown one opens the first page.
     """
-    w = bench.window()
     for path, title in (
         ("/#about", "About this app"),
         *((f"/#example-{n}", saved_examples()[n]["goods"]) for n in EXAMPLES),
@@ -133,6 +132,7 @@ def check_own_address(bench, see):
         ("/#nothing", "This desk looks"),
         ("/?page=nothing", "This desk looks"),
     ):
+        w = bench.window()  # a new one each time, like a visitor who follows a link
         w.open(path)
         see(w.text("h1").startswith(title), f"{path} shows {w.text('h1')!r}")
 
@@ -142,11 +142,12 @@ def check_reload(bench, see):
     Loading the page again keeps the visitor on the example that was open.
     """
     w = bench.window()
-    w.open("/#example-2393")
-    w.page.reload()
-    w.page.wait_for_timeout(500)
-    w.find("h1").first.wait_for(timeout=60_000)
-    see(w.text("h1").startswith("Polyester") or w.hash() == "#example-2393", w.text("h1"))
+    w.open("/")
+    w.find("button.exb").nth(1).click()
+    before = w.text("h1")
+    see("import duties" not in before, "the example does not open")
+    w.reload()
+    see(w.text("h1") == before, f"after loading again: {w.text('h1')!r}")
 
 
 def check_older_pages(bench, see):

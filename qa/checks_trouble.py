@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import re
 
-from qa.pages import record
 from qa.server import App
 
 BOX = "[role=dialog]"
@@ -78,18 +77,27 @@ def check_no_internet(bench, see):
 
 def check_app_restarts(bench, see):
     """
-    When the app stops while a page is open, the page stays readable and its buttons still work.
+    When the app stops while a page is open, the page can still be read, with a note from Streamlit
+    over it. When the app is back, the note goes and the visitor is back at the same place.
     """
     _local(bench)
     app = App(keep_keys=False)
-    w = bench.window(url=app.url)
-    w.open("/")
-    app.stop()
-    w.page.wait_for_timeout(1500)
-    w.find("button.rowb").first.click()
-    see(record()["acts"][0]["why"][:40] in w.text(), "the first act does not open")
-    w.find("button.exb").first.click()
-    see(w.hash() == "#example-2656", "the first example does not open")
+    try:
+        w = bench.window(url=app.url)
+        w.open("/")
+        w.find("button.exb").nth(1).click()
+        title = w.text("h1")
+        app.stop()
+        note = w.page.get_by_text("Connection error")
+        note.first.wait_for(timeout=15_000)
+        see(w.text("h1") == title, f"without the app it shows {w.text('h1')!r}")
+        app = App(keep_keys=False, port=app.port)
+        note.first.wait_for(state="hidden", timeout=30_000)
+        see(w.text("h1") == title, f"when the app is back it shows {w.text('h1')!r}")
+        w.button("All acts").click()
+        see("import duties" in w.text("h1"), "the buttons are dead when the app is back")
+    finally:
+        app.stop()
 
 
 def check_reload_during_a_read(bench, see):

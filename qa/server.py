@@ -31,12 +31,16 @@ class App:
     """
 
     def __init__(
-        self, keep_keys: bool = True, script: Path = ROOT / "streamlit_app.py", **settings
+        self,
+        keep_keys: bool = True,
+        script: Path = ROOT / "streamlit_app.py",
+        port: int = 0,
+        **settings,
     ):
         env = dict(os.environ)
         if not keep_keys:  # empty, not missing: a missing one would be taken from .env
             env |= dict.fromkeys(KEYS, "")
-        port = free_port()
+        self.port = port = port or free_port()
         self.url = f"http://localhost:{port}"
         command = [sys.executable, "-m", "streamlit", "run", str(script)]
         command += ["--server.address", "localhost", "--server.port", str(port)]

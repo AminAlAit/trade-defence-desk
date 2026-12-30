@@ -86,5 +86,11 @@ uv run --group qa python -m qa.sweep
 uv run --group qa python -m qa.sweep https://trade-defence-desk.streamlit.app
 ```
 
-The first line starts the app and checks it on the laptop. The second one checks the app online. Each
-check prints one line, and `qa/report/index.html` has the result with a picture of each fault.
+The first line starts the app and checks it on the laptop, in about 7 minutes. The second one checks
+the app online and uses up to 8 of the 25 AI reads a day.
+
+- `--only facts,words` runs some groups: words, facts, clicks, reading, sizes, access, load, trouble.
+- `--new-read` also waits for one new read by the AI models.
+
+Each check prints one line. `qa/report/index.html` has the result with a picture of each fault, until
+the next run replaces it. The command ends with exit code 1 when a check failed.

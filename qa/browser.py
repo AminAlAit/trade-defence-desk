@@ -55,8 +55,18 @@ class Window:
         """
         Go to a page and wait until it is drawn. Gives the seconds this took.
         """
+        if "localhost" not in self.url:  # online a new part after # alone does not load the page
+            self.page.goto("about:blank")
         start = time.monotonic()
         self.page.goto(self.url + path, wait_until="domcontentloaded", timeout=self.patience * 1000)
+        return self._drawn(path, ready, start)
+
+    def reload(self) -> None:
+        start = time.monotonic()
+        self.page.reload(wait_until="domcontentloaded", timeout=self.patience * 1000)
+        self._drawn("the page loaded again", "h1", start)
+
+    def _drawn(self, path: str, ready: str, start: float) -> float:
         while time.monotonic() - start < self.patience:
             wake = self.page.get_by_role("button", name=WAKE)
             if wake.count():
@@ -95,7 +105,13 @@ class Window:
             self.button("Read it again").wait_for()
 
     def button(self, name: str | re.Pattern) -> Locator:
-        return self.frame.get_by_role("button", name=name).locator("visible=true").first
+        """
+        A button the visitor can press: with the window open, only one inside it.
+        """
+        usable = self.frame.locator("css=:not([inert] *)")
+        return (
+            self.frame.get_by_role("button", name=name).and_(usable).locator("visible=true").first
+        )
 
     def text(self, selector: str = "#app") -> str:
         return " ".join(self.find(selector).first.inner_text().split())
