@@ -234,6 +234,49 @@ def check_inside_a_frame(bench, see):
         look(f"Forward to {i}", *steps[i])
 
 
+def check_way_out(bench, see):
+    """
+    Inside Streamlit's page, Back leads out of the app: after a link to one page with the second
+    press, and after a reload too. An older link with "#" opens the right page.
+    """
+    w = bench.window()
+
+    def visit(part=""):
+        w.page.goto("about:blank")
+        if bench.local:
+            w.open_in_a_frame(part)
+        else:
+            w.open("/" + part)
+        w.page.wait_for_timeout(1000)
+
+    def back(title, what):
+        w.back()
+        w.page.wait_for_timeout(1000)
+        shown = w.text("h1") if w.page.url.startswith("http") else "nothing of the app"
+        see(shown.startswith(title), f"{what}: Back shows {shown[:40]!r}")
+
+    visit("?show=about")
+    see(w.text("h1") == "About this app", f"the link shows {w.text('h1')[:40]!r}")
+    w.button("First page").click()
+    see(w.hash() == "", f"the first page is at {w.hash()!r}")
+    back("About this app", "after a link")
+    back("nothing", "after a link, the second time")
+
+    visit()
+    w.find("button.exb").first.click()
+    w.page.wait_for_timeout(500)
+    w.reload()
+    w.page.wait_for_timeout(1000)
+    see(w.text("h1").startswith("Lightweight thermal paper"), "the example is gone after a reload")
+    w.back()  # online the browser has forgotten this step, and nothing changes
+    w.page.wait_for_timeout(1000)
+    back("nothing", "after a reload, the second time")
+
+    visit("#about")
+    see(w.text("h1") == "About this app", f"the link with # shows {w.text('h1')[:40]!r}")
+    see(w.hash() == "#about", f"the link with # ends at {w.hash()!r}")
+
+
 def check_window_stays_with_its_page(bench, see):
     """
     The window opens again when its own page is loaded again, and not on another page.

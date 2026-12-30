@@ -151,9 +151,10 @@ class Desk {
 
   // ------------------------------------------------ places and the Back button
 
-  // The part of the address after "#". Online the app sits in a frame. If Back changed this part in
-  // the frame, Streamlit's page around it would add a step of its own and Forward would be lost. So
-  // online the frame keeps it in the state of each step, and the address of the frame stays the same.
+  // Where the visitor is: '#example-2656', '#about', a part of the first page, or ''. On a laptop this
+  // is the end of the address. Online the app sits in a frame, and Streamlit's page around it adds
+  // steps of its own to the history for every "#", so that Back and Forward go wrong. So online each
+  // step keeps the place in its state, and the visitor sees it as ?show=example-2656.
   place() {
     const { place } = history.state || {};
     return place == null ? location.hash : place;
@@ -169,8 +170,17 @@ class Desk {
   // The address the visitor sees is the one of the page around the app.
   tell() {
     if (!OUTER) return;
-    const { pathname, search, hash } = OUTER.location, place = this.place();
-    if (hash !== place) OUTER.history.replaceState(OUTER.history.state, '', pathname + search + place);
+    const { pathname, search, hash } = OUTER.location, query = new URLSearchParams(search);
+    query.delete('show');
+    if (this.place()) query.set('show', this.place().slice(1));
+    const address = pathname + (`${query}` && '?' + query);
+    if (address !== pathname + search + hash) OUTER.history.replaceState(OUTER.history.state, '', address);
+  }
+
+  // The place in the address that was opened. A link with "#" from elsewhere works too.
+  opened() {
+    const { hash, search } = OUTER.location, show = new URLSearchParams(search).get('show');
+    return this.place() || hash || (show ? '#' + show : '');
   }
 
   // '' is the first page, 'about' the About page, and a number one of the examples
@@ -467,8 +477,7 @@ class Desk {
   draw() {
     const S = this.open, first = this.shown === null, refs = [];
     if (first) {
-      // the page around the app knows the address first
-      if (OUTER) this.write('replaceState', history.state, this.place() || OUTER.location.hash);
+      if (OUTER && !(history.state && 'place' in history.state)) this.write('replaceState', history.state, this.opened());
       S.example = this.at();
       const [id, behind = ''] = remembered().split('#');
       if (this.has(id) && '#' + behind === (this.place() || '#')) { Object.assign(S, { pick: id, watching: true, saved: true }); setTimeout(() => this.older('saved')); }
