@@ -13,7 +13,7 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from trade_defence_desk import demo, stage, stage_reads
+from trade_defence_desk import demo, free_reads, stage, stage_reads
 
 PAGE = Path(stage.__file__).with_name("stage_app.py")
 ACTS = Path(__file__).parent / "fixtures" / "stage"
@@ -113,6 +113,7 @@ def page(monkeypatch, board: FakeBoard, **params) -> AppTest:
     monkeypatch.setattr(demo, "load_env", lambda *_: None)
     monkeypatch.setattr(stage_reads, "Board", lambda *_, **__: board)
     st.cache_resource.clear()
+    free_reads.shared_board.cache_clear()
     at = AppTest.from_file(str(PAGE), default_timeout=60)
     for name, value in params.items():
         at.query_params[name] = value
