@@ -259,6 +259,10 @@ def check_way_out(bench, see):
     see(w.text("h1") == "About this app", f"the link shows {w.text('h1')[:40]!r}")
     w.button("First page").click()
     see(w.hash() == "", f"the first page is at {w.hash()!r}")
+    # after a lost connection Streamlit writes the first address again
+    w.page.evaluate("history.replaceState(history.state, '', '?show=about')")
+    w.button(re.compile("^Show all")).click()
+    see(w.hash() == "", f"an old address stays: {w.hash()!r}")
     back("About this app", "after a link")
     back("nothing", "after a link, the second time")
 

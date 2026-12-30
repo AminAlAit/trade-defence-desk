@@ -482,6 +482,7 @@ class Desk {
       const [id, behind = ''] = remembered().split('#');
       if (this.has(id) && '#' + behind === (this.place() || '#')) { Object.assign(S, { pick: id, watching: true, saved: true }); setTimeout(() => this.older('saved')); }
     }
+    this.tell(); // after a lost connection the first address is back
     remember(S.watching ? S.pick + this.place() : '');
     const inWindow = history.state && history.state.deskWindow;
     if (!first && !this.back && !inWindow && S.example !== this.shown) this.leave();
