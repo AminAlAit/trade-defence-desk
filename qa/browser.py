@@ -71,7 +71,8 @@ class Window:
             wake = self.page.get_by_role("button", name=WAKE)
             if wake.count():
                 wake.first.click()
-            for frame in self.page.frames:
+            # online there is one more frame, from Streamlit's status page
+            for frame in (f for f in self.page.frames if f.url.startswith(self.url)):
                 try:
                     if frame.locator(ready).first.is_visible():
                         self.frame = frame
