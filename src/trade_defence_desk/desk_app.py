@@ -82,25 +82,31 @@ def _ask() -> None:
     if older := wanted.get("run"):
         st.session_state["asked"] = {"number": number, "token": token, "run": str(older)}
         return
-    celex = f"32026R{number}"  # the read is gone when somebody started the older page over
-    if token != asked.get("token") or _board().get(celex) is None:
-        _board().ask(celex)
-        st.session_state["asked"] = {"number": number, "token": token}
+    board, runs, celex = _board(), _runs(), f"32026R{number}"
+    now = board.get(celex)
+    # the read is gone when somebody started the older page over
+    gone = now is None and runs.get(number, asked.get("run", "")) is None
+    if token != asked.get("token") or gone:
+        if now:  # a result that somebody else may still want to see
+            runs.of(now, number, desk_data.examples()[number]["act"])
+        board.ask(celex)
+        run = str(board.get(celex).attempt)
+        st.session_state["asked"] = {"number": number, "token": token, "run": run}
 
 
 def _read() -> dict | None:
     """
-    The read this visitor looks at: a new one, or an older one they opened.
+    The read this visitor looks at: the one they asked for, not a newer one of somebody else, or an
+    older one they opened.
     """
     if not (asked := st.session_state.get("asked")):
         return None
-    number, older = asked["number"], asked.get("run")
-    if older:
-        run = _runs().get(number, older) or desk_data.saved_runs()[number]
-    elif read := _board().get(f"32026R{number}"):
+    number, wanted = asked["number"], asked["run"]
+    read = _board().get(f"32026R{number}")
+    if read and str(read.attempt) == wanted:
         run = _runs().of(read, number, desk_data.examples()[number]["act"])
     else:
-        return None
+        run = _runs().get(number, wanted) or desk_data.saved_runs()[number]
     return {"token": asked["token"], "run": run, "past": _runs().past(number)}
 
 

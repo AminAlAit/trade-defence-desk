@@ -59,12 +59,50 @@ def test_a_different_answer_shows_as_different():
     steps = run["steps"]
     assert run["kind"] == "person" and run["model"] == "another-1"
     assert steps[2]["more"]["rows"][0][1] == "31.9%"
-    assert steps[3]["said"].startswith("12 of 13") and steps[3]["end"] == "warn"
-    assert [q["text"] for q in steps[3]["more"]["quotes"] if not q["ok"]] == [
-        "these words are not in the act"
+    assert (
+        steps[3]["said"] == "12 of 13 passed. The rest needs a person."
+        and steps[3]["end"] == "warn"
+    )
+    assert [(q["text"], q["why"]) for q in steps[3]["more"]["quotes"] if not q["ok"]] == [
+        ("these words are not in the act", "Not word for word in the part of the act it names")
     ]
-    assert steps[4]["said"] == "1 of 2 rows differ. Needs a person."
+    assert steps[4]["said"] == "1 of 2 rows passed. Needs a person."
     assert steps[4]["more"]["rows"][0][1:] == ["28.8%", "31.9%", "Differs"]
+
+
+@pytest.mark.parametrize(
+    ("change", "said", "row"),
+    [
+        # the kind of producer does not count when the code is the same
+        ({"category": "cooperating_not_sampled"}, "Python and AI agree. Accepted.", "Same"),
+        ({"names": ["Mitsubishi"]}, "1 of 2 rows passed. Needs a person.", "Other name"),
+        (None, "1 of 2 rows passed. Needs a person.", "Listed twice"),
+    ],
+)
+def test_the_table_and_the_result_say_the_same(change, said, row):
+    answer = json.loads(json.dumps(free_reads.saved("32026R2656")[0]))
+    rows = answer["reading"]["duty_rows"]
+    if change:
+        rows[0] |= change
+    else:
+        rows.append(dict(rows[0]))
+    last = desk_runs.run(finished("2656", answer), "2026/2656")["steps"][4]
+    assert last["said"] == said and last["more"]["rows"][0][3] == row
+    assert [r[3] for r in last["more"]["rows"][1:]] == ["Same"]
+    if row != "Same":  # the difference can be seen
+        assert last["more"]["rows"][0][1] != last["more"]["rows"][0][2]
+
+
+def test_a_quote_with_the_wrong_place_is_not_called_missing():
+    """
+    The rates still count, only this one detail needs a person.
+    """
+    answer = json.loads(json.dumps(free_reads.saved("32026R2656")[0]))
+    answer["reading"]["product_text"]["section_id"] = "art_99.1"
+    steps = desk_runs.run(finished("2656", answer), "2026/2656")["steps"]
+    whys = [q["why"] for q in steps[3]["more"]["quotes"] if not q["ok"]]
+    assert whys == ["It names a part the act does not have"]
+    assert steps[3]["end"] == "warn" and steps[4]["said"] == "Python and AI agree. Accepted."
 
 
 def test_an_answer_without_a_reading_is_not_hidden():

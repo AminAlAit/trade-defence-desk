@@ -11,13 +11,31 @@ import threading
 from collections import deque
 from datetime import UTC, date, datetime
 
-from trade_defence_desk import demo, desk_data, desk_feed, extract, free_reads, stage, stage_reads
+from trade_defence_desk import (
+    demo,
+    desk_data,
+    desk_feed,
+    extract,
+    free_reads,
+    stage,
+    stage_reads,
+    verify,
+)
 
 KEPT = 5  # new reads of each act that can be opened again
 RESULT = {
     "agree": "Python and AI agree. Accepted.",
     "reg": "Neither found a rate. Registered: duty may be collected later.",
 }
+# why a quote did not pass: part of the message of verify.quote_gate, and what the page says
+NOT_PASSED = [
+    ("is empty", "The value or its quote is empty"),
+    ("not word for word", "Not word for word in the part of the act it names"),
+    ("was not given", "It names a part the act does not have"),
+    ("not inside its quote", "The value is not in this quote"),
+    ("does not look like", "The value has the wrong form"),
+    ("is not in the CN", "The code is not in the EU's list of goods codes"),
+]
 
 
 def count(n: int, word: str) -> str:
@@ -118,19 +136,40 @@ def _quotes(f: stage.Fetched, v: stage.Verdict) -> dict:
     for c in v.outcome.checks:
         if c.quote:
             place = f.act.place(c.section_id) if c.section_id else ""
-            key = (c.status == "quote_found", c.quote, place)
+            why = next((why for part, why in NOT_PASSED if part in c.detail), c.detail)
+            key = (c.status == "quote_found", c.quote, place, why)
             seen[key] = seen.get(key, 0) + 1
     quotes = [
         {
             "ok": ok,
             "text": text,
+            "why": why,
             "place": place[:1].upper() + place[1:] + (f", used {n} times" if n > 1 else ""),
         }
-        for (ok, text, place), n in seen.items()
+        for (ok, text, place, why), n in seen.items()
     ]
-    said = f"{v.tally.quotes_found} of {v.tally.quotes} are in the act, word for word"
     all_there = v.tally.quotes_found == v.tally.quotes
+    said = f"{v.tally.quotes_found} of {v.tally.quotes} "
+    said += "are in the act, word for word" if all_there else "passed. The rest needs a person."
     return step(name, said, "", "done" if all_there else "warn", details(quotes=quotes))
+
+
+def _ai_side(mine, twins: list, same: bool) -> list[str]:
+    """
+    What the AI model has for one row of Python's table, and whether it is the same.
+    """
+    if not twins:
+        return ["None", "Differs"]
+    rates = " and ".join(rate_of(t) for t in twins)
+    if same:
+        return [rates, "Same"]
+    if len(twins) > 1:
+        return [rates, "Listed twice"]
+    if rates != rate_of(mine):
+        return [rates, "Differs"]
+    if not verify.same_names(mine.names, twins[0].names):
+        return [f"{rates} for {producer(twins[0])}", "Other name"]
+    return [rates, "Not a plain rate"]
 
 
 def _result(f: stage.Fetched, v: stage.Verdict, answer: dict, kind: str) -> dict:
@@ -144,19 +183,19 @@ def _result(f: stage.Fetched, v: stage.Verdict, answer: dict, kind: str) -> dict
         return step(name, f"{said} Needs a person.", "", "warn")
     if kind == "reg":
         return step(name, RESULT[kind])
-    code = {(r.taric_additional_code, r.category): r for r in theirs}
+    by_key: dict[str, list] = {}
+    for r in theirs:
+        by_key.setdefault(verify._key(r), []).append(r)
     rows = []
     for view, mine in zip(v.rows, v.outcome.extraction.duty_rows, strict=True):
-        other = code.pop((mine.taric_additional_code, mine.category), None)
-        same = "Same" if view.accepted else "Differs"
-        rows.append([producer(mine), rate_of(mine), rate_of(other) if other else "None", same])
-    rows += [[producer(r), "None", rate_of(r), "Differs"] for r in code.values()]
-    more = details(head=["Producer", "Python", "AI", ""], rows=rows)
+        side = _ai_side(mine, by_key.pop(verify._key(mine), []), view.accepted)
+        rows.append([producer(mine), rate_of(mine), *side])
+    rows += [[producer(r), "None", rate_of(r), "Differs"] for left in by_key.values() for r in left]
+    more = details(head=["Producer", "Python", "AI", "Result"], rows=rows)
     if kind == "person":
-        differ = sum(r[3] == "Differs" for r in rows)
-        return step(
-            name, f"{differ} of {count(len(rows), 'row')} differ. Needs a person.", "", "warn", more
-        )
+        passed = sum(r[3] == "Same" for r in rows)
+        said = f"{passed} of {count(len(rows), 'row')} passed. Needs a person."
+        return step(name, said, "", "warn", more)
     return step(name, RESULT.get(kind, ""), more=more)
 
 

@@ -248,12 +248,12 @@
 <div class="behind">
 <when test="s.more.hasFacts"><dl><each of="s.more.facts" as="f"><div><dt>{{ f.k }}</dt><dd>{{ f.v }}</dd></div></each></dl></when>
 <when test="s.more.hasRows"><div class="scroll" tabindex="0" role="group" aria-label="{{ s.more.about }}"><x-table class="{{ s.more.cls }}"><x-thead><x-tr><each of="s.more.head" as="h"><x-th scope="col">{{ h }}</x-th></each></x-tr></x-thead><x-tbody><each of="s.more.rows" as="r"><x-tr><each of="r" as="c"><x-td class="{{ c.cls }}">{{ c.x }}</x-td></each></x-tr></each></x-tbody></x-table></div></when>
-<when test="s.more.hasQuotes"><ul class="found-q" role="list"><each of="s.more.quotes" as="q"><li class="{{ q.cls }}"><icon shape="{{ q.icon }}" size="16" line="2.6"></icon><span>{{ q.text }}<cite>{{ q.place }}</cite></span></li></each></ul></when>
-<when test="s.more.raw"><details class="fold raw"><summary>Its whole answer, as it came<icon shape="down" size="16"></icon></summary><div class="scroll" tabindex="0" role="group" aria-label="The whole answer of the AI model"><pre>{{ s.more.raw }}</pre></div></details></when>
+<when test="s.more.hasQuotes"><ul class="found-q" role="list"><each of="s.more.quotes" as="q"><li class="{{ q.cls }}"><icon shape="{{ q.icon }}" size="16" line="2.6"></icon><span>{{ q.text }}<cite>{{ q.place }}</cite><when test="q.why"><em>{{ q.why }}</em></when></span></li></each></ul></when>
+<when test="s.more.raw"><details class="fold raw"><summary>Its whole answer, as data<icon shape="down" size="16"></icon></summary><div class="scroll" tabindex="0" role="group" aria-label="The whole answer of the AI model"><pre>{{ s.more.raw }}</pre></div></details></when>
 <when test="s.more.link"><p><a href="{{ s.more.link }}" target="_blank" rel="noopener">Open the act on EUR-Lex</a></p></when>
 </div></details></when>
 </li></each></ol>
-<when test="w.hasPast"><details class="fold past"><summary>All results for this act<icon shape="down" size="18"></icon></summary>
+<when test="w.hasPast"><details class="fold past"><summary>Last results for this act<icon shape="down" size="18"></icon></summary>
 <ul role="list"><each of="w.past" as="r"><li><button onclick="{{ r.go }}" aria-pressed="{{ r.on }}"><b>{{ r.at }}</b><span>{{ r.how }}</span><span class="{{ r.chipCls }}">{{ r.chip }}</span></button></li></each></ul>
 </details></when>
 <div class="pf" ref="{{ endRef }}"><when test="w.over"><button class="go" onclick="{{ openResult }}">Open the full example</button><button class="quiet" onclick="{{ again }}">Read it again</button></when><when test="w.reading"><button class="quiet" onclick="{{ skip }}">Show the saved result</button></when></div>

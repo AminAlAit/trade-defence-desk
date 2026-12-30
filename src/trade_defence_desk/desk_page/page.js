@@ -218,7 +218,11 @@ class Desk {
       if (deskTop != null) this.scroller.scrollTop = deskTop; else this.jump(location.hash.slice(1));
       if (!deskWindow) this.focus(this.buttons()[deskFocus]);
     }, { signal });
-    addEventListener('desk-read', () => this.draw(), { signal });
+    addEventListener('desk-read', () => {
+      const sent = this.sent();
+      this.draw();
+      if (sent && !this.next && sent.run.done < 5 && !sent.run.failed) this.look();
+    }, { signal });
     document.addEventListener('keydown', (e) => { if (this.open.watching) this.keys(e); }, { signal, capture: true });
     this.box.addEventListener('click', (e) => { this.pressed = e.target.closest('a, button'); }, { signal, capture: true });
     this.scroller.addEventListener('scroll', () => {
@@ -253,11 +257,18 @@ class Desk {
 
   home() { this.show(''); }
 
-  read(id) { this.start({ pick: id, older: '', saved: false }); }
+  read(id) {
+    this.before = null;
+    this.start({ pick: id, older: '', saved: false });
+  }
 
-  // A result from before: the saved one or one of the last few. The page has the saved one in
-  // short, so that shows at once, and the details follow.
-  older(id) { this.start({ older: id, saved: id === 'saved' }); }
+  // A result from before: the saved one or one of the last few. Until it is here, the result on
+  // the screen stays. While a read runs there is none, so the saved one shows at once in short.
+  older(id) {
+    const sent = this.sent();
+    if (sent && sent.run.done >= 5) this.before = sent;
+    this.start({ older: id, saved: id === 'saved' });
+  }
 
   start(changes) {
     const token = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -276,6 +287,7 @@ class Desk {
   // Asks Python every second until this read is over. A question that gets lost does no harm.
   look() {
     clearTimeout(this.next);
+    this.next = 0;
     const S = this.open, sent = this.sent();
     if (!S.watching || (sent && (sent.run.done >= 5 || sent.run.failed))) return;
     if (Date.now() - this.begun > LONGEST) { this.set({ saved: true }); return; }
@@ -326,7 +338,8 @@ class Desk {
   watchView() {
     const S = this.open, example = this.data.examples[S.pick], sent = this.sent();
     const waiting = { done: 0, steps: example.run.steps.map(({ name }) => ({ name })) };
-    const got = sent && !sent.run.failed ? sent.run : null;
+    const old = !sent && (!S.saved || Date.now() - this.begun < 3000) ? this.before : null;
+    const got = sent && !sent.run.failed && (sent.run.done >= 5 || !S.saved) ? sent.run : old && old.run;
     const run = got || (S.saved || sent ? example.run : waiting), over = run.done >= 5;
     let note = 'Reading now. This can take up to 90 seconds.';
     if (sent && sent.run.failed) note = `${sent.run.failed} This is the saved result of ${example.readOn}.`;
@@ -339,7 +352,7 @@ class Desk {
     const line = (r, at) => ({
       at, how: `${r.model}, ${r.secs} s`, ...KIND[r.kind], on: r.id === run.id, go: () => this.older(r.id),
     });
-    const past = [...(sent ? sent.past : []).map((r) => line(r, r.at)), line(example.run, example.run.at)];
+    const past = [...(sent || old || { past: [] }).past.map((r) => line(r, r.at)), line(example.run, example.run.at)];
     return { note, steps, over, reading: !over, status, past, hasPast: over && past.length > 1 };
   }
 
@@ -355,7 +368,7 @@ class Desk {
       more: more && {
         facts: more.facts.map(([k, v]) => ({ k, v })), hasFacts: more.facts.length > 0,
         head: more.head, hasRows: more.rows.length > 0, cls: `rt c${more.head.length}`, about: `${s.name}: the table`,
-        rows: more.rows.map((r) => r.map((x, c) => ({ x, cls: c === 0 ? '' : x === 'Same' ? 'ok' : x === 'Differs' ? 'no' : 'r' }))),
+        rows: more.rows.map((r) => r.map((x, c) => ({ x, cls: c === 0 ? '' : c < 3 ? 'r' : x === 'Same' ? 'ok' : 'no' }))),
         quotes: more.quotes.map((q) => ({ ...q, cls: q.ok ? 'ok' : 'no', icon: q.ok ? 'agree' : 'wrong' })), hasQuotes: more.quotes.length > 0,
         raw: more.raw, link: more.link && regulation(more.link),
       },

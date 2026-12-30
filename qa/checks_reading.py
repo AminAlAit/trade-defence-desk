@@ -6,11 +6,19 @@ from __future__ import annotations
 
 import re
 
-from qa.pages import record, saved_examples  # noqa: F401
+from qa.pages import record, saved_answer, saved_examples  # noqa: F401
+from qa.server import App, WritingModel
 
 BOX = "[role=dialog]"
 PICKS = {"Thermal paper": "2656", "Furfuryl alcohol": "2647", "Car tyres": "2650"}
 OVER = re.compile("Read it again")
+NOTES = """() => {
+  const root = document.querySelector('[data-testid="stBidiComponentIsolated"]').shadowRoot;
+  const note = root.querySelector('.note');
+  window.notes = [];
+  new MutationObserver(() => window.notes.push(note.textContent))
+    .observe(note, { childList: true, characterData: true, subtree: true });
+}"""
 
 
 def check_opens_and_closes(bench, see):
@@ -89,8 +97,8 @@ def check_from_example(bench, see):
 
 def check_steps_open(bench, see):
     """
-    Each step opens with a click and with the keyboard and shows what is behind it. It stays open
-    when another result is shown, and is closed again for a new read.
+    Each step opens with a click and with the keyboard and shows what is behind it. All are closed
+    again for a new read.
     """
     w = bench.window()
     w.open("/")
@@ -112,6 +120,54 @@ def check_steps_open(bench, see):
     w.button("Read it again").click()
     w.page.wait_for_timeout(300)
     see(w.find(".steps .behind:visible").count() == 0, "a new read starts with open steps")
+
+
+def check_answer_comes_in(bench, see):
+    """
+    With a pretend AI model: its text shows while it writes, an open step stays open, and the end
+    shows its result. Two results later the older ones open from the list. The list, the open step
+    and the focus stay where they are, and nothing claims to be read again.
+    """
+    if not bench.local:
+        bench.skip("only on a laptop")
+    model = WritingModel(6, saved_answer("2656")["reading"])
+    app = App(keep_keys=False, OMNIROUTE_URL=model.url, OMNIROUTE_KEY="x")
+    try:
+        w = bench.window(url=app.url)
+        w.open("/")
+        w.button("Watch it read an act").click()
+        w.find(".heard").wait_for(timeout=60_000)
+        see("letters so far" in w.text(".steps li.busy"), "the letters are not counted")
+        step = w.find(".steps details:not(.raw)").nth(1)
+        step.locator("summary").first.click()
+        for n in (1, 2):
+            w.frame.get_by_role("button", name=OVER).wait_for(timeout=60_000)
+            see("Read just now, in" in w.text(BOX), f"read {n}: {w.text('.note')!r}")
+            see(f"by pretend-{n}" in w.text(BOX), f"read {n}: the AI model is not named")
+            see("13 of 13 are in the act" in w.text(BOX), f"read {n}: the quotes")
+            if n == 1:
+                see(step.locator(".behind").is_visible(), "the open step closed at the end")
+                w.button("Read it again").click()
+                w.find(".heard").wait_for(timeout=60_000)
+        step.locator("summary").first.click()
+        w.find(".past > summary").click()
+        w.frame.evaluate(NOTES)
+        lines = w.find(".past button")
+        see(lines.count() == 3, f"{lines.count()} results in the list, not 3")
+        for i, note, by in [(1, "Read on ", "pretend-1"), (2, "This is the saved result", "")]:
+            lines.nth(i).click()
+            w.frame.get_by_text(re.compile("^" + note)).first.wait_for()
+            w.page.wait_for_timeout(1500)
+            see(by in w.text(".steps"), f"{note}: the result is not by {by}")
+            see(lines.nth(i).get_attribute("aria-pressed") == "true", f"{note}: not marked")
+            see(lines.nth(i).is_visible(), f"{note}: the list closed")
+            see(step.locator(".behind").is_visible(), f"{note}: the open step closed")
+            see(w.focused() == lines.nth(i).inner_text(), f"{note}: focus on {w.focused()!r}")
+        notes = w.frame.evaluate("window.notes")
+        see(not [n for n in notes if "Reading now" in n], f"notes on the way: {notes}")
+    finally:
+        app.stop()
+        model.stop()
 
 
 def check_new_read(bench, see):

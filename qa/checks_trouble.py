@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from qa.server import App
+from qa.server import App, SlowModel
 
 BOX = "[role=dialog]"
 NOWHERE = "http://localhost:1/v1"  # nothing answers there
@@ -52,6 +52,29 @@ def check_ai_down(bench, see):
         see("saved result of" in text, "it does not say that this is a saved read")
     finally:
         app.stop()
+
+
+def check_stops_while_reading(bench, see):
+    """
+    When the app stops in the middle of a read, the window shows the saved read after 110 seconds.
+    The check turns the clock of the page forward.
+    """
+    _local(bench)
+    model = SlowModel(100)
+    app = App(keep_keys=False, OMNIROUTE_URL=model.url, OMNIROUTE_KEY="x")
+    try:
+        w = bench.window(url=app.url)
+        w.page.clock.install()
+        w.open("/")
+        w.button("Watch it read an act").click()
+        w.find(".steps li.busy", has_text="Waiting for the AI model").wait_for(timeout=60_000)
+        app.stop()
+        w.page.clock.run_for(112_000)
+        w.frame.get_by_text("This is the saved result of").first.wait_for()
+        see(w.find(".steps li.busy").count() == 0, "a step still looks busy")
+    finally:
+        app.stop()
+        model.stop()
 
 
 def check_no_internet(bench, see):

@@ -101,46 +101,55 @@
       {
        "ok": true,
        "text": "imposing a definitive countervailing duty and definitively collecting the provisional duty imposed on imports of certain lightweight thermal paper originating in the People’s Republic of China",
+       "why": "",
        "place": "The title"
       },
       {
        "ok": true,
        "text": "originating in the People’s Republic of China",
+       "why": "",
        "place": "Article 1(1)"
       },
       {
        "ok": true,
        "text": "A definitive countervailing duty is imposed on imports of lightweight thermal paper, defined as thermal paper having a basis weight of 65 g/m2 or less",
+       "why": "",
        "place": "Article 1(1)"
       },
       {
        "ok": true,
        "text": "currently classified under CN codes ex 4809 90 00 , ex 4811 90 00 , ex 4816 90 00 and ex 4823 90 85",
+       "why": "",
        "place": "Article 1(1), used 4 times"
       },
       {
        "ok": true,
        "text": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+       "why": "",
        "place": "Article 4"
       },
       {
        "ok": true,
        "text": "The amounts secured by way of the provisional countervailing duty under Implementing Regulation (EU) 2026/1914 imposing a provisional countervailing duty on imports of certain lightweight thermal paper originating in the People’s Republic of China shall be definitively collected.",
+       "why": "",
        "place": "Article 2, used 2 times"
       },
       {
        "ok": true,
        "text": "The application of the individual countervailing duty rates specified for the company mentioned in paragraph 2 shall be conditional upon presentation to the Member States’ customs authorities of a valid commercial invoice, on which shall appear a declaration dated and signed by an official of the entity issuing such invoice, identified by name and function, drafted as follows",
+       "why": "",
        "place": "Article 1(3)"
       },
       {
        "ok": true,
        "text": "The duty is applicable as of 10 May 2026 at the rates set out in Article 1(2).",
+       "why": "",
        "place": "Article 3"
       },
       {
        "ok": true,
        "text": "which were registered under Implementing Regulation (EU) 2026/313",
+       "why": "",
        "place": "Article 3"
       }
      ],
@@ -159,7 +168,7 @@
       "Producer",
       "Python",
       "AI",
-      ""
+      "Result"
      ],
      "rows": [
       [
@@ -282,26 +291,31 @@
       {
        "ok": true,
        "text": "A definitive anti-dumping duty is imposed",
+       "why": "",
        "place": "Article 1(1)"
       },
       {
        "ok": true,
        "text": "originating in the Republic of Korea",
+       "why": "",
        "place": "Article 1(1)"
       },
       {
        "ok": true,
        "text": "certain heavyweight thermal paper, defined as thermal paper which weighs more than 65 g/m2",
+       "why": "",
        "place": "Article 1(1)"
       },
       {
        "ok": true,
        "text": "currently falling under CN codes ex 4809 90 00 , ex 4811 59 00 and ex 4811 90 00",
+       "why": "",
        "place": "Article 1(1), used 3 times"
       },
       {
        "ok": true,
        "text": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+       "why": "",
        "place": "Article 2"
       }
      ],
@@ -320,7 +334,7 @@
       "Producer",
       "Python",
       "AI",
-      ""
+      "Result"
      ],
      "rows": [
       [
@@ -426,26 +440,31 @@
       {
        "ok": true,
        "text": "originating in the People's Republic of China",
+       "why": "",
        "place": "Article 1(1)"
       },
       {
        "ok": true,
        "text": "imports into the Union of furfuryl alcohol (C4H3O-CH2OH), currently falling under CAS numbers 98-00-0 classified under CN code ex 2932 13 00 (TARIC code 2932 13 00 30) and originating in the People's Republic of China",
+       "why": "",
        "place": "Article 1(1)"
       },
       {
        "ok": true,
        "text": "classified under CN code ex 2932 13 00 (TARIC code 2932 13 00 30)",
+       "why": "",
        "place": "Article 1(1)"
       },
       {
        "ok": true,
        "text": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+       "why": "",
        "place": "Article 2"
       },
       {
        "ok": true,
        "text": "COMMISSION IMPLEMENTING REGULATION (EU) 2026/2647 of 1 December 2026 making imports of furfuryl alcohol originating in the People's Republic of China subject to registration with a view to allowing the levy of anti-dumping duties on the imports subject to registration",
+       "why": "",
        "place": "The title"
       }
      ],
@@ -618,41 +637,49 @@
       {
        "ok": true,
        "text": "imposing a definitive anti-dumping duty and definitively collecting the provisional duty imposed on imports of PET Spunbond originating in People’s Republic of China",
+       "why": "",
        "place": "The title"
       },
       {
        "ok": true,
        "text": "originating in the People’s Republic of China",
+       "why": "",
        "place": "Article 1(1)"
       },
       {
        "ok": true,
        "text": "A definitive anti-dumping duty is imposed on imports of certain non-woven needle-punched sheets of polyester filaments, whether or not reinforced by glass fibres",
+       "why": "",
        "place": "Article 1(1)"
       },
       {
        "ok": true,
        "text": "currently falling under CN codes ex 5603 13 90 , 5603 14 20 and ex 5603 14 80",
+       "why": "",
        "place": "Article 1(1), used 3 times"
       },
       {
        "ok": true,
        "text": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+       "why": "",
        "place": "Article 4"
       },
       {
        "ok": true,
        "text": "The amounts secured by way of the provisional anti-dumping duty under Commission Implementing Regulation (EU) 2026/1063 shall be definitively collected.",
+       "why": "",
        "place": "Article 2, used 2 times"
       },
       {
        "ok": true,
        "text": "on which shall appear a declaration dated and signed by an official of the entity issuing such invoice, identified by his/her name and function, drafted as follows: ‘I, the undersigned, certify that the (volume in tonnes) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in the People’s Republic of China. I declare that the information provided in this invoice is complete and correct.’",
+       "why": "",
        "place": "Article 1(3)"
       },
       {
        "ok": true,
        "text": "Article 1(2) may be amended to add new exporting producers from the People’s Republic of China and make them subject to the appropriate weighted average anti-dumping duty rate for cooperating companies not included in the sample.",
+       "why": "",
        "place": "Article 3"
       }
      ],
@@ -671,7 +698,7 @@
       "Producer",
       "Python",
       "AI",
-      ""
+      "Result"
      ],
      "rows": [
       [
@@ -1095,36 +1122,43 @@
       {
        "ok": true,
        "text": "A definitive countervailing duty is imposed",
+       "why": "",
        "place": "Article 1(1)"
       },
       {
        "ok": true,
        "text": "originating in the People’s Republic of China",
+       "why": "",
        "place": "Article 1(1)"
       },
       {
        "ok": true,
        "text": "imports of new pneumatic tyres, of rubber, of a kind used",
+       "why": "",
        "place": "Article 1(1)"
       },
       {
        "ok": true,
        "text": "currently falling under CN codes 4011 10 00 and 4011 20 10",
+       "why": "",
        "place": "Article 1(1), used 2 times"
       },
       {
        "ok": true,
        "text": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+       "why": "",
        "place": "Article 3"
       },
       {
        "ok": true,
        "text": "amending Implementing Regulation (EU) 2026/1540",
+       "why": "",
        "place": "The title"
       },
       {
        "ok": true,
        "text": "‘I, the undersigned, certify that the (volume in unit we are using) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in the People’s Republic of China. I declare that the information provided in this invoice is complete and correct.’",
+       "why": "",
        "place": "Article 1(3)"
       }
      ],
