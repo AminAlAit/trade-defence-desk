@@ -4,7 +4,7 @@
 <div class="sky port">
 <header class="top"><div class="wrap">
 <button class="brand" onclick="{{ goHome }}">Trade Defence Desk</button>
-<nav aria-label="On this page"><a href="#found">New acts</a><a href="#examples">Examples</a><a href="#trust">Can I trust it?</a><a href="#about">About</a></nav>
+<nav aria-label="Menu"><a href="#found">New acts</a><a href="#examples">Examples</a><a href="#trust">Can I trust it?</a><a href="#built">How it's built</a><a href="#about">About</a></nav>
 </div></header>
 <div class="wrap">
 <h1>{{ page.looks }}</h1>
@@ -223,7 +223,7 @@
 </section>
 <section>
 <h2>What it is built with</h2>
-<p>Python, Streamlit, scikit-learn, Postgres, GitHub Actions and free AI models. <a href="https://github.com/AminAlAit/trade-defence-desk" target="_blank" rel="noopener">Code on GitHub</a></p>
+<p>Python, Postgres, GitHub Actions, scikit-learn, Streamlit and free AI models. <a href="#built">How it's built</a></p>
 <p class="muted small">Act texts: EU Publications Office. Only the Official Journal of the EU is authentic.</p>
 </section>
 </div>
@@ -231,7 +231,92 @@
 </div>
 </when>
 
-<footer class="foot"><div class="wrap"><span>A student project by Amin, Suma and Shiar. Not an EU service.</span><span class="fl"><a href="#about">About this app</a><a href="https://github.com/AminAlAit/trade-defence-desk" target="_blank" rel="noopener">Code on GitHub</a></span></div></footer>
+<when test="isBuilt">
+<div class="sky">
+<header class="top"><div class="wrap"><button class="brand" onclick="{{ goHome }}">Trade Defence Desk</button></div></header>
+<div class="wrap">
+<button class="back" onclick="{{ goHome }}"><icon shape="back" size="16"></icon>First page</button>
+<section class="ch one"><div><h1>How it's built</h1><p class="intro">A daily batch pipeline on GitHub Actions, for about 10 new acts a month. Job 1 loads them into Postgres. Job 2 reads them with a Python parser and an AI model, and publishes the result for this app. <a href="https://github.com/AminAlAit/trade-defence-desk" target="_blank" rel="noopener">Code on GitHub</a></p></div></section>
+<section class="job">
+<div class="jh"><h2>Job 1: load</h2><p>Planned for 06:30 UTC every day, but GitHub starts it hours later. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/.github/workflows/daily.yaml" target="_blank" rel="noopener">daily.yaml</a></p></div>
+<ol role="list">
+<li class="crate reg"><b>Find</b><span>SPARQL query on the EU's catalogue, last 7 days</span></li>
+<li class="crate reg"><b>Download</b><span>The act as XHTML, over HTTP</span></li>
+<li class="crate reg"><b>Classify</b><span>Rules on the title give the type of act</span></li>
+<li class="crate reg"><b>Split</b><span>lxml cuts the text into sections with stable IDs</span></li>
+<li class="crate store"><b>Load into Postgres</b><span>One transaction for each act</span></li>
+</ol>
+</section>
+<section class="job">
+<div class="jh"><h2>Job 2: read</h2><p>Starts when job 1 ends, since 30 December 2026. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/.github/workflows/feed.yaml" target="_blank" rel="noopener">feed.yaml</a></p></div>
+<ol role="list">
+<li class="crate reg"><b>Find</b><span>The same query, last 45 days</span></li>
+<li class="crate reg"><b>Download</b><span>Again from the EU, not from Postgres</span></li>
+<li class="duo"><ul role="list" aria-label="Two separate reads">
+<li class="crate reg"><b>Parse</b><span>Python reads the duty table</span></li>
+<li class="crate reg"><b>Extract</b><span>An AI model (LLM) reads the act, with structured output</span></li>
+</ul></li>
+<li class="crate reg"><b>Compare</b><span>If rates or producers differ, the act is marked for manual review</span></li>
+<li class="crate store"><b>Publish for this app</b><span>One JSON file on its own Git branch</span></li>
+</ol>
+</section>
+</div>
+</div>
+<div class="wrap">
+<section class="sec lean">
+<h2>Failure handling</h2>
+<ul class="ways" role="list">
+<li><b>Duplicate act</b><p>The load is idempotent: the act's official number (CELEX) is the primary key, and stored acts are skipped.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/pipeline.py" aria-label="pipeline.py: Duplicate act" target="_blank" rel="noopener">pipeline.py</a></li>
+<li><b>Missed run or late act</b><p>Each run looks back by signing date, job 1 by 7 days and job 2 by 45. Some acts come out weeks after signing, so Postgres can miss them.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/desk_feed.py" aria-label="desk_feed.py: Missed run or late act" target="_blank" rel="noopener">desk_feed.py</a></li>
+<li><b>One act fails</b><p>The others still run. Job 1 logs every step in <code>run_event</code>, with status, error and duration.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/pipeline.py" aria-label="pipeline.py: One act fails" target="_blank" rel="noopener">pipeline.py</a></li>
+<li><b>New table layout</b><p>The parser is built to stop, not to guess. It can still misread a table, so the AI model has to agree.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/parse_tables.py" aria-label="parse_tables.py: New table layout" target="_blank" rel="noopener">parse_tables.py</a></li>
+<li><b>The AI model invents something</b><p>Rates and producers must match the parser's. Other values need a quote from the act, but a failed quote doesn't stop the act yet.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/verify.py" aria-label="verify.py: The AI model invents something" target="_blank" rel="noopener">verify.py</a></li>
+<li><b>The AI model doesn't answer</b><p>A gateway tries the next model on a list. Job 2 asks again at the next checks, 7 times at most.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/desk_feed.py" aria-label="desk_feed.py: The AI model doesn't answer" target="_blank" rel="noopener">desk_feed.py</a></li>
+</ul>
+</section>
+</div>
+<div>
+<div class="wrap two words">
+<div>
+<section>
+<h2>Data model</h2>
+<ul class="model" role="list">
+<li><p><code>run</code><i><icon shape="next" size="14"></icon><span class="vh">has many</span><code>run_event</code></i></p><span>Each run and its steps, the audit table</span></li>
+<li><p><code>act</code><i><icon shape="next" size="14"></icon><span class="vh">has many</span><code>act_section</code></i></p><span>Each act, and its text in sections</span></li>
+<li><p><code>act</code><i><icon shape="next" size="14"></icon><span class="vh">has many</span><code>measure</code></i><i><icon shape="next" size="14"></icon><span class="vh">has many</span><code>measure_rate</code></i><i><icon shape="next" size="14"></icon><span class="vh">has many</span><code>company_alias</code></i></p><span>The duty an act sets, its rates with their dates, and the names of each producer</span></li>
+</ul>
+<p>Each arrow is one to many. Job 1 fills the first two rows. The tables for duties hold only sample acts so far. <a href="https://github.com/AminAlAit/trade-defence-desk/tree/main/sql" target="_blank" rel="noopener">SQL files</a></p>
+</section>
+<section>
+<h2>Tests</h2>
+<p><b>Code:</b> more than 800 tests, a linter and a type checker run on every pull request.</p>
+<p><b>App:</b> a script clicks through every page in a real browser, before a merge and after a deploy. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/qa/sweep.py" target="_blank" rel="noopener">sweep.py</a></p>
+<p><b>Extraction:</b> we labelled 25 unseen acts by hand, and 19 of them have a table of companies. Our goal: 90% of the acts the app accepts are right. It accepted 3, and 1 was right, so we missed the goal. The other 16 were marked for manual review. Today the app uses other AI models. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/docs/10_EVALUATION.md" target="_blank" rel="noopener">Test report</a></p>
+<details class="fold"><summary>Entity matching<icon shape="down" size="18"></icon></summary>
+<p>Do two spellings mean the same company? On 291 labelled pairs, a random forest and a plain spelling score each accepted one wrong pair. The random forest left 39% of the pairs to a person, the spelling score 60%. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/reports/b11_name_matcher.md" target="_blank" rel="noopener">Report</a></p>
+</details>
+</section>
+</div>
+<div>
+<section>
+<h2>What we would change</h2>
+<ul class="dots">
+<li>Nothing public reads Postgres yet. Job 1 should also store the raw acts, and job 2 should read them and write its results there.</li>
+<li>If an act can't be split, job 1 stores it without its text, never tries again and still ends green. It should retry and send an alert.</li>
+<li>The tests that need Postgres should run on pull requests. Today they are skipped there.</li>
+<li>New columns need a migration tool. <code>CREATE TABLE IF NOT EXISTS</code> never changes an existing table.</li>
+</ul>
+</section>
+<section>
+<h2>Tools</h2>
+<dl class="tools"><div><dt>Ingestion</dt><dd>httpx, SPARQL, lxml</dd></div><div><dt>Storage</dt><dd>Postgres, psycopg 3, plain SQL</dd></div><div><dt>Validation</dt><dd>Pydantic</dd></div><div><dt>AI models</dt><dd>PydanticAI, a gateway to free models</dd></div><div><dt>Entity matching</dt><dd>scikit-learn, Optuna, RapidFuzz, MLflow</dd></div><div><dt>Serving</dt><dd>Streamlit. FastAPI only locally</dd></div><div><dt>Development</dt><dd>Docker Compose, uv, Ruff, pytest, Playwright</dd></div></dl>
+</section>
+</div>
+</div>
+</div>
+</when>
+
+<footer class="foot"><div class="wrap"><span>A student project by Amin, Suma and Shiar. Not an EU service.</span><span class="fl"><a href="#about">About this app</a><a href="#built">How it's built</a><a href="https://github.com/AminAlAit/trade-defence-desk" target="_blank" rel="noopener">Code on GitHub</a></span></div></footer>
 </div>
 
 <when test="watching">
