@@ -49,9 +49,9 @@ def client(runs: list[str], found: list[str]) -> httpx.Client:
     def answer(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         if url.startswith(desk_feed.RUNS):
-            return httpx.Response(
-                200, json={"workflow_runs": [{"run_started_at": r} for r in runs]}
-            )
+            ours = [{"run_started_at": r, "event": "schedule"} for r in runs]
+            other = {"run_started_at": "2026-12-24T12:00:00Z", "event": "pull_request"}
+            return httpx.Response(200, json={"workflow_runs": [*ours, other]})
         if url.startswith(ingest.SPARQL_URL):
             rows = [
                 {

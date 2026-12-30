@@ -24,11 +24,12 @@ from trade_defence_desk.desk_data import count, day_name, german, long_day
 from trade_defence_desk.triage import triage
 
 RUNS = "https://api.github.com/repos/AminAlAit/trade-defence-desk/actions/workflows/daily.yaml/runs"
+OUR_RUNS = ("schedule", "workflow_dispatch")
 PLANNED = timedelta(hours=6, minutes=30)  # the daily job is planned for 06:30 UTC
 LOOK_BACK = 10  # days; the catalogue sometimes lists an act days after its date
 PATIENCE = 240.0  # seconds for one answer of the free AI models
 AI_TIME = 25 * 60.0  # seconds for all AI reads of one update; the job has 35 minutes
-TRIES = 3  # checks in which an act without an AI answer is read again
+TRIES = 7  # checks in which an act without an AI answer is read again
 NO_ANSWER = "No AI answer yet"
 NOT_ASKED = "Not read by the AI yet"
 CORRECTED = "Corrected by the EU"
@@ -114,7 +115,9 @@ def new_checks(client: httpx.Client, last_day: str) -> list[dict]:
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     response = client.get(RUNS, params={"status": "success", "per_page": 100}, headers=headers)
     response.raise_for_status()
-    started = sorted(run["run_started_at"] for run in response.json()["workflow_runs"])
+    runs = response.json()["workflow_runs"]
+    # a pull request can bring its own workflow with the same name: its runs do not count
+    started = sorted(r["run_started_at"] for r in runs if r["event"] in OUR_RUNS)
     first: dict[str, str] = {}
     for at in started:
         first.setdefault(planned_day(at), at)

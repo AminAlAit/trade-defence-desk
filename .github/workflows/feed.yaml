@@ -3,11 +3,13 @@ name: feed
 # After every daily run: read the new acts twice and write what the desk page shows, as
 # feed.json on the branch desk-data. The page takes that file from there.
 #
-# The AI model needs three secrets: TS_AUTHKEY, OMNIROUTE_URL and OMNIROUTE_KEY, the same as
-# in the app. Without them the record still grows, with Python's read only.
+# The AI model needs three secrets in the environment "feed" of this repository: TS_AUTHKEY,
+# OMNIROUTE_URL and OMNIROUTE_KEY. Without them the record still grows, with Python's read only.
+#
+# Two jobs: the one that runs our code has the keys but can't write to the repository. The one
+# that writes has no keys and runs none of our code.
 
-permissions:
-  contents: write # only for the branch desk-data
+permissions: {}
 
 on:
   workflow_run:
@@ -20,16 +22,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  feed:
+  read:
+    # a pull request can bring its own workflow called "daily": that one does not count
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    environment: feed
+    permissions:
+      contents: read
+      actions: read
     env:
       HAS_KEYS: ${{ secrets.TS_AUTHKEY != '' && secrets.OMNIROUTE_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v3
+        uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
         with:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
@@ -45,17 +55,25 @@ jobs:
       - name: Take the record from its branch, or start with the copy in the repository
         run: |
           mkdir record
-          cd record
-          git init --quiet --initial-branch desk-data
-          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
-          git fetch --quiet --depth 1 origin desk-data && git reset --quiet --hard FETCH_HEAD || true
-          test -f feed.json || cp ../src/trade_defence_desk/desk_page/feed.json feed.json
+          found=0
+          git ls-remote --exit-code origin refs/heads/desk-data > /dev/null || found=$?
+          if [ "$found" -eq 0 ]; then
+            git fetch --quiet --depth 1 origin desk-data
+            git show FETCH_HEAD:feed.json > record/feed.json
+          elif [ "$found" -eq 2 ]; then # there is no such branch yet
+            cp src/trade_defence_desk/desk_page/feed.json record/feed.json
+          else
+            exit 1
+          fi
 
       - name: Connect to the free AI models
         if: env.HAS_KEYS == 'true'
-        uses: tailscale/github-action@v3
+        uses: tailscale/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3
         with:
           authkey: ${{ secrets.TS_AUTHKEY }}
+          version: 1.106.6
+          sha256sum: c5913f5e0ffe507759df6bdc318c6668b808dd798dd48ccdb085403c3b702eb7
+          args: --accept-routes=false --shields-up
 
       - name: Read the new acts
         timeout-minutes: 35
@@ -66,10 +84,41 @@ jobs:
         run: uv run python -m trade_defence_desk.desk_feed record/feed.json
 
       # also after a failed step: what was read until then is kept
-      - name: Put the record back on its branch
+      - name: Hand the record over
         if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: record
+          path: record/feed.json
+          if-no-files-found: ignore
+          retention-days: 5
+
+  keep:
+    needs: read
+    if: ${{ !cancelled() && needs.read.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: record
+          path: new
+
+      - name: Put the record on its branch
+        env:
+          TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          cd record && test -f feed.json || exit 0
+          git init --quiet --initial-branch desk-data record
+          cd record
+          git remote add origin "https://x-access-token:$TOKEN@github.com/$REPOSITORY"
+          if git ls-remote --exit-code origin refs/heads/desk-data > /dev/null; then
+            git fetch --quiet --depth 1 origin desk-data
+            git reset --quiet --hard FETCH_HEAD
+          fi
+          cp ../new/feed.json feed.json
           git add feed.json
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"

@@ -55,9 +55,11 @@ These free models are not the one in our test (`glm-5.3`), so the test results s
 the result to `feed.json` on the branch `desk-data`. The first page takes the list from there. If it
 can't, it uses the copy in `src/trade_defence_desk/desk_page/feed.json`.
 
-The workflow needs three secrets in the GitHub repository for the AI model: `TS_AUTHKEY`,
-`OMNIROUTE_URL` and `OMNIROUTE_KEY`. Without them it still records the daily checks and what Python
-read, and those acts go to a person.
+For the AI model, the workflow needs three secrets: `TS_AUTHKEY`, `OMNIROUTE_URL` and
+`OMNIROUTE_KEY`. Put them in the environment `feed` of the GitHub repository (Settings, Environments),
+and allow only the branch `main` to use it. As plain repository secrets, everyone who can push a
+branch could read them. Use other keys than the app does, so visitors can't use up the workflow's
+reads. Without the secrets, the workflow still records the daily checks and what Python read.
 
 ## Put it online
 
