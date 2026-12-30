@@ -1,6 +1,6 @@
 """
-The demo's parts from lanes B and C. Each part uses the teammate's own code when it is in
-this checkout, and a plain stand-in when it is not. The page always says which one ran.
+The parts around the act: purchase lines, row check, product check and name matcher. Each has
+a plain stand-in for when its code cannot run. The page always says which one ran.
 
 | Part | Real code | Stand-in |
 |---|---|---|
@@ -40,7 +40,7 @@ CLOSE = 80  # a stand-in score from here up asks a person; it never accepts alon
 @dataclass(frozen=True)
 class Source:
     """
-    Who made a step: a teammate's code, or the stand-in, and why the stand-in ran.
+    What ran in a step: the real code, or the stand-in, and why the stand-in ran.
     """
 
     step: str
@@ -77,7 +77,9 @@ def importer_csv() -> tuple[str, Source]:
     The made-up importer Bergmann Outdoor GmbH, as CSV text.
     """
     if SYNTHETIC.exists():
-        return SYNTHETIC.read_text(encoding="utf-8"), Source("Purchase lines", "Suma, B-09", True)
+        return SYNTHETIC.read_text(encoding="utf-8"), Source(
+            "Purchase lines", "made-up lines", True
+        )
     text = EXAMPLE.read_text(encoding="utf-8")
     return text, Source("Purchase lines", "stand-in: the 9 lines of docs/examples", False)
 
@@ -126,7 +128,7 @@ def check_rows(
         report = parse_importer_csv(text, importer)
         lines = [PurchaseLine.model_validate(line.model_dump()) for line in report.lines]
         problems = [RowProblem(p.row, p.line_id, p.reason) for p in report.problems if p.blocking]
-        return lines, problems, Source("Row check", "Shiar, C-13", True)
+        return lines, problems, Source("Row check", "every row", True)
     except Exception as e:  # a crash in the real part must not stop the demo
         lines, problems = _stand_in_rows(text)
         why = f"stand-in, C-13 failed: {type(e).__name__}"
@@ -135,7 +137,7 @@ def check_rows(
 
 # ------------------------------------------------------------------ product check
 
-# Shiar's screen texts (matching.py, C-04), for the stand-in to say the same thing.
+# The screen texts of matching.py, for the stand-in to say the same thing.
 SCREEN = {
     "taric_listed": "The act names this TARIC code.",
     "cn_listed": "The act names this product code.",
@@ -254,7 +256,7 @@ def scope_check(
         except Exception:
             return stand_in(line)
 
-    return scope, Source("Product check", "Shiar, C-04", True)
+    return scope, Source("Product check", "every line", True)
 
 
 # ------------------------------------------------------------------ name matcher
@@ -298,4 +300,4 @@ def matcher() -> tuple[Callable[[str, list[str]], NameMatch], Source]:
             return _stand_in_best(invoice_name, act_names)
 
     kind = "trained model" if model.model is not None else "baseline"
-    return best, Source("Name matcher", f"Suma, B-10, {kind} {model.version}", True)
+    return best, Source("Name matcher", f"{kind} {model.version}", True)

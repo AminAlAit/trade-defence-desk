@@ -188,19 +188,16 @@ with st.sidebar:
         else ":gray-badge[:material/cloud_off: AI Router offline: recorded answers]"
     )
     st.divider()
-    st.markdown("**Who made each step**")
+    st.markdown("**What ran**")
     best, matcher_source = _matcher()
     _, csv_source = demo_parts.importer_csv()
     sources = [
-        demo_parts.Source("Reading and checks", "Amin, lane A", True),
+        demo_parts.Source("Reading and checks", "Python and the AI model", True),
         csv_source,
         matcher_source,
     ]
     sources_box = st.container()
-    st.caption(
-        "Grey: a simple stand-in, until the teammate's part is merged. It asks a person "
-        "whenever it is unsure."
-    )
+    st.caption("Grey: a simple stand-in ran. It asks a person whenever it is unsure.")
     st.divider()
     st.caption(
         "Real: the acts, their rates and producer names. Invented: Bergmann Outdoor GmbH, "
@@ -604,7 +601,7 @@ with stake_tab:
             )
 
 
-# ------------------------------------------------------------------ who made each step
+# ------------------------------------------------------------------ what ran
 
 with sources_box:
     for s in sources:

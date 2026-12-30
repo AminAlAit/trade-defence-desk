@@ -262,7 +262,7 @@ def purchases(key: str) -> str:
 
 def measure(act: StageAct, sections: list[ActSection], title: str) -> Measure:
     """
-    The measure card for Shiar's product check, built by hand: store.py only knows the samples.
+    The measure card for the product check, built by hand: store.py only knows the samples.
     """
     registration = "registration" in title.lower()
     return Measure(
@@ -313,7 +313,7 @@ def _scope(fetched: Fetched):
 
 def check(key: str, fetched: Fetched) -> Checks:
     """
-    Shiar's row and product checks and Suma's name check on the company's lines, at once.
+    The row, product and name checks on the company's lines, at once.
     The names come from Python's table, so nothing waits for the model.
     """
     guard(fetched.celex)
