@@ -168,6 +168,17 @@ def test_without_a_network_the_read_gives_up_early(monkeypatch):
         free_reads.read(fetched("32026R2311"), timeout=20)
 
 
+def test_a_refused_connection_counts_as_not_reached(monkeypatch):
+    """
+    With the real network library: nothing listens on port 1.
+    """
+    monkeypatch.setenv("OMNIROUTE_URL", "http://localhost:1/v1")
+    monkeypatch.setenv("OMNIROUTE_KEY", "k")
+    monkeypatch.setattr(free_reads, "JOINING", 0.1)
+    with pytest.raises(stage_reads.NotReached, match="no connection"):
+        free_reads.read(fetched("32026R2311"), timeout=20)
+
+
 def test_all_pages_share_one_board():
     assert free_reads.shared_board() is free_reads.shared_board()
 

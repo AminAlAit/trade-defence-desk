@@ -19,8 +19,7 @@ from datetime import UTC, date, datetime
 from functools import cache
 from pathlib import Path
 
-import httpx
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, Timeout
 from pydantic_ai import Agent, PromptedOutput
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
 from pydantic_ai.messages import ModelResponse
@@ -39,14 +38,11 @@ ASK_AGAIN = 8.0  # seconds to wait when every model is busy; the key allows 15 r
 KEEP = 600.0  # seconds a fetched act is used again
 NO_USE = (400, 401, 403)  # asking again changes nothing
 REFUSED = (401, 403)  # a wrong or disabled key
-JOINING = 40.0  # seconds to wait for the network: a page that just woke up may still join it
+NO_WAY = ("ConnectError", "ConnectTimeout", "ProxyError")
+JOINING = 25.0  # seconds to wait for the network: a page that just woke up may still join it
 SAVED = Path(__file__).with_name("saved_reads")
-SETTINGS = OpenAIChatModelSettings(
-    temperature=0,
-    max_tokens=32000,
-    timeout=httpx.Timeout(240, connect=5),
-    openai_reasoning_effort="low",
-)
+SETTINGS = OpenAIChatModelSettings(temperature=0, max_tokens=32000, openai_reasoning_effort="low")
+SLOWEST = Timeout(240, connect=5)  # seconds for one answer, and for the connection
 BUDGET = UsageLimits(request_limit=2)  # an answer, and one retry
 FRESH = {"X-OmniRoute-No-Cache": "true"}  # else it repeats its last answer to the same act
 # The free models trip over the quote tool. Code checks every quote after the answer anyway.
@@ -59,7 +55,9 @@ def _model(name: str) -> OpenAIChatModel:
     url, key = os.environ.get("OMNIROUTE_URL"), os.environ.get("OMNIROUTE_KEY")
     if not url or not key:  # never call without the key: its limits only count with it
         raise stage_reads.NotReached("no address or key for the free AI models")
-    client = AsyncOpenAI(base_url=url, api_key=key, max_retries=0, default_headers=FRESH)
+    client = AsyncOpenAI(
+        base_url=url, api_key=key, max_retries=0, default_headers=FRESH, timeout=SLOWEST
+    )
     one_message = OpenAIModelProfile(openai_chat_supports_multiple_system_messages=False)
     return OpenAIChatModel(name, provider=OpenAIProvider(openai_client=client), profile=one_message)
 
@@ -76,7 +74,7 @@ def unreached(e: BaseException | None) -> bool:
     True when no connection came about, so no model saw the question.
     """
     while e is not None:
-        if isinstance(e, httpx.ConnectError | httpx.ConnectTimeout | httpx.ProxyError):
+        if type(e).__name__ in NO_WAY:  # by name: openai brings its own copy of httpx
             return True
         e = e.__cause__ or e.__context__
     return False
