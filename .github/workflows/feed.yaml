@@ -68,6 +68,7 @@ jobs:
 
       - name: Connect to the free AI models
         if: env.HAS_KEYS == 'true'
+        continue-on-error: true # Python reads the acts without them, and the AI models follow later
         uses: tailscale/github-action@6cae46e2d796f265265cfcf628b72a32b4d7cade # v3
         with:
           authkey: ${{ secrets.TS_AUTHKEY }}
@@ -118,6 +119,7 @@ jobs:
             git fetch --quiet --depth 1 origin desk-data
             git reset --quiet --hard FETCH_HEAD
           fi
+          python3 -m json.tool ../new/feed.json > /dev/null
           cp ../new/feed.json feed.json
           git add feed.json
           git diff --cached --quiet && exit 0

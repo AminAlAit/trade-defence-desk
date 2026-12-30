@@ -6,6 +6,7 @@ No test here uses the network.
 import copy
 import gzip
 import json
+from datetime import date
 from pathlib import Path
 
 import httpx
@@ -221,13 +222,68 @@ def test_an_act_nobody_was_asked_about_keeps_its_tries():
     assert act["kind"] == "agree" and act["tries"] == 1
 
 
-def test_after_a_failed_connection_the_update_stops_asking():
+def test_the_catalogue_is_asked_for_acts_signed_weeks_ago(monkeypatch):
+    """
+    Regulation 2025/4 was signed on 17 December and published on 9 January.
+    """
+    asked = []
+    monkeypatch.setattr(ingest, "find_documents", lambda _, a, b: asked.append((a, b)) or [])
+    days = ("2026-12-10", "2027-01-30")
+    feed = {"checks": [{"day": d, "at": f"{d}T13:00:00Z"} for d in days], "acts": []}
+    with client([], []) as http:
+        desk_feed.update(feed, http, saved)
+    [(start, end)] = asked
+    assert (end - start).days >= 40 and end == date(2027, 1, 30)
+
+
+def test_an_act_from_before_the_record_is_not_new():
+    feed = {"checks": copy.deepcopy(FEED["checks"][:1]), "acts": []}
+    with client([], ["32026R2647"]) as http:
+        assert desk_feed.update(feed, http, saved) == "0 new checks, 0 new acts"
+
+
+def test_the_nightly_program_writes_its_file(monkeypatch, tmp_path):
+    path = tmp_path / "feed.json"
+    path.write_text(json.dumps({"checks": FEED["checks"][:1], "acts": []}), encoding="utf-8")
+    http = client(["2026-12-11T13:00:00Z"], ["32026R2656"])
+    monkeypatch.setattr(httpx, "Client", lambda **_: http)
+    monkeypatch.setattr(desk_feed.update, "__defaults__", (saved, lambda: None))
+    assert desk_feed.main([str(path)]) == 0
+    kept = json.loads(path.read_text(encoding="utf-8"))
+    assert len(kept["checks"]) == 2 and [a["act"] for a in kept["acts"]] == ["2026/2656"]
+    assert [p.name for p in tmp_path.iterdir()] == ["feed.json"]
+
+
+def test_an_act_without_a_text_and_an_old_act_that_fails_are_reported(monkeypatch, capsys):
+    """
+    The rest of the update goes on.
+    """
+    old = {**copy.deepcopy(FEED["acts"][-1]), "brief": desk_feed.NOT_ASKED}
+    feed = {"checks": copy.deepcopy(FEED["checks"][:1]), "acts": [old]}
+
+    def broken(*_):
+        raise KeyError("celex")
+
+    def no_text(*_):
+        raise httpx.ReadTimeout("slow")
+
+    monkeypatch.setattr(desk_feed, "ask_again", broken)
+    monkeypatch.setattr(ingest, "download_text", no_text)
+    with client(["2026-12-11T13:00:00Z"], ["32026R2656"]) as http:
+        assert desk_feed.update(feed, http, saved) == "1 new check, 0 new acts"
+    said = capsys.readouterr().out
+    assert "::warning::32026R2656 not downloaded: ReadTimeout" in said
+    assert f"::warning::{old['celex']} not read again: KeyError" in said
+
+
+def test_after_a_failed_connection_the_update_stops_asking(monkeypatch):
     asked = []
 
     def ask(fetched, timeout):
         asked.append(fetched.celex)
         raise stage_reads.NotReached("no network")
 
+    monkeypatch.setattr(desk_feed, "SINCE", date(2026, 12, 1))
     feed = {"checks": copy.deepcopy(FEED["checks"][:1]), "acts": []}
     with client([], ["32026R2656", "32026R2647"]) as http:
         desk_feed.update(feed, http, ask)

@@ -38,7 +38,7 @@ def run(board: stage_reads.Board) -> dict:
     All five reads, one after the other and without threads.
     """
     for celex in stage.all_acts():
-        read = stage_reads.Read(celex, stage.ACTS[celex].company, "waiting", 0.0, 1)
+        read = stage_reads.Read(celex, stage.ACTS[celex].company, "waiting", time.time(), 1)
         board._reads[celex] = read
         board._work(read)
     return dict(board._reads)
@@ -177,6 +177,39 @@ def test_a_refused_connection_counts_as_not_reached(monkeypatch):
     monkeypatch.setattr(free_reads, "JOINING", 0.1)
     with pytest.raises(stage_reads.NotReached, match="no connection"):
         free_reads.read(fetched("32026R2311"), timeout=20)
+
+
+def test_the_public_board_keeps_the_daily_limit(monkeypatch):
+    """
+    The board of the real app, not one built here: one read, then the saved ones and why.
+    """
+    asked = []
+
+    def read(fetched, timeout):
+        asked.append(fetched.celex)
+        return free_reads.saved(fetched.celex)[0]
+
+    monkeypatch.setattr(free_reads, "read", read)
+    monkeypatch.setattr(free_reads.Acts, "get", lambda _, celex: fake_fetch(celex))
+    monkeypatch.setattr(free_reads, "Allowance", lambda real=free_reads.Allowance: real(1))
+    reads = run(free_reads.board())
+    assert len(asked) == 1
+    assert [bool(r.saved) for r in reads.values()] == [False, True, True, True, True]
+    assert {r.reason for r in list(reads.values())[1:]} == {"today's new reads are used up"}
+
+
+def test_the_public_board_counts_only_reads_that_reached_a_model(monkeypatch):
+    asked = []
+
+    def read(fetched, timeout):
+        asked.append(fetched.celex)
+        raise stage_reads.NotReached("no connection")
+
+    monkeypatch.setattr(free_reads, "read", read)
+    monkeypatch.setattr(free_reads.Acts, "get", lambda _, celex: fake_fetch(celex))
+    monkeypatch.setattr(free_reads, "Allowance", lambda real=free_reads.Allowance: real(1))
+    reads = run(free_reads.board())
+    assert len(asked) == len(reads) == 5 and all(r.saved for r in reads.values())
 
 
 def test_all_pages_share_one_board():

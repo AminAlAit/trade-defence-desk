@@ -20,13 +20,14 @@ import httpx
 
 from trade_defence_desk import demo, free_reads, ingest, stage, stage_reads
 from trade_defence_desk.countries import CODES, codes_in
-from trade_defence_desk.desk_data import count, day_name, german, long_day
+from trade_defence_desk.desk_data import count, day_name, german, long_day, page
 from trade_defence_desk.triage import triage
 
 RUNS = "https://api.github.com/repos/AminAlAit/trade-defence-desk/actions/workflows/daily.yaml/runs"
 OUR_RUNS = ("schedule", "workflow_dispatch")
 PLANNED = timedelta(hours=6, minutes=30)  # the daily job is planned for 06:30 UTC
-LOOK_BACK = 10  # days; the catalogue sometimes lists an act days after its date
+LOOK_BACK = 45  # days; the catalogue goes by the day of signing, and 2025/4 came out 23 days later
+SINCE = date(2026, 12, 4)  # the first check looked back to here; older acts are not news
 PATIENCE = 240.0  # seconds for one answer of the free AI models
 AI_TIME = 25 * 60.0  # seconds for all AI reads of one update; the job has 35 minutes
 TRIES = 7  # checks in which an act without an AI answer is read again
@@ -418,11 +419,10 @@ def update(
             try:
                 ask_again(act, client, ask)
                 save()
-            except httpx.HTTPError as e:
-                print(act["celex"], "not read again:", type(e).__name__)
+            except Exception as e:  # one old act never stops the new ones
+                print(f"::warning::{act['celex']} not read again: {type(e).__name__}")
 
-    since = date.fromisoformat(feed["checks"][-1]["day"]) - timedelta(days=LOOK_BACK)
-    start = max(since, date.fromisoformat(feed["checks"][0]["day"]))
+    start = date.fromisoformat(feed["checks"][-1]["day"]) - timedelta(days=LOOK_BACK)
     checks = new_checks(client, feed["checks"][-1]["day"])
     end = german((checks or feed["checks"])[-1]["at"]).date()
     found = ingest.find_documents(client, start, end)  # first: no check without its acts
@@ -437,12 +437,14 @@ def update(
         try:
             raw = ingest.download_text(client, doc.celex)
         except Exception as e:  # the next check asks for it again
-            print(doc.celex, "not downloaded:", type(e).__name__)
+            print(f"::warning::{doc.celex} not downloaded: {type(e).__name__}")
+            continue
+        if published_on(raw, act_number(doc.celex), doc.date_document) < SINCE:
             continue
         try:
             new = entry(doc, raw, since_last, ask)
         except Exception as e:
-            print(doc.celex, "not sorted:", type(e).__name__)
+            print(f"::warning::{doc.celex} not sorted: {type(e).__name__}")
             new = unsorted(doc, since_last)
         if new:
             feed["acts"].append(new)
@@ -463,8 +465,11 @@ def main(argv: list[str]) -> int:
     feed = json.loads(path.read_text(encoding="utf-8"))
 
     def save() -> None:
+        page(feed)  # a record the page can't show is not kept
+        new = path.with_suffix(".new")
         text = json.dumps(feed, indent=1, ensure_ascii=False) + "\n"
-        path.write_text(text, encoding="utf-8", newline="\n")
+        new.write_text(text, encoding="utf-8", newline="\n")
+        new.replace(path)  # so the file is never half written
 
     with httpx.Client(timeout=60) as client:
         print(update(feed, client, save=save))

@@ -3,6 +3,7 @@ The desk page's data: the numbers of the examples, and the quay with its daily c
 """
 
 import gzip
+import itertools
 import json
 import re
 from datetime import UTC, date, datetime, timedelta
@@ -54,8 +55,9 @@ def test_the_examples_say_what_the_saved_reads_give(number):
     assert example["secs"] == round(answer["latency_ms"] / 1000)
     assert example["readOn"] == desk_data.long_day(date.fromisoformat(kept["read_on"]))
     assert example["quotesFound"] == verdict.tally.quotes_found == verdict.tally.quotes
-    rates = {desk_feed.plain_rate(row["rate"]) for row in stage.python_table(f)}
-    assert {rate for _, rate in example["table"]} == rates
+    # the same rates in the same order, so no producer has the rate of another one
+    rates = [desk_feed.plain_rate(row["rate"]) for row in stage.python_table(f)]
+    assert [rate for _, rate in example["table"]] == [r for r, _ in itertools.groupby(rates)]
     if verdict.low is None:
         assert "eur" not in example
     else:
