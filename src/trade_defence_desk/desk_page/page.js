@@ -31,6 +31,10 @@ const PILES = [
 const FIRST = 5; // acts in the list before "Show all"
 const LONGEST = 110000; // milliseconds until the saved read shows if Python stays silent
 const SVG = 'http://www.w3.org/2000/svg';
+// Streamlit's page around the app, if there is one and it is on the same site.
+const OUTER = (() => {
+  try { return parent !== window && parent.history.state !== undefined ? parent : null; } catch { return null; }
+})();
 
 // ---------------------------------------------------------------- the template
 // {{ name }} is a value, <when test> shows a part, <each of as> repeats one, <icon> draws one.
@@ -160,10 +164,12 @@ class Desk {
     (el || h1).focus({ preventScroll: true });
   }
 
-  // Before a step forward: the place and the button to come back to.
+  // Before a step forward: the place and the button to come back to. Without a "#" in the address,
+  // Streamlit runs the script again on the way back, and online the Forward button is then lost.
   leave() {
     this.keep(this.scroller.scrollTop);
-    history.replaceState({ ...history.state, deskFocus: this.buttons().indexOf(this.pressed) }, '');
+    const here = location.href.includes('#') ? location.href : location.href + '#';
+    history.replaceState({ ...history.state, deskFocus: this.buttons().indexOf(this.pressed) }, '', here);
   }
 
   keep(top) {
@@ -172,12 +178,20 @@ class Desk {
   }
 
   // The reading window has an entry of its own in the browser's history. A page that is opened from
-  // the window takes its place. In a frame, only a "hashchange" tells the outer page the address.
+  // the window takes its place.
   push(hash, state) {
-    const was = location.hash, address = location.href.split('#')[0] + hash;
     const how = history.state && history.state.deskWindow ? 'replaceState' : 'pushState';
-    history[how](state, '', address);
-    if (location.hash !== was) dispatchEvent(new HashChangeEvent('hashchange'));
+    history[how](state, '', location.href.split('#')[0] + hash);
+    this.tell();
+  }
+
+  // Online the app sits in a frame. Streamlit's page around it would add an entry of its own for
+  // each new address, and Back would need two presses. So the address there is changed from here.
+  tell() {
+    if (!OUTER) return;
+    const { pathname, search, hash } = OUTER.location;
+    if (hash === location.hash) return;
+    OUTER.history.replaceState(OUTER.history.state, '', pathname + search + location.hash);
   }
 
   jump(id) {
@@ -190,8 +204,10 @@ class Desk {
     const stop = new AbortController(), { signal } = stop;
     this.stop = () => { stop.abort(); clearTimeout(this.later); clearTimeout(this.next); this.lock(false); };
     history.scrollRestoration = 'manual';
+    addEventListener('hashchange', (e) => e.stopImmediatePropagation(), { signal, capture: true });
     addEventListener('popstate', () => {
       clearTimeout(this.later);
+      this.tell();
       if (this.closing) { this.closing = false; return; }
       const { deskTop, deskFocus, deskWindow = false } = history.state || {};
       this.back = true;

@@ -156,7 +156,8 @@ def check_older_pages(bench, see):
     """
     w = bench.window()
     w.open("/?page=stage", OLDER["/?page=stage"])
-    w.button(re.compile("Read the five acts")).wait_for(timeout=60_000)
+    # all visitors share its reads, so after the first one the button has another name
+    w.button(re.compile("(Read|Back to) the five acts")).wait_for(timeout=60_000)
     see(w.find('[data-testid="stException"]').count() == 0, "an error box on the stage page")
     w.open("/?page=classic", OLDER["/?page=classic"])
     w.page.wait_for_timeout(1500)
@@ -193,6 +194,37 @@ def check_steps_back(bench, see):
     see(w.hash() == "#example-2656", f"the full example is at {w.hash()!r}")
     w.back()
     see(w.hash() == "" and w.find("[role=dialog]").count() == 0, "Back from there is not the start")
+
+
+def check_inside_a_frame(bench, see):
+    """
+    Inside Streamlit's page, as online, one press on Back is one step, Forward works, and the
+    address of the page around the app follows.
+    """
+    w = bench.window()
+    if bench.local:
+        w.open_in_a_frame()
+    else:
+        w.open("/")
+
+    def outside():
+        return w.page.evaluate("location.hash")
+
+    before = w.page.evaluate("history.length")
+    w.find("nav a", has_text="About").click()
+    w.page.wait_for_timeout(1500)
+    see(outside() == "#about", f"the page around the app is at {outside()!r}")
+    more = w.page.evaluate("history.length") - before
+    see(more == 1, f"one click makes {more} steps in the history")
+    for way, title, address in (
+        (w.back, "This app looks", ""),
+        (w.forward, "About this app", "#about"),
+        (w.back, "This app looks", ""),
+    ):
+        way()
+        w.page.wait_for_timeout(1500)
+        see(w.text("h1").startswith(title), f"{way.__name__} shows {w.text('h1')[:40]!r}")
+        see(outside() == address, f"{way.__name__}: the address outside is {outside()!r}")
 
 
 def check_addresses_of_parts(bench, see):

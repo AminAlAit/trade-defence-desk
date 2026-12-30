@@ -9,7 +9,7 @@ from qa.server import App, SlowModel
 
 OWN = ("localhost", "trade-defence-desk.streamlit.app")
 # what Streamlit's cloud itself loads around the app
-CLOUD = ("streamlit.app", "streamlit.io", "streamlitusercontent.com")
+CLOUD = ("streamlit.app", "streamlit.io", "streamlitusercontent.com", "webhooks.fivetran.com")
 
 
 def check_speed(bench, see):
@@ -26,7 +26,8 @@ def check_speed(bench, see):
 
 def check_nothing_foreign(bench, see):
     """
-    The app loads nothing from other companies: no fonts, no trackers.
+    The app loads nothing from other companies: no fonts, no trackers. Streamlit's own page around
+    it, and Streamlit's usage statistics, are not counted online.
     """
     w = bench.window()
     for path in DESK[:3]:

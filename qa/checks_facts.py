@@ -127,6 +127,7 @@ def check_quotes(bench, see):
         w.open(f"/#example-{n}")
         act = act_text(f"32026R{n}")
         quotes = w.find("p.q")
+        quotes.first.wait_for()
         see(quotes.count() == len(saved_examples()[n]["quotes"]), f"{n}: a quote is missing")
         for i in range(quotes.count()):
             place = quotes.nth(i).locator("cite").inner_text()

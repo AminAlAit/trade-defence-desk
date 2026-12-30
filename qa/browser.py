@@ -11,11 +11,18 @@ import time
 from playwright.sync_api import Browser, Error, Frame, Locator, Page
 
 WAKE = re.compile("get this app back up", re.IGNORECASE)
+AROUND = """<!doctype html><title>around</title><iframe src="/" width="1300" height="800"></iframe>
+<script>addEventListener('message', ({ data: { type, hash, queryParams } }) => {
+  if (type === 'UPDATE_HASH' && hash !== location.hash) location.hash = hash;
+  if (type === 'SET_QUERY_PARAM') history.pushState({}, '', location.pathname + queryParams);
+})</script>"""
 START = 180  # seconds; a page that slept online needs about a minute
 START_HERE = 45  # ... and on a laptop
 SCROLLER = '[data-testid="stMain"]'
 # what a browser reports although nothing is wrong with the app
 NOISE = re.compile(r"favicon|streamlitstatus|/_stcore/(health|host-config)", re.IGNORECASE)
+# online: requests of Streamlit's own page around the app, for its sign-in and its statistics
+HOST_PAGE = re.compile(r"heap-api\.com|\.streamlit\.app/api/v\d/", re.IGNORECASE)
 
 
 class Window:
@@ -40,13 +47,26 @@ class Window:
         self.frame: Frame = self.page.main_frame
 
     def _console(self, message) -> None:
-        if message.type == "error" and not NOISE.search(message.text + str(message.location)):
-            self.errors.append(f"console: {message.text[:200]}")
+        about = message.text + str(message.location)
+        if message.type == "error" and not NOISE.search(about) and not HOST_PAGE.search(about):
+            self.errors.append(f"console: {message.text[:200]} {message.location.get('url', '')}")
 
     def _response(self, response) -> None:
         if response.url.startswith("http"):
-            self.hosts.add(re.sub(r"^https?://([^/:]+).*", r"\1", response.url))
+            if self._from_the_app(response):
+                self.hosts.add(re.sub(r"^https?://([^/:]+).*", r"\1", response.url))
             self.weight += int(response.headers.get("content-length") or 0)
+
+    def _from_the_app(self, response) -> bool:
+        """
+        Online, Streamlit's page around the app loads things of its own. Those are not ours.
+        """
+        if "localhost" in self.url:
+            return True
+        try:
+            return "/~/+/" in response.frame.url
+        except Error:  # a frame that is just being replaced
+            return False
 
     def _frame(self, data) -> None:
         self.sent += len(data)
@@ -60,6 +80,17 @@ class Window:
         start = time.monotonic()
         self.page.goto(self.url + path, wait_until="domcontentloaded", timeout=self.patience * 1000)
         return self._drawn(path, ready, start)
+
+    def open_in_a_frame(self) -> None:
+        """
+        On a laptop: the app inside a page that handles its messages the way Streamlit's does.
+        """
+        own = self.url + "/around-the-app"
+        host = {"allowedOrigins": [self.url], "useExternalAuthToken": False}
+        self.page.route(own, lambda r: r.fulfill(content_type="text/html", body=AROUND))
+        self.page.route("**/_stcore/host-config", lambda r: r.fulfill(json=host))
+        self.page.goto(own)
+        self._drawn("the app in a frame", "h1", time.monotonic())
 
     def reload(self) -> None:
         start = time.monotonic()
@@ -92,8 +123,8 @@ class Window:
         self.page.set_viewport_size({"width": width, "height": height})
         self.page.wait_for_timeout(120)
 
-    def find(self, selector: str) -> Locator:
-        return self.frame.locator(selector)
+    def find(self, selector: str, **more) -> Locator:
+        return self.frame.locator(selector, **more)
 
     def show_saved(self) -> None:
         """
