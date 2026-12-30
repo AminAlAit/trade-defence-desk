@@ -28,6 +28,7 @@ OUR_RUNS = ("schedule", "workflow_dispatch")
 PLANNED = timedelta(hours=6, minutes=30)  # the daily job is planned for 06:30 UTC
 LOOK_BACK = 45  # days; the catalogue goes by the day of signing, and 2025/4 came out 23 days later
 SINCE = date(2026, 12, 4)  # the first check looked back to here; older acts are not news
+PAUSES = (60, 240)  # seconds before the catalogue is asked again
 PATIENCE = 240.0  # seconds for one answer of the free AI models
 AI_TIME = 25 * 60.0  # seconds for all AI reads of one update; the job has 35 minutes
 TRIES = 7  # checks in which an act without an AI answer is read again
@@ -411,6 +412,19 @@ def unsorted(doc: ingest.FoundDocument, checks: list[dict]) -> dict:
     }
 
 
+def ask_catalogue(client: httpx.Client, start: date, end: date) -> list[ingest.FoundDocument]:
+    """
+    The EU catalogue gives no answer for minutes at times, so there are three tries.
+    """
+    for pause in PAUSES:
+        try:
+            return ingest.find_documents(client, start, end)
+        except httpx.HTTPError as e:
+            print(f"No answer from the EU catalogue ({type(e).__name__}), again in {pause} seconds")
+            time.sleep(pause)
+    return ingest.find_documents(client, start, end)
+
+
 def update(
     feed: dict, client: httpx.Client, ask=free_reads.read, save: Callable = lambda: None
 ) -> str:
@@ -430,7 +444,7 @@ def update(
     start = date.fromisoformat(feed["checks"][-1]["day"]) - timedelta(days=LOOK_BACK)
     checks = new_checks(client, feed["checks"][-1]["day"])
     end = german((checks or feed["checks"])[-1]["at"]).date()
-    found = ingest.find_documents(client, start, end)  # first: no check without its acts
+    found = ask_catalogue(client, start, end)  # first: no check without its acts
     feed["checks"] += checks
     known = {act["celex"]: act for act in feed["acts"]}
     added = 0
