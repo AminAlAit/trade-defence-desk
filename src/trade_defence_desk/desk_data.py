@@ -89,7 +89,7 @@ def quay(checks: list[dict], acts: list[dict]) -> tuple[list[dict], str]:
     One place for each daily check, the newest on the right. Long quiet times share one place
     when space runs out. The second value is the first day that is shown.
     """
-    days = [
+    days: list[dict] = [
         {"day": date.fromisoformat(c["day"]), "ran": german(c["at"]).date(), "acts": []}
         for c in checks
     ]
@@ -109,7 +109,7 @@ def quay(checks: list[dict], acts: list[dict]) -> tuple[list[dict], str]:
             )
         )
 
-    bays = []
+    bays: list[dict] = []
     for i, run in enumerate(runs):
         last = i == len(runs) - 1
         for d in run if i not in together else []:

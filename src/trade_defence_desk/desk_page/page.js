@@ -140,7 +140,11 @@ class Desk {
 
   // ------------------------------------------------ places and the Back button
 
-  at() { return (location.hash.match(/^#example-(\d+)$/) || [])[1] || ''; }
+  // '' is the first page, 'about' the About page, and a number one of the examples
+  at() {
+    const id = (location.hash.match(/^#(?:example-(\d+)|about)$/) || ['', ''])[1] || location.hash.slice(1);
+    return id === 'about' || this.data.examples[id] ? id : '';
+  }
 
   keep(top) {
     clearTimeout(this.later);
@@ -160,9 +164,9 @@ class Desk {
     history.scrollRestoration = 'manual';
     addEventListener('popstate', () => {
       clearTimeout(this.later);
-      const id = this.at(), top = history.state ? history.state.deskTop : null;
+      const top = history.state ? history.state.deskTop : null;
       this.back = true;
-      this.set({ example: this.data.examples[id] ? id : '', watching: false });
+      this.set({ example: this.at(), watching: false });
       this.back = false;
       if (top != null) this.scroller.scrollTop = top; else this.jump(location.hash.slice(1));
     }, { signal });
@@ -174,6 +178,7 @@ class Desk {
       const link = e.target.closest('a[href^="#"]');
       if (!link) return;
       e.preventDefault();
+      if (link.hash === '#about') { this.show('about'); return; }
       this.keep(this.scroller.scrollTop);
       this.push(link.getAttribute('href'), null);
       this.jump(link.getAttribute('href').slice(1));
@@ -286,7 +291,8 @@ class Desk {
     }));
     const w = this.watchView();
     return {
-      page: D, isHome: !S.example, isCase: !!S.example, k: S.example ? this.exampleView(S.example) : null,
+      page: D, isHome: !S.example, isAbout: S.example === 'about', isCase: !!D.examples[S.example],
+      k: D.examples[S.example] ? this.exampleView(S.example) : null,
       goHome: () => this.home(),
       hero: { ...paper, a: a.trim(), m, b: b.trim(), py: rate, ai: rate, pairs, means: paper.quoteNote.split('. ')[1] },
       refused: { goods: tyres.goods, py: tyres.py, chip: tyres.chip, open: () => this.show('2650') },
@@ -327,7 +333,7 @@ class Desk {
 
   draw() {
     const S = this.open, first = this.shown === null, top = this.scroller.scrollTop, refs = [];
-    if (first && this.data.examples[this.at()]) S.example = this.at();
+    if (first) S.example = this.at();
     const now = document.createElement('div'), view = this.view();
     this.template.childNodes.forEach((c) => build(c, view, now, '', refs));
     patch(this.box, now);
@@ -337,7 +343,7 @@ class Desk {
       this.shown = S.example;
       if (first || this.back) return;
       this.keep(top);
-      this.push(S.example ? '#example-' + S.example : '', 0);
+      this.push(S.example === 'about' ? '#about' : S.example ? '#example-' + S.example : '', 0);
       const h1 = this.root.querySelector('h1');
       h1.tabIndex = -1;
       h1.focus({ preventScroll: true });

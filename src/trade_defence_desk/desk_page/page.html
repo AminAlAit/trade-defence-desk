@@ -3,7 +3,7 @@
 <div class="sky port">
 <header class="top"><div class="wrap">
 <button class="brand" onclick="{{ goHome }}">Trade Defence Desk</button>
-<nav aria-label="On this page"><a href="#found">New acts</a><a href="#examples">Examples</a><a href="#trust">Can I trust it?</a><a href="https://github.com/AminAlAit/trade-defence-desk" target="_blank" rel="noopener">Code</a></nav>
+<nav aria-label="On this page"><a href="#found">New acts</a><a href="#examples">Examples</a><a href="#trust">Can I trust it?</a><a href="#about">About</a></nav>
 </div></header>
 <div class="wrap">
 <h1><span>{{ page.looks }}</span> <span>It accepts a rate only when two readers agree.</span></h1>
@@ -199,7 +199,59 @@
 </main>
 </when>
 
-<footer class="foot"><div class="wrap"><div><b>Who built it</b>Amin, Suma and Shiar, as the final project of an AI and machine learning bootcamp. <a href="https://github.com/AminAlAit/trade-defence-desk" target="_blank" rel="noopener">Code on GitHub</a></div><div><b>Built with</b>Python, Streamlit, scikit-learn, Postgres, GitHub Actions and free AI models.</div><div><b>Good to know</b>Acts come from the EU's public catalogue. Rates come from the acts, never from the customs database. This is not an official EU service.</div></div></footer>
+<when test="isAbout">
+<div class="sky">
+<header class="top"><div class="wrap"><button class="brand" onclick="{{ goHome }}">Trade Defence Desk</button></div></header>
+<div class="wrap">
+<button class="back" onclick="{{ goHome }}"><icon shape="back" size="16"></icon>All acts</button>
+<section class="ch one"><div><h1>About this app</h1></div></section>
+</div>
+</div>
+<main>
+<div class="wrap two words">
+<div>
+<section>
+<h2>What it is</h2>
+<p>Trade Defence Desk reads EU acts that put extra duties on imports, such as anti-dumping duties. It looks up the rate for each producer and shows the sentence in the act where it found it.</p>
+</section>
+<section>
+<h2>What it was made for</h2>
+<p>When a new act comes out, an importer has to check if its suppliers are in it, and at which rate. Today someone reads the act and looks for the names. We wanted to find out how much of that a program can do, and when a person still has to read the act.</p>
+</section>
+<section>
+<h2>Who worked on it</h2>
+<p><a href="https://github.com/AminAlAit" target="_blank" rel="noopener">Amin</a>, <a href="https://github.com/sumalatha0808" target="_blank" rel="noopener">Suma</a> and <a href="https://github.com/ShiarOs" target="_blank" rel="noopener">Shiar</a>. It was our final project in an AI and machine learning bootcamp, from 23 November to 18 December 2026. We added this page after the course.</p>
+</section>
+<section>
+<h2>What it is built with</h2>
+<p>Python, Streamlit, scikit-learn, Postgres, GitHub Actions and free AI models. The <a href="https://github.com/AminAlAit/trade-defence-desk" target="_blank" rel="noopener">code is on GitHub</a>.</p>
+</section>
+</div>
+<div>
+<section>
+<h2>How it works</h2>
+<ol class="nums">
+<li>Once a day, a job looks for new acts in the EU's public catalogue.</li>
+<li>A Python program reads the rates in each new act.</li>
+<li>An AI model reads the same act. It does not see what Python found.</li>
+<li>The app compares the two. If they match, it accepts the rates. If not, a person has to read the act.</li>
+</ol>
+</section>
+<section>
+<h2>What is real and what is made up</h2>
+<p>The acts, the rates and the producers are real. The importers, what they bought and the euro amounts are made up.</p>
+</section>
+<section>
+<h2>What it can't do</h2>
+<p>You can't rely on it yet. In our test it accepted 3 acts, and 2 of them were wrong.</p>
+<p>It does not check the rates against TARIC, the EU's customs database. It is not legal advice, and it is not an EU service. The act texts come from the EU Publications Office. Only the Official Journal of the EU is authentic.</p>
+</section>
+</div>
+</div>
+</main>
+</when>
+
+<footer class="foot"><div class="wrap"><span>A student project by Amin, Suma and Shiar. Not an EU service.</span><span class="fl"><a href="#about">About this app</a><a href="https://github.com/AminAlAit/trade-defence-desk" target="_blank" rel="noopener">Code on GitHub</a></span></div></footer>
 
 <when test="watching">
 <div class="over">

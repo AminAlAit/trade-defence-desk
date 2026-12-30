@@ -6,6 +6,7 @@ act again when a visitor asks. On a laptop: uv run tdd demo --page desk
 
 from __future__ import annotations
 
+import base64
 import importlib
 import sys
 import threading
@@ -14,9 +15,13 @@ import streamlit as st
 
 from trade_defence_desk import desk_data
 
-# Streamlit's own frame, out of the way of the page
+# Streamlit's own frame, out of the way of the page. The font has to be declared out here:
+# a component of its own cannot bring one.
 FRAME = """<style>
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap');
+@font-face {
+  font-family: Archivo; font-weight: 400 900; font-stretch: 62% 125%; font-display: swap;
+  src: url(data:font/woff2;base64,FONT) format("woff2");
+}
 [data-testid="stHeader"], [data-testid="stStatusWidget"] {display: none;}
 [data-testid="stMainBlockContainer"] {padding: 0; max-width: none;}
 [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] {gap: 0;}
@@ -44,6 +49,11 @@ def _get_ready() -> None:
     name = "trade_defence_desk.free_reads"
     if name not in sys.modules:
         threading.Thread(target=importlib.import_module, args=(name,), daemon=True).start()
+
+
+@st.cache_data(show_spinner=False)
+def _font() -> str:
+    return base64.b64encode((desk_data.PAGE / "archivo.woff2").read_bytes()).decode()
 
 
 def _file(name: str) -> str:
@@ -75,7 +85,7 @@ def _show() -> None:
 
 
 st.set_page_config("Trade Defence Desk", layout="wide")
-st.html(FRAME)
+st.html(FRAME.replace("FONT", _font()))
 DESK = st.components.v2.component(
     "trade_defence_desk",
     html=f'<div id="app"></div><template id="page">{_file("page.html")}</template>',

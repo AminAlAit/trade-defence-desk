@@ -191,8 +191,9 @@ a{color:#0B2C37;text-underline-offset:.2em;text-decoration-thickness:1px}a:hover
 
 .foot{background:var(--ink);color:#DCE8EC;margin-top:88px;padding:34px 0 44px;font-size:16px}
 .foot a{color:#fff}
-.foot .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 56px}
-.foot b{display:block;margin-bottom:4px;color:#fff}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 40px}
+.foot .fl{display:flex;flex-wrap:wrap;gap:0 28px}
+.foot a{padding:10px 0}.foot .wrap>span:first-child{padding:10px 0}
 
 /* one act */
 .back{background:none;border:0;padding:10px 0;font-weight:700!important;display:inline-flex;gap:8px;align-items:center;min-height:44px}
@@ -205,6 +206,11 @@ a{color:#0B2C37;text-underline-offset:.2em;text-decoration-thickness:1px}a:hover
 .two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:52px 72px;align-items:start;padding-top:56px}
 .two section+section{margin-top:52px}
 .two .box{margin-top:18px}
+.ch.one{grid-template-columns:minmax(0,1fr)}
+.words p{margin-top:12px;max-width:640px;text-wrap:pretty}
+.words .nums{margin-top:12px;padding-left:24px;list-style:decimal;max-width:640px}
+.words .nums li+li{margin-top:8px}
+.words .nums li::marker{font-weight:800}
 .two h2{font-size:30px;line-height:1.12}
 .two .sub{color:var(--soft);margin-top:6px}
 .tb{width:100%;border-collapse:separate;border-spacing:0;margin-top:12px;font-size:17px}
@@ -314,7 +320,7 @@ a{color:#0B2C37;text-underline-offset:.2em;text-decoration-thickness:1px}a:hover
 .ex{margin-top:20px;gap:28px}.grp+.grp{margin-top:26px}.grp>p{margin:9px 0 11px}.sec .lead{font-size:17px;margin-top:8px}
 .exb,.exb.one{position:relative;display:block;padding:14px 30px 16px 0}.exb>svg{position:absolute;right:2px;top:24px}.exb .eur{margin-top:7px;font-size:22.5px}.exb .c{line-height:1.35}
 .trust{gap:26px}
-.foot .wrap{grid-template-columns:minmax(0,1fr)}.foot{margin-top:48px;padding:26px 0 34px}
+.foot{margin-top:48px;padding:26px 0 34px}
 .ch h1{font-size:36px}.big{font-size:25px}.ch{padding-bottom:30px;gap:22px}
 .lines li{grid-template-columns:minmax(0,1fr)}.lines .m{text-align:left}
 .two{padding-top:40px;gap:44px}.two h2{font-size:27px}.two section+section{margin-top:44px}

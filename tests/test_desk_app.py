@@ -2,6 +2,7 @@
 The desk page in Streamlit: it shows without a key, and a visitor can only ask for the examples.
 """
 
+import re
 import runpy
 from pathlib import Path
 
@@ -49,6 +50,27 @@ def test_the_same_question_twice_starts_one_read(monkeypatch):
     assert not at.exception
     assert asked == ["32026R2650", "32026R2650"]
     assert state["asked"] == {"number": "2650", "token": "b"}
+
+
+def test_the_about_page_says_what_the_app_is_and_who_made_it():
+    html = (desk_data.PAGE / "page.html").read_text(encoding="utf-8")
+    about = html.split('<when test="isAbout">')[1].split("</main>")[0]
+    for words in [
+        "What it is",
+        "Who worked on it",
+        "What it can't do",
+        ">Amin<",
+        ">Suma<",
+        ">Shiar<",
+    ]:
+        assert words in about, words
+
+
+def test_no_page_says_who_made_which_part():
+    files = [*PAGE.parent.glob("*.py"), *desk_data.PAGE.glob("*.json")]
+    for file in files:
+        words = file.read_text(encoding="utf-8").replace("AminAlAit", "")
+        assert not re.search(r"\b(Amin|Suma|Shiar|teammate)\b", words), file.name
 
 
 def test_the_template_has_no_plain_table_tags():
