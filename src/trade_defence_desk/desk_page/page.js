@@ -103,10 +103,14 @@ function patch(was, now) {
 
 // ---------------------------------------------------------------- the page
 
-const lex = (act) => {
-  const [year, n] = act.split('/');
-  return `https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:3${year}R${n.padStart(4, '0')}`;
-};
+const lex = (celex) => `https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:${celex}`;
+// the acts of the examples are all regulations
+const regulation = (act) => { const [year, n] = act.split('/'); return lex(`3${year}R${n.padStart(4, '0')}`); };
+// The act in the reading window. A restart of the server loads the page anew, then its window
+// opens again with the saved read. Some browsers block this memory; then the window stays shut.
+function remember(id) { try { sessionStorage.setItem('deskRead', id); } catch { /* blocked */ } }
+function remembered() { try { return sessionStorage.getItem('deskRead') || ''; } catch { return ''; } }
+const anchor = (act) => 'act-' + act.replace('/', '-');
 
 // The small container: doors shut until both reads are in, open only when both have a result.
 function doors(kind, done, stopped) {
@@ -231,7 +235,7 @@ class Desk {
 
   lead(act) {
     this.set({ act, all: this.open.all || this.data.acts.findIndex((a) => a.act === act) >= FIRST });
-    const row = this.root.getElementById('act-' + act.split('/')[1]);
+    const row = this.root.getElementById(anchor(act));
     row.querySelector('button').focus({ preventScroll: true });
     row.scrollIntoView();
   }
@@ -248,7 +252,7 @@ class Desk {
     if (mine.failed) note = `${mine.failed} This is the saved read of ${example.readOn}.`;
     else if (saved) note = `This is the saved read of ${example.readOn}.`;
     else if (over) note = `Read just now, by Python and by the AI model ${from.model}.`;
-    if (mine.saved && !S.saved) note = `No new read this time: the free AI models gave no answer. ${note}`;
+    if (mine.saved && !S.saved) note = `No new read this time: ${mine.why}. ${note}`;
     const steps = from.steps.map((s, i) => {
       const now = i === from.done && !over, done = i < from.done;
       return {
@@ -263,13 +267,13 @@ class Desk {
   exampleView(id) {
     const e = this.data.examples[id], real = this.data.real, name = real ? e.who : e.who[0].toLowerCase() + e.who.slice(1);
     return {
-      ...e, ...KIND[e.kind], link: lex(e.act), whoLow: name, hasEur: !!e.eur, noEur: !e.eur,
+      ...e, ...KIND[e.kind], link: regulation(e.act), whoLow: name, hasEur: !!e.eur, noEur: !e.eur,
       strCls: e.striped === '0%' ? '' : 'str', hasTable: e.table.length > 0, open: () => this.show(id),
       madeUp: real ? `Importer: ${name}, with made-up purchases.` : `Made-up importer: ${name}.`,
       table: e.table.map(([n, r]) => ({ n, r })),
       lines: e.lines.map(([g, w, v, r, x]) => ({ g, w, c: `${x || v} euros`, v: e.eur ? `${r} of ${v} euros` : 'bought in 2025' })),
       quotes: e.quotes.map(([a, m, b, p]) => ({ a, m, b, p })),
-      moves: e.moves.map(([x, t, a], i) => ({ x, t, a, link: lex(a), cls: i === e.moves.length - 1 ? 'now' : '' })),
+      moves: e.moves.map(([x, t, a], i) => ({ x, t, a, link: regulation(a), cls: i === e.moves.length - 1 ? 'now' : '' })),
       doors: doors(e.kind, 5, e.kind === 'person'), watch: (ev) => this.watch(ev, id),
     };
   }
@@ -302,8 +306,8 @@ class Desk {
         all: () => { this.set({ all: true }); this.jump('found'); },
       })),
       rows: (S.all ? D.acts : D.acts.slice(0, FIRST)).map((r) => ({
-        ...r, ...KIND[r.kind], open: S.act === r.act, arrCls: S.act === r.act ? 'arr up' : 'arr', link: lex(r.act),
-        origin: r.from ? 'from ' + r.from : '', anchor: 'act-' + r.act.split('/')[1],
+        ...r, ...KIND[r.kind], open: S.act === r.act, arrCls: S.act === r.act ? 'arr up' : 'arr', link: lex(r.celex),
+        origin: r.from ? 'from ' + r.from : '', anchor: anchor(r.act),
         toggle: () => this.set({ act: S.act === r.act ? '' : r.act }),
         hasCase: !!r.example, openCase: () => this.show(r.example), diary: r.diary.map(([t, x]) => ({ t, x })),
       })),
@@ -333,7 +337,12 @@ class Desk {
 
   draw() {
     const S = this.open, first = this.shown === null, top = this.scroller.scrollTop, refs = [];
-    if (first) S.example = this.at();
+    if (first) {
+      S.example = this.at();
+      const id = remembered();
+      if (this.data.examples[id]) Object.assign(S, { pick: id, watching: true, saved: true });
+    }
+    remember(S.watching ? S.pick : '');
     const now = document.createElement('div'), view = this.view();
     this.template.childNodes.forEach((c) => build(c, view, now, '', refs));
     patch(this.box, now);

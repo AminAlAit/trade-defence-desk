@@ -115,14 +115,54 @@ def test_the_newer_record_wins(monkeypatch):
     answers = {
         "newer": lambda *_, **__: httpx.Response(200, json=newer, request=request),
         "older": lambda *_, **__: httpx.Response(
-            200, json={**FEED, "checks": FEED["checks"][:3]}, request=request
+            200, json={**FEED, "checks": FEED["checks"][:-1]}, request=request
         ),
         "missing": lambda *_, **__: httpx.Response(404, request=request),
         "broken": lambda *_, **__: httpx.Response(200, text="<html>", request=request),
     }
     for name, answer in answers.items():
         monkeypatch.setattr(httpx, "get", answer)
-        assert desk_data.read_feed() == (newer if name == "newer" else kept), name
+        record = desk_data.Record()
+        assert record.get() == (newer if name == "newer" else kept), name
+        assert record.reached == (name in ("newer", "older")), name
+
+
+def test_a_failed_request_keeps_the_last_good_record(monkeypatch):
+    newer = {
+        **FEED,
+        "checks": [*FEED["checks"], {"day": "2099-01-02", "at": "2099-01-02T13:00:00Z"}],
+    }
+    request = httpx.Request("GET", desk_data.ONLINE)
+    monkeypatch.setattr(
+        httpx, "get", lambda *_, **__: httpx.Response(200, json=newer, request=request)
+    )
+    record = desk_data.Record()
+    assert record.get() == newer
+    monkeypatch.setattr(httpx, "get", lambda *_, **__: pytest.fail("asked again too soon"))
+    assert record.get() == newer
+
+    def gone(*_, **__):
+        raise httpx.ConnectTimeout("no answer")
+
+    monkeypatch.setattr(httpx, "get", gone)
+    record._next = 0
+    assert record.get() == newer and record.reached
+
+
+@pytest.mark.parametrize("fault", [[], {"checks": None}, {"checks": [{"day": "2099-01-01"}]}])
+def test_an_odd_online_record_is_not_used(monkeypatch, fault):
+    request = httpx.Request("GET", desk_data.ONLINE)
+    monkeypatch.setattr(
+        httpx, "get", lambda *_, **__: httpx.Response(200, json=fault, request=request)
+    )
+    record = desk_data.Record()
+    assert record.get()["acts"] and not record.reached
+
+
+def test_the_page_does_not_say_paused_when_it_only_has_the_old_copy():
+    data = desk_data.page(FEED, SOON + timedelta(days=5), reached=False)
+    assert "paused" not in data["last"]
+    assert data["last"].startswith("This list ends on 27 December 2026.")
 
 
 def test_a_new_read_is_told_step_by_step():

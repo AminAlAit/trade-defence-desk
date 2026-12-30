@@ -7,6 +7,8 @@ tests/test_desk_data.py checks their numbers against the saved reads.
 from __future__ import annotations
 
 import json
+import threading
+import time
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -21,6 +23,7 @@ PAGE = Path(__file__).with_name("desk_page")
 FEED = PAGE / "feed.json"  # the copy in the repository, if the newer one cannot be reached
 ONLINE = "https://raw.githubusercontent.com/AminAlAit/trade-defence-desk/desk-data/feed.json"
 REAL_NAMES = False  # True: the importers of the examples carry their "brand" name
+FRESH, RETRY = 600, 30  # seconds until the online record is asked for again; after a failure
 PAUSED = timedelta(days=3)  # without a check for this long, the page says checking has paused
 BERLIN = ZoneInfo("Europe/Berlin")
 QUIET = 14  # days without a new act that get a place of their own on the quay
@@ -34,18 +37,42 @@ NUMBERS = "No One Two Three Four Five Six Seven Eight Nine".split()
 # ------------------------------------------------------------------ the record
 
 
-def read_feed() -> dict:
+def _online() -> dict | None:
     """
-    The newer one of two records: the one the daily job wrote, or the copy in the repository.
+    The record the nightly job wrote. None when it can't be reached or the page can't show it.
     """
-    kept = json.loads(FEED.read_text(encoding="utf-8"))
     try:
         response = httpx.get(ONLINE, timeout=4)
         response.raise_for_status()
-        online = response.json()
-        return max(kept, online, key=lambda feed: feed["checks"][-1]["at"])
-    except (httpx.HTTPError, ValueError, KeyError, IndexError):
-        return kept
+        record = response.json()
+        page(record)
+        return record
+    except Exception as e:  # any fault in it: the page has another record to show
+        print("no online record:", type(e).__name__)
+        return None
+
+
+class Record:
+    """
+    The newest record this server has seen. It starts with the copy in the repository, asks for
+    the online one every ten minutes, and keeps the last good one when that fails.
+    """
+
+    def __init__(self) -> None:
+        self.feed = json.loads(FEED.read_text(encoding="utf-8"))
+        self.reached = False  # the online record was there at least once
+        self._next = 0.0
+        self._lock = threading.Lock()
+
+    def get(self) -> dict:
+        with self._lock:
+            if time.monotonic() >= self._next:
+                online = _online()
+                if online is not None:
+                    self.reached = True
+                    self.feed = max(online, self.feed, key=lambda feed: feed["checks"][-1]["at"])
+                self._next = time.monotonic() + (RETRY if online is None else FRESH)
+            return self.feed
 
 
 def examples() -> dict[str, dict]:
@@ -158,15 +185,28 @@ def _legend(acts: list[dict]) -> list[dict]:
     return [{"kind": kind, "text": text} for kind, n, text in parts if n]
 
 
-def page(feed: dict, now: datetime | None = None) -> dict:
+def _lead(acts: list[dict], same_day: int) -> str:
     """
-    Everything the page draws, as plain data.
+    How many acts were found on their first day. Nothing to say without acts.
+    """
+    if len(acts) > 1:
+        return (
+            f"{same_day} of the {len(acts)} new acts were found on the day the EU published them."
+        )
+    return "It was found on the day the EU published it." if same_day else ""
+
+
+def page(feed: dict, now: datetime | None = None, reached: bool = True) -> dict:
+    """
+    Everything the page draws, as plain data. `reached` is False when only the copy in the
+    repository is there: then nobody knows if the checks go on.
     """
     now = now or datetime.now(UTC)
     checks, acts = feed["checks"], feed["acts"]
     last = checks[-1]
     at = german(last["at"])
-    paused = now - at > PAUSED
+    old = now - at > PAUSED
+    paused = old and reached
     today = sum(a["found"] == last["day"] for a in acts)
     ran = {c["day"]: german(c["at"]).date().isoformat() for c in checks}
     same_day = sum(ran[a["found"]] == a["published"] for a in acts)
@@ -174,6 +214,8 @@ def page(feed: dict, now: datetime | None = None) -> dict:
     late = sum(at > day for day, at in ran.items() if day >= start)
 
     ground = "One place for each daily check."
+    if any(bay["cls"].startswith("tail on") for bay in bays):
+        ground += " A long quiet time shares one."
     if late:
         ground += f" {NUMBERS[late] if late < 10 else late} ran late, after midnight."
     if start > checks[0]["day"]:
@@ -185,22 +227,27 @@ def page(feed: dict, now: datetime | None = None) -> dict:
     for act in acts:
         published = date.fromisoformat(act["published"])
         number = act["act"].split("/")[1]
-        example = number if number in kept else ""
+        example = number if number in kept and kept[number]["act"] == act["act"] else ""
         shown.append(act | {"published": day_name(published), "example": example})
     for example in kept.values():
         if REAL_NAMES:
             example["who"] = example["brand"]
         example["steps"] = saved_steps(example)
     first = date.fromisoformat(checks[0]["day"])
-    lead = f"{same_day} of the {len(acts)} new acts were found on the day the EU published them."
+    if paused:
+        said = f"Daily checking has paused. {when}"
+    elif old:
+        said = f"This list ends on {long_day(at.date())}. The newer part can't be loaded right now."
+    else:
+        said = f"{when} {news}"
     return {
         "looks": f"This desk looks for new EU import duties{'' if paused else ' every day'}.",
         "count": f"{count(len(acts), 'new act')} in {count(len(checks), 'check')}",
         "since": f"since {first.day} {first:%B}",
         "legend": _legend(acts),
-        "last": f"Daily checking has paused. {when}" if paused else f"{when} {news}",
-        "board": f"Found up to {long_day(at.date())}" if paused else "New from the EU",
-        "lead": lead,
+        "last": said,
+        "board": f"Found up to {long_day(at.date())}" if old else "New from the EU",
+        "lead": _lead(acts, same_day),
         "ground": ground,
         "bays": bays,
         "acts": shown,
@@ -260,7 +307,8 @@ def new_steps(read: stage_reads.Read, example: dict) -> dict:
 
     if read.saved:
         steps = saved_steps(example)
-        return {"done": 5, "steps": steps, "kind": example["kind"], "saved": True, "failed": ""}
+        done = {"done": 5, "steps": steps, "kind": example["kind"], "failed": ""}
+        return done | {"saved": True, "why": read.reason or "the free AI models gave no answer"}
 
     v, kind = read.verdict, KIND[read.verdict.status]
     quotes = f"{v.tally.quotes_found} of {v.tally.quotes} found, word for word"
