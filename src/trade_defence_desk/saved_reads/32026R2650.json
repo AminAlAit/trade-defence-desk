@@ -1,0 +1,674 @@
+{
+ "read_on": "2026-12-27",
+ "answer": {
+  "celex": "32026R2650",
+  "provider": "omniroute",
+  "model": "intellect-4",
+  "served": [
+   "prime-intellect/intellect-4:free"
+  ],
+  "prompt_version": "free-75df2bbd",
+  "reading": {
+   "stage": {
+    "value": "definitive",
+    "quote": "A definitive countervailing duty is imposed",
+    "section_id": "art_1.1"
+   },
+   "origins": [
+    {
+     "value": "the People’s Republic of China",
+     "quote": "originating in the People’s Republic of China",
+     "section_id": "art_1.1"
+    }
+   ],
+   "product_text": {
+    "value": "new pneumatic tyres",
+    "quote": "imports of new pneumatic tyres, of rubber, of a kind used",
+    "section_id": "art_1.1"
+   },
+   "cn_codes": [
+    {
+     "value": "4011 10 00",
+     "quote": "currently falling under CN codes 4011 10 00 and 4011 20 10",
+     "section_id": "art_1.1"
+    },
+    {
+     "value": "4011 20 10",
+     "quote": "currently falling under CN codes 4011 10 00 and 4011 20 10",
+     "section_id": "art_1.1"
+    }
+   ],
+   "applies_from_rule": {
+    "value": "the day following that of its publication in the Official Journal of the European Union",
+    "quote": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+    "section_id": "art_3.1"
+   },
+   "previous_act": {
+    "value": "2026/1540",
+    "quote": "amending Implementing Regulation (EU) 2026/1540",
+    "section_id": "tit"
+   },
+   "duty_rows": [
+    {
+     "taric_additional_code": "88DW",
+     "category": "individual",
+     "rate_text": "24,01",
+     "names": [
+      "Shandong Linglong Tyre Co., Ltd."
+     ],
+     "section_id": "art_1.2"
+    },
+    {
+     "taric_additional_code": "88CP",
+     "category": "individual",
+     "rate_text": "23,89",
+     "names": [
+      "Shandong Yongsheng Rubber Group Co., Ltd."
+     ],
+     "section_id": "art_1.2"
+    },
+    {
+     "taric_additional_code": "88CO",
+     "category": "individual",
+     "rate_text": "23,94",
+     "names": [
+      "Chongqing Hankook Tire Co., Ltd.",
+      "Jiangsu Hankook Tire Co., Ltd.",
+      "Hankook Tire China Co., Ltd."
+     ],
+     "section_id": "art_1.2"
+    },
+    {
+     "taric_additional_code": "8999",
+     "category": "residual",
+     "rate_text": "24,01",
+     "names": [],
+     "section_id": "art_1.2"
+    },
+    {
+     "taric_additional_code": "88CQ",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Anhui Jichi Tire Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88CR",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "CHENG SHIN RUBBER (XIAMEN) IND., LTD."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88CS",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "CHENG SHIN TIRE & RUBBER (CHINA) CO., LTD."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88CT",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Continental Tires (China) Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EV",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Cooper (Kunshan) Tire Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88CU",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "DONGYING FANGXING RUBBER CO., LTD."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88CV",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Dongying Zhangao Rubber Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88CW",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Double Coin Group (Anhui) Warrior Tire Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88CX",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Doublestar-Dongfeng Tyre Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EW",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "GITI Radial Tire (Anhui) Company Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88CY",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "GITI Tire (Fujian) Company Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EX",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "GITI Tire (Hualin) Company Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EY",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Goodyear Dalian Tire Company Limited"
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DA",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "HEBEI WANDA TYRE CO., LTD."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DB",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Jining Shenzhou Tyre Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DC",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "KENDA RUBBER (CHINA) CO., LTD."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DD",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "KENDA RUBBER (TIANJIN) CO., LTD."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88FA",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Kumho Tire (Changchun) Co., Inc."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88FB",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Kumho Tire (Tianjin) Co., Inc."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88FC",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Nanjing Kumho Tire Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DE",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "NANKANG (ZHANGJIAGANG FREE TRADE ZONE) RUBBER INDUSTRIAL CO., LTD."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DF",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Pirelli Tyre (Jiaozuo) Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DG",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Pirelli Tyre Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DH",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Prinx Chengshan (Shandong) Tire Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DI",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Qingdao Doublestar Tire Industrial Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DJ",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Qingdao Fullrun Tyre Tech Corp., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DK",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "QINGDAO NEXEN TIRE CORPORATION"
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DL",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Qingdao Sentury Tire Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DM",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Qingzhou Rydanz Rubber Science And Technology Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DN",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Sailun (Dongying) Tire Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DO",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Sailun Group Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DP",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Shaanxi Yanchang Petroleum Group Rubber Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DQ",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Shandong Changlu Hong Tire Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DR",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Shandong Duratti Rubber Corporation Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DS",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Shandong Fengyuan Tire Manufacturing Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DU",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Shandong Haohua Tire Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DV",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Shandong Hongsheng Rubber Technology Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DY",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "SHANDONG MIRAGE TYRES CO., LTD."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88DZ",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Shandong New Continent Tire Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EA",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Shandong Province Sanli Tire Manufacture Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EC",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Shandong Xinghongyuan Tyre Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88ED",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "SHANDONG YONGFENG TYRES CO., LTD."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EE",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Shandong Youyue Rubber Technology Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EF",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Shouguang Firemax Tyre Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EG",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Sichuan Tyre & Rubber Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EH",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Sichuan Yuanxing Rubber Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EI",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Sumitomo Rubber (Changshu) Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EJ",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Sumitomo Rubber (Hunan) Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EK",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Tercelo Tire (Qingzhou) Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EL",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "TIANJIN WANDA TYRE CO., LTD."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EM",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "TRIANGLE TYRE CO., LTD."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EN",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Wanli Tire Corporation Limited"
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EO",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "ZHAOQING JUNHONG CO., LTD."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88EQ",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Zhongyi Rubber Co., Ltd."
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88ER",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "ZODO TIRE CO., LIMITED"
+     ],
+     "section_id": "anx_1.2"
+    },
+    {
+     "taric_additional_code": "88CZ",
+     "category": "cooperating_not_sampled",
+     "rate_text": "24,01",
+     "names": [
+      "GUIZHOU TYRE CO., LTD."
+     ],
+     "section_id": "anx_2.2"
+    },
+    {
+     "taric_additional_code": "88EZ",
+     "category": "cooperating_not_sampled",
+     "rate_text": "24,01",
+     "names": [
+      "JIANGSU GENERAL SCIENCE TECHNOLOGY CO., LTD."
+     ],
+     "section_id": "anx_2.2"
+    },
+    {
+     "taric_additional_code": "88DT",
+     "category": "cooperating_not_sampled",
+     "rate_text": "24,01",
+     "names": [
+      "Shandong Habilead Rubber Co., Ltd."
+     ],
+     "section_id": "anx_2.2"
+    },
+    {
+     "taric_additional_code": "88DX",
+     "category": "cooperating_not_sampled",
+     "rate_text": "24,01",
+     "names": [
+      "Shandong Lutai Rubber Company Limited"
+     ],
+     "section_id": "anx_2.2"
+    },
+    {
+     "taric_additional_code": "88EB",
+     "category": "cooperating_not_sampled",
+     "rate_text": "24,01",
+     "names": [
+      "SHANDONG WANDA BOTO TYRE CO., LTD."
+     ],
+     "section_id": "anx_2.2"
+    },
+    {
+     "taric_additional_code": "88EP",
+     "category": "cooperating_not_sampled",
+     "rate_text": "24,01",
+     "names": [
+      "Zhongce Rubber Group Co., Ltd."
+     ],
+     "section_id": "anx_2.2"
+    },
+    {
+     "taric_additional_code": "88IT",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Bridgestone (Tianjin) Tire Company Limited"
+     ],
+     "section_id": "anx_3.2"
+    },
+    {
+     "taric_additional_code": "88IU",
+     "category": "cooperating_not_sampled",
+     "rate_text": "23,94",
+     "names": [
+      "Bridgestone (Wuxi) Tire Company Limited"
+     ],
+     "section_id": "anx_3.2"
+    }
+   ],
+   "conditions": {
+    "invoice_declaration_required": true,
+    "invoice_declaration": {
+     "value": "I, the undersigned, certify that the (volume in unit we are using) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in the People’s Republic of China. I declare that the information provided in this invoice is complete and correct.",
+     "quote": "‘I, the undersigned, certify that the (volume in unit we are using) of (product concerned) sold for export to the European Union covered by this invoice was manufactured by (company name and address) (TARIC additional code) in the People’s Republic of China. I declare that the information provided in this invoice is complete and correct.’",
+     "section_id": "art_1.3"
+    },
+    "provisional_collection": null,
+    "retroactive_collection": null,
+    "new_exporter_clause": null,
+    "registration_celex": null
+   }
+  },
+  "tokens_in": 4147,
+  "tokens_out": 9474,
+  "requests": 1,
+  "latency_ms": 39671
+ }
+}

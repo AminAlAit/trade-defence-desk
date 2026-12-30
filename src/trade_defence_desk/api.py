@@ -1,7 +1,7 @@
 """
 The API, first cut: health, the acts, their text and their duty rows.
 
-Shiar's case page reads /acts/{celex}/rates. The screens come later.
+A case page would read /acts/{celex}/rates.
 """
 
 from __future__ import annotations

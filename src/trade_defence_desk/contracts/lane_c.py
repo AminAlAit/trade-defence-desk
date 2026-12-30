@@ -1,7 +1,6 @@
 """
 Lane C contracts: Bergmann's CSV, the scope judge, decisions and the log.
 
-Drafted by lane A as contract keeper, owned by lane C. Shiar reviews before the freeze.
 Supplier and PurchaseLine are used by lane B (generator) and lane C (matching).
 Columns follow docs/05_DATA_SCHEMA.md and docs/examples/bergmann_purchase_lines.csv.
 Additions say so in a comment.

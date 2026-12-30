@@ -1,0 +1,57 @@
+{
+ "read_on": "2026-12-27",
+ "answer": {
+  "celex": "32026R2647",
+  "provider": "omniroute",
+  "model": "intellect-4",
+  "served": [
+   "prime-intellect/intellect-4:free"
+  ],
+  "prompt_version": "free-75df2bbd",
+  "reading": {
+   "stage": null,
+   "origins": [
+    {
+     "value": "the People's Republic of China",
+     "quote": "originating in the People's Republic of China",
+     "section_id": "art_1.1"
+    }
+   ],
+   "product_text": {
+    "value": "furfuryl alcohol (C4H3O-CH2OH)",
+    "quote": "imports into the Union of furfuryl alcohol (C4H3O-CH2OH), currently falling under CAS numbers 98-00-0 classified under CN code ex 2932 13 00 (TARIC code 2932 13 00 30) and originating in the People's Republic of China",
+    "section_id": "art_1.1"
+   },
+   "cn_codes": [
+    {
+     "value": "ex 2932 13 00",
+     "quote": "classified under CN code ex 2932 13 00 (TARIC code 2932 13 00 30)",
+     "section_id": "art_1.1"
+    }
+   ],
+   "applies_from_rule": {
+    "value": "the day following that of its publication in the Official Journal of the European Union",
+    "quote": "This Regulation shall enter into force on the day following that of its publication in the Official Journal of the European Union.",
+    "section_id": "art_2.1"
+   },
+   "previous_act": null,
+   "duty_rows": [],
+   "conditions": {
+    "invoice_declaration_required": null,
+    "invoice_declaration": null,
+    "provisional_collection": null,
+    "retroactive_collection": null,
+    "new_exporter_clause": null,
+    "registration_celex": {
+     "value": "2026/2647",
+     "quote": "COMMISSION IMPLEMENTING REGULATION (EU) 2026/2647 of 1 December 2026 making imports of furfuryl alcohol originating in the People's Republic of China subject to registration with a view to allowing the levy of anti-dumping duties on the imports subject to registration",
+     "section_id": "tit"
+    }
+   }
+  },
+  "tokens_in": 1747,
+  "tokens_out": 4326,
+  "requests": 1,
+  "latency_ms": 21160
+ }
+}

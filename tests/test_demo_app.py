@@ -100,6 +100,18 @@ def test_away_from_the_laptop_the_live_read_is_off(monkeypatch):
     assert {m.label: m.value for m in at.metric}["The table"] == "Accepted"
 
 
+def test_the_public_page_never_reads_with_the_ai_router(monkeypatch):
+    monkeypatch.setenv("TDD_PUBLIC", "1")
+    monkeypatch.setattr(demo, "load_env", lambda *_: None)
+    monkeypatch.setattr(demo, "router_up", lambda *_: True)  # an old secret is still there
+    monkeypatch.setattr(demo, "read_live", lambda *_: pytest.fail("asked the AI Router"))
+    st.cache_data.clear()
+    st.cache_resource.clear()
+    at = AppTest.from_file(str(PAGE), default_timeout=60).run()
+    assert button(at, LIVE).disabled is True
+    assert any(t.startswith("The AI Router is private") for t in texts(at))
+
+
 def test_the_page_never_shows_a_dash(page):
     for text in texts(page):
         assert "\u2014" not in text and "\u2013" not in text, text[:80]
@@ -118,7 +130,7 @@ def test_the_page_never_shows_the_router_address(monkeypatch):
         assert "secret-router" not in text and "secret-token" not in text
 
 
-def test_the_page_says_who_made_each_step(page):
+def test_the_page_says_what_ran_in_each_step(page):
     shown = " ".join(texts(page))
     for step in ("Reading and checks", "Purchase lines", "Name matcher", "Row check"):
         assert f"**{step}:**" in shown
