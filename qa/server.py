@@ -4,6 +4,7 @@ Starts the app on this laptop for the sweep, with the settings a check asks for.
 
 from __future__ import annotations
 
+import json
 import os
 import socket
 import subprocess
@@ -78,10 +79,15 @@ class SlowModel:
     """
 
     def __init__(self, seconds: float):
+        self.seconds = seconds
+        self.asked = 0
+        model = self
+
         class Answer(BaseHTTPRequestHandler):
             def do_POST(self):
-                time.sleep(seconds)
-                self.send_error(400)
+                model.asked += 1
+                self.rfile.read(int(self.headers["content-length"]))
+                model.answer(self)
 
             def log_message(self, *_):
                 pass
@@ -91,5 +97,37 @@ class SlowModel:
         self.url = f"http://localhost:{self.server.server_port}/v1"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
+    def answer(self, to: BaseHTTPRequestHandler) -> None:
+        time.sleep(self.seconds)
+        to.send_error(400)
+
     def stop(self) -> None:
         self.server.shutdown()
+
+
+class WritingModel(SlowModel):
+    """
+    A pretend AI model that writes the given answer piece by piece. Its first answer is from
+    "pretend-1", its second one from "pretend-2".
+    """
+
+    def __init__(self, seconds: float, reading: dict):
+        super().__init__(seconds)
+        self.text = json.dumps(reading)
+
+    def answer(self, to: BaseHTTPRequestHandler) -> None:
+        model, size = f"x/pretend-{self.asked}:free", len(self.text) // 20 + 1
+        parts = [{"content": self.text[i : i + size]} for i in range(0, len(self.text), size)]
+        to.send_response(200)
+        to.send_header("content-type", "text/event-stream")
+        to.end_headers()
+        for part in [*parts, {}]:
+            choice = {"index": 0, "delta": part, "finish_reason": None if part else "stop"}
+            chunk = {"id": "1", "object": "chat.completion.chunk", "created": 1, "model": model}
+            try:
+                to.wfile.write(f"data: {json.dumps(chunk | {'choices': [choice]})}\n\n".encode())
+                to.wfile.flush()
+            except OSError:
+                return  # the app went away
+            time.sleep(self.seconds / 20)
+        to.wfile.write(b"data: [DONE]\n\n")

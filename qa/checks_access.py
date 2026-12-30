@@ -61,10 +61,12 @@ def check_contrast(bench, see):
         w.settle()
         if path == "/":
             w.find("button.rowb").first.click()
+        w.unfold()
         seen, faults = w.frame.evaluate(CONTRAST)
         see(seen > 20 and not faults, f"{path}: {'; '.join(faults[:6])}")
     w.button("Watch the app read this act").click()
     w.show_saved()
+    w.unfold()
     _, faults = w.frame.evaluate(CONTRAST)
     see(not faults, f"reading window: {'; '.join(faults[:6])}")
 
@@ -76,6 +78,7 @@ def check_names_and_headings(bench, see):
     w = bench.window()
     for path in DESK:
         w.open(path)
+        w.unfold()
         nameless = w.frame.evaluate(NAMELESS)
         see(not nameless, f"{path}: no name on {nameless[:3]}")
         levels = w.frame.evaluate(HEADINGS)

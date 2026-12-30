@@ -40,6 +40,8 @@ class Read:
     finished: float | None = None
     slow: bool = False  # still reading, past SLOW
     saved: str = ""  # the date of a saved read; empty for a new one
+    answer: dict | None = None  # what the AI model gave back
+    heard: dict | None = None  # the public page: how far the AI model is, while it still reads
 
     @property
     def status(self) -> str:
@@ -230,7 +232,9 @@ class Board:
                 raise demo.LiveFailed("the page was started over")
             if self.allowed is not None and not self.allowed():
                 raise demo.LiveFailed("today's new reads are used up")
-            return self.read(fetched) if left is None else self.read(fetched, timeout=left)
+            if left is None:
+                return self.read(fetched)
+            return self.read(fetched, timeout=left, heard=lambda how: self._set(read, heard=how))
         except NotReached:
             if self.give_back is not None:
                 self.give_back()
@@ -274,6 +278,7 @@ class Board:
             read,
             stage="done",
             verdict=verdict,
+            answer=answer,
             saved=saved,
             reason=reason,
             finished=time.time(),

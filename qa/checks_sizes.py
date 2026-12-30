@@ -24,11 +24,15 @@ FAULTS = r"""() => {
     if (style.overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1)
       out.push('cut off: ' + words);
   }
+  const pane = root.querySelector('.panel');
+  if (pane && pane.scrollWidth > pane.clientWidth + 1)
+    out.push('the reading window scrolls sideways');
   return out;
 }"""
 SMALL = r"""() => {
   const root = document.querySelector('[data-testid="stBidiComponentIsolated"]').shadowRoot;
-  return [...root.querySelectorAll('#app button, #app nav a, #app .foot a')].map(el => {
+  const all = root.querySelectorAll('#app button, #app summary, #app nav a, #app .foot a');
+  return [...all].map(el => {
     const b = el.getBoundingClientRect();
     return [el.innerText.trim().slice(0, 40) || el.getAttribute('aria-label'), b.width, b.height];
   }).filter(([, w, h]) => w && (w < 24 || h < 24)).map(([t, w, h]) => `${t}: ${w | 0} by ${h | 0}`);
@@ -63,6 +67,7 @@ def check_widths(bench, see):
     for path in DESK:
         w.open(path)
         w.settle()
+        w.unfold()
         for width, height in SIZES.items():
             w.resize(width, height)
             _look(w, see, f"{width} wide, {path}")
@@ -79,6 +84,7 @@ def check_open_row_and_window(bench, see):
         _look(w, see, f"{width} wide, open act")
         w.button("Watch it read an act").click()
         w.show_saved()
+        w.unfold()
         _look(w, see, f"{width} wide, reading window")
         box = w.find("[role=dialog]").bounding_box()
         see(box["x"] >= 0 and box["x"] + box["width"] <= width, f"{width} wide: window too wide")

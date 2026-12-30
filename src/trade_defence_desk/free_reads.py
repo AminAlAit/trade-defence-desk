@@ -22,7 +22,7 @@ from pathlib import Path
 from openai import AsyncOpenAI, Timeout
 from pydantic_ai import Agent, PromptedOutput
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
-from pydantic_ai.messages import ModelResponse
+from pydantic_ai.messages import ModelResponse, PartDeltaEvent, PartStartEvent, TextPart
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.profiles.openai import OpenAIModelProfile
 from pydantic_ai.providers.openai import OpenAIProvider
@@ -43,6 +43,7 @@ JOINING = 25.0  # seconds to wait for the network: a page that just woke up may 
 SAVED = Path(__file__).with_name("saved_reads")
 SETTINGS = OpenAIChatModelSettings(temperature=0, max_tokens=32000, openai_reasoning_effort="low")
 SLOWEST = Timeout(240, connect=5)  # seconds for one answer, and for the connection
+TAIL = 180  # letters of the answer that show while the model still writes it
 BUDGET = UsageLimits(request_limit=2)  # an answer, and one retry
 FRESH = {"X-OmniRoute-No-Cache": "true"}  # else it repeats its last answer to the same act
 # The free models trip over the quote tool. Code checks every quote after the answer anyway.
@@ -80,10 +81,40 @@ def unreached(e: BaseException | None) -> bool:
     return False
 
 
-def read(fetched: stage.Fetched, name: str = COMBO, timeout: float | None = None) -> dict:
+def follow(heard: Callable[[dict], object]):
+    """
+    Tells `heard` twice a second how far the model is: how much it has thought, or what it wrote.
+    """
+
+    async def listen(_, events) -> None:
+        writing, letters, tail, last = False, 0, "", 0.0
+        async for event in events:
+            if isinstance(event, PartStartEvent):
+                writing, letters, tail = isinstance(event.part, TextPart), 0, ""
+                new = getattr(event.part, "content", "")
+            elif isinstance(event, PartDeltaEvent):
+                new = getattr(event.delta, "content_delta", "")
+            else:
+                continue
+            letters += len(new or "")
+            tail = (tail + (new or ""))[-TAIL:]
+            if letters and time.monotonic() - last > 0.5:
+                last = time.monotonic()
+                heard({"writing": writing, "letters": letters, "tail": tail if writing else ""})
+
+    return listen
+
+
+def read(
+    fetched: stage.Fetched,
+    name: str = COMBO,
+    timeout: float | None = None,
+    heard: Callable[[dict], object] | None = None,
+) -> dict:
     """
     A new read of one act by a free model, in the same shape as extract.ask gives it.
     With a timeout it asks again while the models are busy, and stops when the time is up.
+    `heard` is told how far the model is.
     """
     start = time.perf_counter()
     text = extract.act_text(fetched.act.sections)
@@ -98,7 +129,8 @@ def read(fetched: stage.Fetched, name: str = COMBO, timeout: float | None = None
             retries={"output": 1},
         )
         try:
-            return await agent.run(text, usage_limits=BUDGET)
+            listen = follow(heard) if heard else None
+            return await agent.run(text, usage_limits=BUDGET, event_stream_handler=listen)
         finally:
             await model.client.close()
 

@@ -25,3 +25,8 @@ def record() -> dict:
 @cache
 def saved_examples() -> dict:
     return json.loads((desk_data.PAGE / "examples.json").read_text(encoding="utf-8"))
+
+
+def saved_answer(number: str) -> dict:
+    path = desk_data.PAGE.parent / "saved_reads" / f"32026R{number}.json"
+    return json.loads(path.read_text(encoding="utf-8"))["answer"]

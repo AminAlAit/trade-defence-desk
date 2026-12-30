@@ -26,13 +26,16 @@ CREDIT = re.compile(
 
 def _texts(bench) -> dict[str, str]:
     """
-    All text of every page, with all acts open, and of the reading window.
+    All text of every page and of the reading window, with everything open. Without the words of
+    the acts and of the AI model.
     """
+    theirs = "pre, .found-q span, .behind dd"
     w = bench.window()
     texts = {}
     for path in DESK:
         w.open(path)
         if path == "/":
+            w.unfold()
             show = w.button(re.compile("^Show all"))
             if show.count():
                 show.click()
@@ -43,9 +46,12 @@ def _texts(bench) -> dict[str, str]:
                 parts.append(w.text())
             w.button("Watch it read an act").click()
             w.show_saved()
+            w.unfold()
+            w.find(theirs).evaluate_all("all => all.forEach(e => { e.hidden = true; })")
             parts.append(w.text("[role=dialog]"))
             texts[path] = " ".join(parts)
         else:
+            w.unfold()
             texts[path] = w.text()
     return texts
 
@@ -99,6 +105,7 @@ def check_short_sentences(bench, see):
     w = bench.window()
     for path in ("/", "/#about"):
         w.open(path)
+        w.unfold()
         blocks = w.find("#app p, #app li").all_inner_texts()
         for sentence in re.split(r"(?<=[.?!])\s+", "\n".join(blocks).replace("\n", " . ")):
             see(len(sentence.split()) <= 30, f"{path}: {sentence[:120]!r}")
