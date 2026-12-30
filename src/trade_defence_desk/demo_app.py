@@ -7,6 +7,7 @@ importer, and see what is at stake. The logic is in demo.py; this file only draw
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -142,7 +143,12 @@ def _reading(act: Act) -> Reading | None:
     return shared["live"].get(act.celex) or demo.recorded(act)
 
 
+PUBLIC = os.environ.get("TDD_PUBLIC") == "1"  # streamlit_app.py sets it: no AI Router there
+
+
 def _start_live(act: Act) -> None:
+    if PUBLIC:
+        return
     with shared["lock"]:
         if shared["job"] is not None:  # a double click, or a read already running
             return
@@ -181,7 +187,7 @@ with st.sidebar:
         demo.demo_acts(),
         format_func=lambda c: f"Regulation (EU) {c[1:5]}/{int(c[6:])}",
     )
-    up = _router_up()
+    up = not PUBLIC and _router_up()
     st.markdown(
         ":green-badge[:material/cloud_done: AI Router reachable]"
         if up
