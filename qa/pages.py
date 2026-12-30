@@ -10,7 +10,8 @@ from functools import cache
 from trade_defence_desk import desk_data
 
 EXAMPLES = ["2656", "2393", "2311", "2647", "2650"]
-DESK = ["/", "/#about", *(f"/#example-{n}" for n in EXAMPLES)]
+WORDS = {"about": "About this app", "built": "How it's built"}  # pages of text, and their titles
+DESK = ["/", *(f"/#{name}" for name in WORDS), *(f"/#example-{n}" for n in EXAMPLES)]
 OLDER = {"/?page=stage": ".tdd-brand", "/?page=classic": '[data-testid="stMetricValue"]'}
 
 

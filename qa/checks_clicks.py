@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from qa.pages import EXAMPLES, OLDER, record, saved_examples
+from qa.pages import EXAMPLES, OLDER, WORDS, record, saved_examples
 
 
 def check_menu(bench, see):
@@ -103,19 +103,22 @@ def check_examples(bench, see):
 
 def check_about(bench, see):
     """
-    The About page opens from the menu and from the footer, and leads back.
+    The About page and "How it's built" open from the menu and from the footer, and lead back.
     """
     w = bench.window()
     w.open("/")
-    for place in ("nav", ".foot"):
-        w.find(f'{place} a[href="#about"]').click()
-        w.page.wait_for_timeout(300)
-        see(w.text("h1") == "About this app", f"{place}: shows {w.text('h1')!r}")
-        see(w.hash() == "#about" and w.top() < 5, f"{place}: {w.hash()!r} at {w.top():.0f}")
-        w.back()
-        see("import duties" in w.text("h1"), f"{place}: Back shows {w.text('h1')!r}")
+    for name, title in WORDS.items():
+        for place in ("nav", ".foot"):
+            w.find(f'{place} a[href="#{name}"]').click()
+            w.page.wait_for_timeout(300)
+            see(w.text("h1") == title, f"{place}: shows {w.text('h1')!r}")
+            see(w.hash() == f"#{name}" and w.top() < 5, f"{place}: {w.hash()!r} at {w.top():.0f}")
+            w.back()
+            see("import duties" in w.text("h1"), f"{place}: Back shows {w.text('h1')!r}")
     w.find('nav a[href="#about"]').click()
     w.find('.foot a[href="#about"]').click()
+    w.find('#app .two a[href="#built"]').click()
+    see(w.text("h1") == WORDS["built"], f"from the About page: {w.text('h1')!r}")
     w.find("button.brand").click()
     w.page.wait_for_timeout(300)
     see("import duties" in w.text("h1"), "the name of the app does not lead to the first page")
@@ -123,10 +126,10 @@ def check_about(bench, see):
 
 def check_own_address(bench, see):
     """
-    A link to an example or to the About page opens it at once. An unknown one opens the first page.
+    A link to an example or to a page of text opens it at once. An unknown one opens the first page.
     """
     for path, title in (
-        ("/#about", "About this app"),
+        *((f"/#{name}", title) for name, title in WORDS.items()),
         *((f"/#example-{n}", saved_examples()[n]["goods"]) for n in EXAMPLES),
         ("/#example-9999", "This app looks"),
         ("/#nothing", "This app looks"),

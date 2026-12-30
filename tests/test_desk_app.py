@@ -10,7 +10,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 from test_desk_runs import finished
 
-from trade_defence_desk import desk_data, desk_runs, stage_reads
+from trade_defence_desk import desk_data, desk_feed, desk_runs, stage_reads
 
 PAGE = Path(desk_data.__file__).with_name("desk_app.py")
 
@@ -120,6 +120,29 @@ def test_the_about_page_says_what_the_app_is_and_who_made_it():
         assert words in about, words
     for profile in ["AminAlAit", "sumalatha0808", "ShiarOs"]:
         assert f'href="https://github.com/{profile}"' in about, profile
+
+
+def test_what_the_page_on_how_it_is_built_says_is_in_the_code():
+    root = PAGE.parents[2]
+    html = (desk_data.PAGE / "page.html").read_text(encoding="utf-8")
+    built = html.split('<when test="isBuilt">')[1].split("</when>")[0]
+    daily = (root / ".github/workflows/daily.yaml").read_text(encoding="utf-8")
+    minute, hour = re.search(r'cron: "(\d+) (\d+) ', daily).groups()
+    days = re.search(r'default: "(\d+)"', daily)[1]
+    for words in [
+        f"Planned for {hour:0>2}:{minute:0>2} UTC",
+        f"catalogue, last {days} days",
+        f"The same query, last {desk_feed.LOOK_BACK} days",
+        f"job 1 by {days} days and job 2 by {desk_feed.LOOK_BACK}",
+        f"{desk_feed.TRIES} times at most",
+    ]:
+        assert words in built, words
+    tables = "".join(f.read_text(encoding="utf-8") for f in (root / "sql").glob("*.sql"))
+    model = built.split("<h2>Data model</h2>")[1].split("</ul>")[0]
+    made = re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", tables)
+    assert set(re.findall(r"<code>(\w+)</code>", model)) == set(made)
+    for path in re.findall(r"trade-defence-desk/(?:blob|tree)/main/([^\"]+)", built):
+        assert (root / path).exists(), path
 
 
 def test_no_page_says_who_made_which_part():

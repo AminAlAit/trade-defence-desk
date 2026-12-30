@@ -28,6 +28,7 @@ const PILES = [
   { n: 2, icon: 'wrong', cls: 'crate wrong', pileCls: 'pile', label: '2 accepted, but wrong' },
   { n: 16, icon: 'person', cls: 'crate person', pileCls: 'pile crowd', label: '16 went to a person' },
 ];
+const PAGES = { about: 'About', built: "How it's built" }; // the pages next to the examples
 const FIRST = 5; // acts in the list before "Show all"
 const SLOW = 20000; // ... until the window says that the AI models are slow
 const LONGEST = 110000; // milliseconds until the saved read shows if Python stays silent
@@ -151,7 +152,7 @@ class Desk {
 
   // ------------------------------------------------ places and the Back button
 
-  // Where the visitor is: '#example-2656', '#about', a part of the first page, or ''. On a laptop this
+  // Where the visitor is: '#example-2656', '#about', '#built', a part of the first page, or ''. On a laptop this
   // is the end of the address. Online the app sits in a frame, and Streamlit's page around it adds
   // steps of its own to the history for every "#", so that Back and Forward go wrong. So online each
   // step keeps the place in its state, and the visitor sees it as ?show=example-2656.
@@ -183,11 +184,11 @@ class Desk {
     return this.place() || hash || (show ? '#' + show : '');
   }
 
-  // '' is the first page, 'about' the About page, and a number one of the examples
+  // '' is the first page, 'about' or 'built' one of PAGES, and a number one of the examples
   at() {
     const place = this.place();
-    const id = (place.match(/^#(?:example-(\d+)|about)$/) || ['', ''])[1] || place.slice(1);
-    return id === 'about' || this.has(id) ? id : '';
+    const id = (place.match(/^#example-(\d+)$/) || ['', ''])[1] || place.slice(1);
+    return Object.hasOwn(PAGES, id) || this.has(id) ? id : '';
   }
 
   has(id) { return Object.hasOwn(this.data.examples, id); }
@@ -255,7 +256,7 @@ class Desk {
       const link = e.target.closest('a[href^="#"]');
       if (!link) return;
       e.preventDefault();
-      if (link.hash === '#about') { this.show('about'); return; }
+      if (Object.hasOwn(PAGES, link.hash.slice(1))) { this.show(link.hash.slice(1)); return; }
       this.leave();
       this.push(link.getAttribute('href'), {});
       const head = this.jump(link.getAttribute('href').slice(1)).querySelector('h2');
@@ -434,7 +435,7 @@ class Desk {
     }));
     const w = this.watchView();
     return {
-      page: D, isHome: !S.example, isAbout: S.example === 'about', isCase: !!D.examples[S.example],
+      page: D, isHome: !S.example, isAbout: S.example === 'about', isBuilt: S.example === 'built', isCase: !!D.examples[S.example],
       k: D.examples[S.example] ? this.exampleView(S.example) : null,
       goHome: () => this.home(),
       hero: { ...paper, a: a.trim(), m, py: rate, ai: rate, pairs },
@@ -493,7 +494,7 @@ class Desk {
     refs.forEach(([el, ref]) => el.isConnected && ref(el));
     this.lock(S.watching);
     if (S.watching) this.follow(had, view.w.over);
-    const D = this.data, name = S.example === 'about' ? 'About' : S.example && D.examples[S.example].goods;
+    const D = this.data, name = PAGES[S.example] || (S.example && D.examples[S.example].goods);
     document.title = (name ? `${name} | ` : '') + 'Trade Defence Desk';
     if (S.example !== this.shown) {
       this.shown = S.example;
@@ -503,7 +504,7 @@ class Desk {
         if (deskTop != null) this.scroller.scrollTop = deskTop; else this.jump(this.place().slice(1));
         return;
       }
-      this.push(S.example === 'about' ? '#about' : S.example ? '#example-' + S.example : '', { deskTop: 0 });
+      this.push(PAGES[S.example] ? '#' + S.example : S.example ? '#example-' + S.example : '', { deskTop: 0 });
     }
   }
 
