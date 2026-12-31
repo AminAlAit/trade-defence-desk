@@ -44,6 +44,8 @@ A short log, so nobody has to argue the same point twice.
 | D-34 | The reading window shows what each step of a read found, with the AI model's own answer next to Python's. An exception to AI rule 1. | So visitors can see that a read is real and check it. Decided 2026-12-30. | in use |
 | D-34 | `qa/` checks the running app in a real browser, on the laptop and online, before a merge and after a deploy. | The other tests don't open a page, so they miss what a visitor sees. Decided 2026-12-30. | in use |
 | D-35 | A page "How it's built" shows the two daily jobs, how failures are handled, the data model, the tests and what we would change. The first page keeps its plain words. | Technical readers found one line on the engineering. Decided 2026-12-31. | in use |
+| D-36 | Each new act shows from when it is in force, the customs codes and Python's rates with their codes. The dates come from the EU's catalogue and are asked for again every day. | An importer looks for exactly these, and a later act can end an older one. Decided 2026-12-31. | in use |
+| D-37 | One visit can start 5 new reads. The browser checks show saved results online. | All visitors share the 25 new reads of a day. Decided 2026-12-31. | in use |
 
 "Proposed" rows were put to the team at the kickoff on Mon 23 Nov. Once the team has
 confirmed a row, change its status to "agreed" in a pull request.

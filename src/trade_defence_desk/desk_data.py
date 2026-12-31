@@ -27,6 +27,7 @@ BERLIN = ZoneInfo("Europe/Berlin")
 QUIET = 14  # days without a new act that get a place of their own on the quay
 FULL = 6  # days with new acts on the quay; older ones are only in the list
 STACK = 4  # containers on top of each other
+CODES_SHOWN = 4  # customs codes of an act on the page; the act has them all
 PHONE = {"full": 1, "none": 0.25, "none rest": 0, "tail": 1.5, "tail on": 1.5}  # width of a place
 PHONE_FULL = 7.5
 
@@ -52,7 +53,8 @@ def _online() -> dict | None:
 class Record:
     """
     The newest record this server has seen. It starts with the copy in the repository, asks for
-    the online one every ten minutes, and keeps the last good one when that fails.
+    the online one every ten minutes, and keeps the last good one when that fails. Only the first
+    visitor waits for the online one. Later it is asked for behind the page.
     """
 
     def __init__(self) -> None:
@@ -62,14 +64,22 @@ class Record:
         self._lock = threading.Lock()
 
     def get(self) -> dict:
+        if time.monotonic() >= self._next:
+            if self._next == 0.0:
+                self._ask()
+            elif not self._lock.locked():
+                threading.Thread(target=self._ask, daemon=True).start()
+        return self.feed
+
+    def _ask(self) -> None:
         with self._lock:
-            if time.monotonic() >= self._next:
-                online = _online()
-                if online is not None:
-                    self.reached = True
-                    self.feed = max(online, self.feed, key=lambda feed: feed["checks"][-1]["at"])
-                self._next = time.monotonic() + (RETRY if online is None else FRESH)
-            return self.feed
+            if time.monotonic() < self._next:  # another visitor was faster
+                return
+            online = _online()
+            if online is not None:
+                self.reached = True
+                self.feed = max(online, self.feed, key=lambda feed: feed["checks"][-1]["at"])
+            self._next = time.monotonic() + (RETRY if online is None else FRESH)
 
 
 def examples() -> dict[str, dict]:
@@ -175,11 +185,41 @@ def _legend(acts: list[dict]) -> list[dict]:
     agree, person = kinds.count("agree"), kinds.count("person")
     none = len(acts) - agree - person
     parts = [
-        ("agree", agree, f"Both agree on {agree}"),
+        ("agree", agree, f"Both agree on {agree}, not checked yet"),
         ("person", person, f"{person} {'needs' if person == 1 else 'need'} a person"),
         ("none", none, f"{none} {'sets' if none == 1 else 'set'} no rate"),
     ]
     return [{"kind": kind, "text": text} for kind, n, text in parts if n]
+
+
+def is_over(act: dict, today: date) -> bool:
+    return bool(act.get("end")) and date.fromisoformat(act["end"]) < today
+
+
+def in_force(act: dict, today: date) -> list[str]:
+    """
+    From when an act is in force, and until when if that is over.
+    """
+    if not act.get("start"):
+        return ["In force", ""]
+    start = date.fromisoformat(act["start"])
+    if is_over(act, today):
+        return ["Was in force", f"{long_day(start)} to {long_day(date.fromisoformat(act['end']))}"]
+    return ["In force", f"{'From' if start > today else 'Since'} {long_day(start)}"]
+
+
+def _facts(act: dict, today: date) -> list[list[str]]:
+    """
+    The facts of an opened act. The record has them only for acts Python could split.
+    """
+    codes = act.get("codes") or []
+    more = f" and {len(codes) - CODES_SHOWN} more" if len(codes) > CODES_SHOWN else ""
+    facts = [
+        in_force(act, today),
+        ["Rates count from", act.get("counts_from", "")],
+        ["Customs codes", ", ".join(codes[:CODES_SHOWN]) + more],
+    ]
+    return [[name, value] for name, value in facts if value]
 
 
 def page(feed: dict, now: datetime | None = None, reached: bool = True) -> dict:
@@ -195,17 +235,23 @@ def page(feed: dict, now: datetime | None = None, reached: bool = True) -> dict:
     paused = old and reached
     bays, start = quay(checks, acts)
 
-    ground = "Each box is one new act, above the day the app found it."
+    ground = "Each box is one new act, above the day the app found it. "
+    ground += "Notices of new investigations are not listed."
     if start > checks[0]["day"]:
         ground += " Older acts are in the list below."
     when = f"Last check: {day_name(at.date())}, {at:%H:%M}"
     shown = []
+    today = german(now.isoformat()).date()
     kept = examples()
     for act in acts:
         published = date.fromisoformat(act["published"])
         number = act["act"].split("/")[1]
         example = number if number in kept and kept[number]["act"] == act["act"] else ""
-        shown.append(act | {"published": day_name(published), "example": example})
+        shown.append(
+            act
+            | {"published": day_name(published), "example": example, "over": is_over(act, today)}
+            | {"facts": _facts(act, today), "table": act.get("table", [])}
+        )
     for number, example in kept.items():
         if REAL_NAMES:
             example["who"] = example["brand"]

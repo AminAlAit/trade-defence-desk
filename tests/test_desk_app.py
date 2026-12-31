@@ -106,6 +106,28 @@ def test_each_visitor_sees_the_read_they_asked_for(monkeypatch):
     assert visit(first, id="2311", token="d", run="saved")["run"]["id"] == "saved"
 
 
+def test_one_visit_starts_only_a_few_new_reads(monkeypatch):
+    """
+    All visitors share the new reads of a day, so nobody uses them up alone.
+    """
+    monkeypatch.setattr(desk_data, "ONLINE", "http://localhost:1/none")
+    page = runpy.run_path(str(PAGE))
+    asked = []
+    monkeypatch.setattr(stage_reads.Board, "ask", lambda _, celex: asked.append(celex) or True)
+    read = stage_reads.Read("32026R2650", "bmw", "fetched", 0.0, 1)
+    monkeypatch.setattr(stage_reads.Board, "get", lambda *_: read if asked else None)
+    state = {}
+    monkeypatch.setattr(st, "session_state", state)
+    for i in range(page["NEW_READS"] + 2):
+        state["desk"] = {"read": {"id": "2650", "token": str(i)}}
+        page["_ask"]()
+        assert page["_read"]()["full"] == (i >= page["NEW_READS"])
+    assert len(asked) == page["NEW_READS"]
+    assert page["_read"]()["run"]["id"] == "saved"
+    script = (desk_data.PAGE / "page.js").read_text(encoding="utf-8")
+    assert f"You have started {page['NEW_READS']} new reads" in script
+
+
 def test_the_about_page_says_what_the_app_is_and_who_made_it():
     html = (desk_data.PAGE / "page.html").read_text(encoding="utf-8")
     about = html.split('<when test="isAbout">')[1].split("</when>")[0]
@@ -134,7 +156,7 @@ def test_what_the_page_on_how_it_is_built_says_is_in_the_code():
         f"catalogue, last {days} days",
         f"The same query, last {desk_feed.LOOK_BACK} days",
         f"job 1 by {days} days and job 2 by {desk_feed.LOOK_BACK}",
-        f"{desk_feed.TRIES} times at most",
+        f"up to {desk_feed.TRIES} tries in total",
     ]:
         assert words in built, words
     tables = "".join(f.read_text(encoding="utf-8") for f in (root / "sql").glob("*.sql"))
@@ -142,7 +164,7 @@ def test_what_the_page_on_how_it_is_built_says_is_in_the_code():
     made = re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", tables)
     assert set(re.findall(r"<code>(\w+)</code>", model)) == set(made)
     for path in re.findall(r"trade-defence-desk/(?:blob|tree)/main/([^\"]+)", built):
-        assert (root / path).exists(), path
+        assert (root / path.split("#")[0]).exists(), path
 
 
 def test_no_page_says_who_made_which_part():

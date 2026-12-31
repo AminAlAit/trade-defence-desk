@@ -4,7 +4,7 @@ Without a mouse, with a screen reader, with weak eyes, with motion switched off.
 
 from __future__ import annotations
 
-from qa.pages import DESK
+from qa.pages import DESK, WATCH
 
 ROOT = "document.querySelector('[data-testid=\"stBidiComponentIsolated\"]').shadowRoot"
 # contrast of each text with the plain colour behind it (WCAG 2.2: 4.5, or 3 for large text)
@@ -64,7 +64,7 @@ def check_contrast(bench, see):
         w.unfold()
         seen, faults = w.frame.evaluate(CONTRAST)
         see(seen > 20 and not faults, f"{path}: {'; '.join(faults[:6])}")
-    w.button("Watch the app read this act").click()
+    w.button(WATCH).click()
     w.show_saved()
     w.unfold()
     _, faults = w.frame.evaluate(CONTRAST)

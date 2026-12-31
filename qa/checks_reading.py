@@ -43,6 +43,51 @@ def check_opens_and_closes(bench, see):
         see(w.focused() == "Watch it read an act", f"{how}: the focus is on {w.focused()!r}")
 
 
+def check_double_click(bench, see):
+    """
+    A double click on the button opens the window and leaves it open.
+    """
+    w = bench.window()
+    w.open("/")
+    w.button("Watch it read an act").dblclick()
+    w.page.wait_for_timeout(500)
+    see(w.find(BOX).is_visible(), "the window is shut again")
+
+
+def check_from_its_own_example(bench, see):
+    """
+    From the page of an example the button at the end closes the window. It does not offer to open
+    the page the visitor is on. A step that opens stays where it was.
+    """
+    w = bench.window()
+    w.open("/#example-2656")
+    w.button("Watch the app read this act").click()
+    w.show_saved()
+    step = w.find(".steps summary").first
+    before = step.bounding_box()["y"]
+    step.click()
+    see(abs(step.bounding_box()["y"] - before) < 2, "the step moved away from the mouse")
+    see(w.button("Open the full example").count() == 0, "it offers to open the same page")
+    w.find(".pf button").first.click()
+    see(w.find(BOX).count() == 0, "the window stays open")
+    see(w.hash() == "#example-2656", f"it leads to {w.hash()!r}")
+
+
+def check_the_note_of_a_saved_result(bench, see):
+    """
+    In a small window, or a large zoom, the line that says "saved result" is on the screen at the
+    end, not above it.
+    """
+    w = bench.window(width=640, height=512)
+    w.open("/")
+    w.button("Watch it read an act").click()
+    w.show_saved()
+    w.page.wait_for_timeout(300)
+    note, panel = w.find(".note").bounding_box(), w.find(BOX).bounding_box()
+    see("saved result" in w.text(".note"), f"the note is {w.text('.note')!r}")
+    see(note["y"] > panel["y"] + 40, "the note is scrolled out of the window")
+
+
 def check_saved_read(bench, see):
     """
     The saved read shows at once for each act, says so, and gives the result of its example.
@@ -177,7 +222,7 @@ def check_new_read(bench, see):
     """
     if not bench.new_read:
         bench.skip("uses the daily limit of the free AI models: add --new-read")
-    w = bench.window()
+    w = bench.window(new_reads=True)
     w.open("/")
     w.button("Watch it read an act").click()
     w.frame.get_by_role("button", name=OVER).wait_for(timeout=110_000)

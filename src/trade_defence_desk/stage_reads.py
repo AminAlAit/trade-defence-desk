@@ -254,6 +254,9 @@ class Board:
             if kept is None:
                 raise
             print("no new read, showing the saved one:", type(e).__name__)
+            now = self.get(read.celex)
+            if now and now.heard and not isinstance(e, demo.LiveFailed):
+                return *kept, "the AI model did not finish in time"
             return *kept, _no_new_read(e)
 
     def _work(self, read: Read) -> None:
