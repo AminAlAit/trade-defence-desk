@@ -2,6 +2,10 @@
 
 How the parts fit together. One repository, one database, one command per run.
 
+**This was the plan in November.** `scope_judge`, `exposure` and `decisions` were not built as parts of
+their own. The daily job that reads new acts for the website came later and is not in here. The page
+[How it's built](https://trade-defence-desk.streamlit.app/?show=built) shows both jobs as they run.
+
 ## The diagram, coloured by lane
 
 - **Teal:** lane A, extraction and platform.
@@ -128,8 +132,7 @@ Until the real producer of a contract exists, everyone works from example files
 | replay | the screens play back stored run events at a chosen speed, marked "replay" | the presentation |
 | live | one act runs with real model calls, no cache | the live part of the presentation, and the one exam run |
 
-Not built by the end of the project: `scope_judge`, `exposure` and `decisions` as parts of their own. The
-demo pages work out their euro range themselves.
+The demo pages work out their euro range themselves.
 
 The commands: `tdd backfill`, `tdd daily`, `tdd replay`.
 

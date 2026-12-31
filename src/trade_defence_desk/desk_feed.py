@@ -18,7 +18,7 @@ from pathlib import Path
 
 import httpx
 
-from trade_defence_desk import demo, free_reads, ingest, stage, stage_reads
+from trade_defence_desk import demo, extract, free_reads, ingest, stage, stage_reads
 from trade_defence_desk.countries import CODES, codes_in
 from trade_defence_desk.desk_data import count, day_name, german, long_day, page
 from trade_defence_desk.drafts import cn_codes
@@ -46,7 +46,17 @@ SELECT ?celex ?start ?end WHERE {
   OPTIONAL { ?work cdm:resource_legal_date_end-of-validity ?end }
 }"""
 NO_END = "9999"  # the catalogue's year for an act without an end
-COUNTS_FROM = re.compile(r"as follows,? as of (\d{1,2} \w+ \d{4})")
+DAY = r"(\d{1,2} \w+ \d{4})"
+COUNTS_FROM = re.compile(rf"as follows,? as of {DAY}")
+REGISTERED = re.compile(rf"which were registered under .+?applicable as of {DAY}")
+EXTENDED = re.compile(
+    r"consigned from (?P<land>[^,]+), whether.+?extended duty is the anti-\w+ duty of "
+    r"(?P<rate>[\d,]+ ?%).+?TARIC additional code (?P<code>\w{4})",
+    re.DOTALL,
+)
+REFUND = "shall be repaid or remitted"
+INVOICE = "valid commercial invoice"
+NO_RATE = "no rate was read"  # the parser's words when an act names no rate
 ACT = re.compile(r"3\d{4}[RD]\d{4}")
 CORRECTION = re.compile(r"(3\d{4}[RD]\d{4})R\(\d+\)")
 GOODS = re.compile(
@@ -61,6 +71,7 @@ DID = {
     "initiation": "Opens an investigation",
     "provisional": "Sets a provisional {} duty",
     "definitive": "Sets an {} duty",
+    "collecting": "Makes the provisional {} duty definitive",
     "definitive_expiry_review": "Keeps a duty after a review",
     "extension": "Extends a duty to more goods or countries",
     "amendment": "Changes an older duty",
@@ -99,7 +110,7 @@ STOPPED = [
         "If the act changes an older act, the list can be in the older one.",
     ),
     (
-        "no rate was read",
+        NO_RATE,
         "No rate to read",
         "The act mentions a duty, but Python found no rate. Some acts set none.",
     ),
@@ -109,6 +120,12 @@ STOPPED = [
         "The act covers several countries, and Python could not tell which rate belongs to which.",
     ),
 ]
+ONLY_REGISTERS = {
+    "kind": "reg",
+    "brief": "Both found no rate",
+    "why": "The act only registers imports, so there is no rate yet. "
+    "A duty set later can also be charged on these imports.",
+}
 UNREADABLE = (
     "Act not readable",
     "Python could not read this act, so it stopped.",
@@ -174,6 +191,8 @@ def what_the_eu_did(act_type: str, rule: str, title: str) -> str:
         return "Opens an investigation and registers imports"
     if act_type == "termination" and re.search("review|circumvent|re-?open", title):
         return "Ends a review. An older duty can still apply"
+    if act_type == "definitive" and "definitively collecting the provisional" in title:
+        act_type = "collecting"
     return DID[act_type].format("anti-subsidy" if "countervailing" in title else "anti-dumping")
 
 
@@ -233,16 +252,14 @@ def _no_match(rows: list, lines: str) -> tuple[str, str]:
     if len({row.origin_country for row in rows}) > 1:
         return SEVERAL, (
             f"Python read {lines}. The act covers several countries, and the app can't compare "
-            "the two results country by country yet. A person has to read it."
+            "the two results country by country yet."
         )
     if any(row.rate_pct is None for row in rows):
         return "Not a plain percentage", (
             f"Python read {lines}. Some of them are not percentages, and the app can only "
-            "compare percentages. A person has to read it."
+            "compare percentages."
         )
-    return "The two results do not match", (
-        "The results of Python and the AI model do not match, so a person has to read this act."
-    )
+    return "The two results do not match", "Python and the AI model did not find the same."
 
 
 def compare(act: demo.Act, act_type: str, rates: list[str], answer: dict | None) -> dict:
@@ -258,30 +275,52 @@ def compare(act: demo.Act, act_type: str, rates: list[str], answer: dict | None)
         brief, why = _no_match(outcome.extraction.duty_rows, lines)
         return {"kind": "person", "brief": brief, "why": why}
     if not rates:
-        kind = "reg" if act_type == "registration" else "none"
-        why = "Python and the AI model both found no rate. No person has checked that yet."
-        return {"kind": kind, "brief": "Both found no rate", "why": why}
-    brief = rates_in_short(rates)
-    same, them = ("rate", "it") if len(rates) == 1 else (lines, "them")
-    why = f"Python and the AI model found the same {same}: {brief}. "
-    why += f"No person has checked {them} yet."
-    return {"kind": "agree", "brief": f"{brief}, not yet checked", "why": why}
+        if act_type == "registration":
+            return ONLY_REGISTERS
+        why = "Python and the AI model both found no rate."
+        return {"kind": "none", "brief": "Both found no rate", "why": why}
+    same = "rate" if len(rates) == 1 else lines
+    return {
+        "kind": "agree",
+        "brief": f"{rates_in_short(rates)}, not checked by a person",
+        "why": f"Python and the AI model found the same {same}.",
+    }
+
+
+def found_no_rate(answer: dict | None) -> bool:
+    """
+    If the AI model read the act to the end and names no rate.
+    """
+    try:
+        return bool(answer) and not extract.to_extraction(answer).duty_rows
+    except ValueError:
+        return False
 
 
 def goods_codes(sections: list) -> list[str]:
     """
-    The customs codes of the goods: the CN codes in the first article that names some.
+    The customs codes of the goods: the CN codes in the first article that names some. "ex" says
+    that only a part of the goods under the code is meant.
     """
     lists = (cn_codes(s.text) for s in sections if s.kind == "article")
-    return list(dict.fromkeys(c["code"] for c in next(filter(None, lists), [])))
+    found = next(filter(None, lists), [])
+    return list(dict.fromkeys(("ex " if c["ex"] else "") + c["code"] for c in found))
 
 
 def counts_from(sections: list) -> str:
     """
-    The day the rates count from, if the act names one. After a court ruling it can be years ago.
+    The day the rates count from, if the act names one. After a court ruling it can be years ago,
+    and for imports that customs had registered it can be before the act.
     """
-    texts = (s.text for s in sections if s.kind == "article")
-    return next((found[1] for text in texts if (found := COUNTS_FROM.search(text))), "")
+    text = articles(sections)
+    if found := COUNTS_FROM.search(text):
+        return found[1]
+    found = REGISTERED.search(text)
+    return f"{found[1]}, for registered imports" if found else ""
+
+
+def articles(sections: list) -> str:
+    return " ".join(s.text for s in sections if s.kind == "article")
 
 
 def rate_table(fetched: stage.Fetched) -> list[list[str]]:
@@ -296,6 +335,8 @@ def rate_table(fetched: stage.Fetched) -> list[list[str]]:
         name = f"{SHORT.get(str(row.origin_country), country)}: " if country else ""
         code = "" if line["code"] == "none" else line["code"]
         lines.append([name + line["company"], plain_rate(line["rate"]), code])
+    if lines and (more := EXTENDED.search(articles(fetched.act.sections))):
+        lines.append([f"Shipped from {more['land']}", plain_rate(more["rate"]), more["code"]])
     return lines
 
 
@@ -315,6 +356,8 @@ def read_act(celex: str, raw: bytes, act_type: str, ask=free_reads.read) -> tupl
         "codes": goods_codes(fetched.act.sections),
         "counts_from": counts_from(fetched.act.sections),
         "table": [] if refusal else rate_table(fetched),
+        "refund": REFUND in articles(fetched.act.sections),
+        "invoice": INVOICE in articles(fetched.act.sections),
     }
     return result | more, diary
 
@@ -322,7 +365,9 @@ def read_act(celex: str, raw: bytes, act_type: str, ask=free_reads.read) -> tupl
 def _both_reads(
     celex: str, fetched: stage.Fetched | None, refusal: str | None, act_type: str, ask: Callable
 ) -> tuple[dict, list[str]]:
-    if fetched is None or refusal:
+    # a registration names the duty that may come, and the parser looks for a rate in vain
+    registers = act_type == "registration" and NO_RATE in (refusal or "")
+    if fetched is None or (refusal and not registers):
         brief, why = stopped(refusal or "")
         return {"kind": "person", "brief": brief, "why": why}, [
             f"Python stopped: {brief[0].lower()}{brief[1:]}",
@@ -344,6 +389,8 @@ def _both_reads(
         print(celex, "no AI answer:", type(e).__name__)
         answer = None
         diary.append("The free AI models gave no answer")
+    if registers and found_no_rate(answer):
+        result = ONLY_REGISTERS
     result = result or compare(fetched.act, act_type, rates, answer)
     last = "Python and AI agree" if result["kind"] != "person" else "Marked: needs a person"
     return result, [*diary, last]

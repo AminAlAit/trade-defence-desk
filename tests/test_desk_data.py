@@ -64,11 +64,19 @@ def test_the_examples_say_what_the_saved_reads_give(number):
         assert "eur" not in example
     else:
         amounts = [f"{verdict.low:,.0f}", f"{verdict.high:,.0f}"]
+        amounts = [a.replace(",", desk_data.GAP) for a in amounts]
         assert example["eur"] == " to ".join(dict.fromkeys(amounts)) + " euros"
     words = " ".join(s.text for s in f.act.sections)
     for before, marked, after, _ in example["quotes"]:
         for part in (before + marked + after).split(" [...] "):
             assert " ".join(part.split()) in " ".join(words.split())
+
+
+def test_the_numbers_of_our_test_are_those_of_the_report():
+    report = (Path(__file__).parents[1] / "docs/10_EVALUATION.md").read_text(encoding="utf-8")
+    right, wrong, person = desk_data.TEST.values()
+    assert f"| Combined    | {right} of {right + wrong}  |" in report
+    assert f"The other {person} went to a person." in report
 
 
 def test_every_check_has_one_place_and_every_act_one_container():
@@ -90,11 +98,15 @@ def test_an_opened_act_shows_its_dates_codes_and_rates():
     assert ended["facts"] == [
         ["Was in force", "15 December 2026 to 16 December 2026"],
         ["Rates count from", "30 September 2020"],
-        ["Customs codes", "3905 30 00"],
+        ["Refund", "Customs pays back what was paid too much, on request"],
+        ["Customs codes", "ex 3905 30 00 (ex = only part of the code)"],
     ]
+    assert ended["over"] == "No longer in force, but refunds are possible"
+    assert ["Rates count from", "10 May 2026, for registered imports"] in acts["2026/2656"]["facts"]
     assert wire["facts"][0] == ["In force", "Since 18 December 2026"]
-    assert steel["facts"][1][1].endswith("7219 13 10 and 9 more")
-    assert len(wire["table"]) == 13 and len(steel["table"]) == 16
+    assert steel["facts"][1][1].count(",") == 12
+    assert len(wire["table"]) == 13 and len(steel["table"]) == 17
+    assert steel["table"][-1] == ["Shipped from Türkiye", "17.3%", "C999"]
     before = desk_data.in_force({"start": "2027-02-01"}, date(2027, 1, 31))
     assert before == ["In force", "From 1 February 2027"]
     # an act of the older record has none of this, and still shows

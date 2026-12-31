@@ -71,51 +71,63 @@ def _file(name: str) -> str:
     return (desk_data.PAGE / name).read_text(encoding="utf-8")
 
 
+def _find(number: str, run: str) -> dict | None:
+    """
+    One read of an act as the page shows it. A finished read on the board goes into the list of
+    earlier results here, also when nobody has looked at it.
+    """
+    read = _board().get(f"32026R{number}")
+    now = _runs().of(read, number, desk_data.examples()[number]["act"]) if read else None
+    return now if now and now["id"] == run else _runs().get(number, run)
+
+
+def _start(number: str) -> tuple[str, bool]:
+    """
+    A new read, or the newest one there is when this visit has started enough of them.
+    """
+    state, board, celex = st.session_state, _board(), f"32026R{number}"
+    if state.get("new_reads", 0) >= NEW_READS:
+        return _runs().newest(number), True
+    if board.ask(celex):  # False: the read of somebody else still runs, and counts for them
+        state["new_reads"] = state.get("new_reads", 0) + 1
+    run = str(board.get(celex).attempt)
+    state.setdefault("mine", {})[number] = run
+    return run, False
+
+
 def _ask() -> None:
     """
-    A visitor wants to see one act read again, or opens an older read of it. Only the acts of the
-    examples can be asked for. The page repeats the question every second with the same token, to
-    see how far the read is.
+    A visitor opens the reading window. It shows the last read of this act they asked for. If there
+    is none, or they press "Read it again", a new read starts. They can also open an earlier result
+    by its number. Only the acts of the examples can be asked for. The page repeats the question
+    every second with the same token, to see how far the read is.
     """
     wanted = st.session_state["desk"].get("read") or {}
     number, token = wanted.get("id"), str(wanted.get("token"))
-    asked = st.session_state.get("asked") or {}
     if number not in desk_data.examples():
         return
-    if older := wanted.get("run"):
-        st.session_state["asked"] = {"number": number, "token": token, "run": str(older)}
-        return
-    board, runs, celex = _board(), _runs(), f"32026R{number}"
-    now = board.get(celex)
-    # the read is gone when somebody started the older page over
-    gone = now is None and runs.get(number, asked.get("run", "")) is None
-    if token != asked.get("token") or gone:
-        if now:  # a result that somebody else may still want to see
-            runs.of(now, number, desk_data.examples()[number]["act"])
-        if st.session_state.get("new_reads", 0) >= NEW_READS:
-            st.session_state["asked"] = {"number": number, "token": token, "run": "saved"}
-            return
-        if board.ask(celex):  # False: the read of somebody else still runs, and counts for them
-            st.session_state["new_reads"] = st.session_state.get("new_reads", 0) + 1
-        run = str(board.get(celex).attempt)
-        st.session_state["asked"] = {"number": number, "token": token, "run": run}
+    asked, earlier, full = st.session_state.get("asked") or {}, str(wanted.get("run") or ""), False
+    if token == asked.get("token"):
+        run, full = asked["run"], asked["full"]
+    elif earlier or wanted.get("new"):
+        run = earlier
+    else:
+        run = st.session_state.get("mine", {}).get(number, "")
+    if run != "saved" and not _find(number, run):  # also when the older page was started over
+        run, full = (_runs().newest(number), False) if earlier else _start(number)
+    st.session_state["asked"] = {"number": number, "token": token, "run": run, "full": full}
 
 
 def _read() -> dict | None:
     """
     The read this visitor looks at: the one they asked for, not a newer one of somebody else, or an
-    older one they opened.
+    earlier one they opened.
     """
     if not (asked := st.session_state.get("asked")):
         return None
-    number, wanted = asked["number"], asked["run"]
-    read = _board().get(f"32026R{number}")
-    if read and str(read.attempt) == wanted:
-        run = _runs().of(read, number, desk_data.examples()[number]["act"])
-    else:
-        run = _runs().get(number, wanted) or desk_data.saved_runs()[number]
-    full = wanted == "saved" and st.session_state.get("new_reads", 0) >= NEW_READS
-    return {"token": asked["token"], "run": run, "past": _runs().past(number), "full": full}
+    number = asked["number"]
+    run = _find(number, asked["run"]) or desk_data.saved_runs()[number]
+    return {**asked, "run": run, "past": _runs().past(number)}
 
 
 @st.fragment
@@ -135,7 +147,7 @@ DESK = st.components.v2.component(
     "trade_defence_desk",
     html=f'<div id="app"></div><template id="page">{_file("page.html")}</template>',
     css=_file("page.css"),
-    js=_file("page.js"),
+    js=_file("template.js") + _file("page.js"),
 )
 READ = st.components.v2.component("trade_defence_read", html="<i hidden></i>", js=_file("read.js"))
 _show()

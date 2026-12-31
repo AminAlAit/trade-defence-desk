@@ -93,7 +93,10 @@ def check_a_long_read(bench, see):
         rate = (w.sent - start) / 8 / 1024
         see(rate < 5, f"{rate:.1f} KB a second")
         w.button("Read it again").wait_for(timeout=20_000)
-        see("saved result of" in w.text("[role=dialog]"), "the saved read is missing at the end")
+        see(
+            "The AI's part is from " in w.text("[role=dialog]"),
+            "the saved read is missing at the end",
+        )
     finally:
         app.stop()
         model.stop()

@@ -1,18 +1,21 @@
 <div class="p">
 <div inert="{{ covered }}">
-<when test="isHome">
-<div class="sky port">
+<div class="sky">
 <header class="top"><div class="wrap">
 <button class="brand" onclick="{{ goHome }}">Trade Defence Desk</button>
-<nav aria-label="Menu"><a href="#found">New acts</a><a href="#examples">Examples</a><a href="#trust">Can I trust it?</a><a href="#built">How it's built</a><a href="#about">About</a></nav>
+<nav aria-label="Menu"><a href="#found">New acts</a><a href="#examples">Examples</a><a href="#trust">Can I trust it?</a><a href="#built" aria-current="{{ now.built }}">How it's built</a><a href="#about" aria-current="{{ now.about }}">About</a></nav>
 </div></header>
+</div>
+<when test="isHome">
+<div class="sky port">
 <div class="wrap">
+<when test="lost"><p class="lost" role="status">This page does not exist. Here is the first page.</p></when>
 <h1>{{ page.looks }}</h1>
 <div class="exhibit">
 <div class="tell">
-<p>It is meant for importers. Python and an AI model each read the legal text, called an act. If they don't agree, a person has to read it.</p>
+<p>When one comes out, importers must check if their goods are in its legal text, called an act. Here Python and an AI model each read it. If they don't agree, you or your customs agent must.</p>
 <button class="go" onclick="{{ openWatch }}"><icon shape="play" size="16"></icon>Watch it read an act</button>
-<p class="lim">A student project by <a class="trust-link" href="#about">Amin, Suma and Shiar</a>. <a class="trust-link" href="#trust">Can I trust it? Not on its own yet.</a></p>
+<p class="lim">A bootcamp project by <a class="trust-link" href="#about">Amin, Suma and Shiar</a>. <a class="trust-link" href="#trust">Can I trust it? Not on its own yet.</a></p>
 </div>
 <div class="pair-up">
 <div class="open">
@@ -31,17 +34,17 @@
 </div>
 <i class="leaf r" aria-hidden="true"></i>
 </div>
-<button class="shut-box" onclick="{{ refused.open }}"><span><b>{{ refused.goods }}</b><em><icon shape="person" size="17"></icon>{{ refused.chip }}<icon shape="next" size="16"></icon></em></span></button>
+<button class="shut-box" onclick="{{ refused.open }}"><span><b>{{ refused.goods }}</b>{{ refused.since }}<em><icon shape="person" size="17"></icon>{{ refused.chip }}<icon shape="next" size="16"></icon></em></span></button>
 </div>
 </div>
 <div class="scene">
 <div class="cap">
-<p><strong>{{ page.count }}</strong> {{ page.since }}
-<each of="legend" as="m"><span class="lg"><i class="{{ m.cls }}"><icon shape="{{ m.icon }}" size="13" line="2.4"></icon></i>{{ m.text }}</span></each></p>
-<p class="flag">{{ page.last }} <a href="https://github.com/AminAlAit/trade-defence-desk/actions/workflows/daily.yaml" target="_blank" rel="noopener">Log on GitHub</a></p>
+<div class="so-far"><p><strong>{{ page.count }}</strong> {{ page.since }}</p>
+<each of="legend" as="m"><span class="lg"><i class="{{ m.cls }}"><icon shape="{{ m.icon }}" size="13" line="2.4"></icon></i>{{ m.text }}</span></each></div>
+<p class="flag">{{ page.last }} <a href="https://github.com/AminAlAit/trade-defence-desk/actions/workflows/daily.yaml" target="_blank" rel="noopener">See the daily log</a></p>
 </div>
 <ol class="bays" role="list" aria-label="The daily checks, the newest last">
-<each of="bays" as="bay"><li class="{{ bay.cls }}" title="{{ bay.title }}"><when test="bay.quiet"><b class="nn" aria-hidden="true">nothing new</b></when><when test="bay.more"><button class="crate more-of" onclick="{{ bay.all }}">{{ bay.more }} more</button></when><each of="bay.crates" as="b"><button class="{{ b.cls }}" onclick="{{ b.go }}" onfocus="{{ b.name_it }}" onblur="{{ b.unname }}" aria-label="{{ b.label }}" aria-expanded="{{ b.open }}"><b>{{ b.name }}</b><icon shape="{{ b.icon }}" size="17"></icon></button></each><span class="day"><i class="dd">{{ bay.day }}</i><i class="mo">{{ bay.month }}</i></span></li></each>
+<each of="bays" as="bay"><li class="{{ bay.cls }}" title="{{ bay.title }}"><when test="bay.quiet"><b class="nn">nothing new</b></when><when test="bay.more"><button class="crate more-of" onclick="{{ bay.all }}">{{ bay.more }} more</button></when><each of="bay.crates" as="b"><button class="{{ b.cls }}" onclick="{{ b.go }}" onfocus="{{ b.name_it }}" onblur="{{ b.unname }}" aria-label="{{ b.label }}" aria-expanded="{{ b.open }}"><b>{{ b.name }}</b><icon shape="{{ b.icon }}" size="17"></icon></button></each><span class="day"><i class="dd">{{ bay.day }}</i><i class="mo">{{ bay.month }}</i></span></li></each>
 </ol>
 </div>
 </div>
@@ -58,7 +61,7 @@
 <button class="rowb" onclick="{{ row.toggle }}" aria-expanded="{{ row.open }}">
 <span class="num"><span class="vh">Published </span>{{ row.published }}</span>
 <span><span class="g">{{ row.goods }}</span><span class="s">{{ row.origin }}</span></span>
-<span class="s">{{ row.did }}<when test="row.over"><b class="over-now">No longer in force</b></when></span>
+<span class="s">{{ row.did }}<when test="row.over"><b class="over-now">{{ row.over }}</b></when></span>
 <span class="res"><span class="{{ row.chipCls }}"><icon shape="{{ row.icon }}" size="16"></icon>{{ row.chip }}</span></span>
 <icon class="{{ row.arrCls }}" shape="down" size="18"></icon>
 </button>
@@ -74,6 +77,7 @@
 <when test="row.hasTable">
 <h3>{{ row.tableHead }}</h3>
 <div class="scroll" tabindex="0" role="group" aria-label="{{ row.tableHead }}"><x-table class="rt"><x-thead><x-tr><x-th scope="col">Producer</x-th><x-th scope="col">Rate</x-th><x-th scope="col">Code</x-th></x-tr></x-thead><x-tbody><each of="row.table" as="t"><x-tr><x-td>{{ t.n }}</x-td><x-td class="r">{{ t.r }}</x-td><x-td>{{ t.c }}</x-td></x-tr></each></x-tbody></x-table></div>
+<when test="row.invoice"><p class="sub">A producer's own rate needs a signed statement on the invoice.</p></when>
 <details class="fold"><summary>What the app did<icon shape="down" size="18"></icon></summary>
 <ol class="diary" role="list"><each of="row.diary" as="d"><li><span class="t">{{ d.t }}</span><span>{{ d.x }}</span></li></each></ol>
 </details>
@@ -93,13 +97,13 @@
 
 <section class="sec" id="examples">
 <h2>Five examples</h2>
-<p class="lead muted">What five real acts would cost made-up importers a year, if they buy as much as in 2025. We used two of the acts to build the app.</p>
+<p class="lead muted">Five real acts and made-up importers. For three of them you see the duty for a year, if they buy as much as in 2025.</p>
 <div class="ex">
 <div class="grp">
-<span class="chip agree"><icon shape="equal" size="16"></icon>Python and AI agree</span>
+<h3 class="chip agree"><icon shape="equal" size="16"></icon>Python and AI agree</h3>
 <each of="accepted" as="c">
 <button class="exb" onclick="{{ c.open }}">
-<span><span class="n">{{ c.goods }}</span><span class="c">From {{ c.from }}, for {{ c.whoLow }}</span></span>
+<span><span class="n">{{ c.goods }}</span><span class="c">From {{ c.from }}, for {{ c.who }}</span><when test="c.used"><span class="c">We used this act to build the app.</span></when></span>
 <span><span class="eur">{{ c.eur }}</span><span class="bar" aria-hidden="true"><span class="sol" style="left: 0; width: {{ c.solid }}"></span><span class="{{ c.strCls }}" style="left: {{ c.solid }}; width: {{ c.striped }}"></span></span></span>
 <icon shape="next" size="18"></icon>
 </button>
@@ -108,8 +112,8 @@
 <div>
 <each of="others" as="c">
 <div class="grp">
-<span class="{{ c.chipCls }}"><icon shape="{{ c.icon }}" size="16"></icon>{{ c.chip }}</span>
-<button class="exb one" onclick="{{ c.open }}"><span><span class="n">{{ c.goods }}</span><span class="c">From {{ c.from }}, for {{ c.whoLow }}</span></span><icon shape="next" size="18"></icon></button>
+<h3 class="{{ c.chipCls }}"><icon shape="{{ c.icon }}" size="16"></icon>{{ c.chip }}</h3>
+<button class="exb one" onclick="{{ c.open }}"><span><span class="n">{{ c.goods }}</span><span class="c">From {{ c.from }}, for {{ c.who }}</span></span><icon shape="next" size="18"></icon></button>
 </div>
 </each>
 </div>
@@ -121,11 +125,11 @@
 <div class="trust">
 <div>
 <p class="no">Not on its own yet.</p>
-<p>When both agree, the app accepts the act. We wanted at least 9 in 10 of those to be right. In our test it accepted 3, and 1 was right.</p>
+<p>When Python and the AI model agree on a new EU duty, the app accepts the result. We wanted at least 9 in 10 of those to be right, and missed that goal. Of 19 acts it accepted 3, and 1 was right. It left 16 to a person.</p>
 <details class="fold"><summary>More about the test<icon shape="down" size="18"></icon></summary>
-<p>The test had 19 acts with a table of companies, and the app had never seen them. It accepted 3 and left 16 to a person. Three acts are too few to say how often it is right.</p>
-<p>The app also copies the words from the act that it relies on. All 195 of these quotes were in the act, word for word. But a quote can come from the wrong row, and two matching results can both be wrong.</p>
-<p>The test on 11 December used the AI model glm-5.3. This page uses other models, and the test says nothing about them. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/docs/10_EVALUATION.md" target="_blank" rel="noopener">Read the test report</a></p>
+<p>The app had never seen these acts. An act is right only if every name, rate and code is right. Our report does not say yet why the 2 were wrong, and 3 acts are too few to say how often the app is right.</p>
+<p>Alone, Python read 2 of the 19 right and the AI model 5. Of the 17 that Python got wrong, 15 went to a person. The Python part is still the same.</p>
+<p>This was the second run on 11 December. In the first, the AI model glm-5.3 gave no answer 5 times. Today the app takes whichever free model answers, sometimes glm-5.3. The test says nothing about the others. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/docs/10_EVALUATION.md" target="_blank" rel="noopener">Read the test report</a></p>
 </details>
 </div>
 <div class="piles">
@@ -139,24 +143,22 @@
 
 <when test="isCase">
 <div class="sky">
-<header class="top"><div class="wrap"><button class="brand" onclick="{{ goHome }}">Trade Defence Desk</button></div></header>
 <div class="wrap">
 <button class="back" onclick="{{ goHome }}"><icon shape="back" size="16"></icon>First page</button>
 <section class="ch">
 <div>
 <span class="{{ k.chipCls }}"><icon shape="{{ k.icon }}" size="16"></icon>{{ k.chip }}</span>
 <h1>{{ k.goods }} from {{ k.from }}</h1>
-<p class="muted" style="margin-top: 14px">{{ k.madeUp }} Real act: <a href="{{ k.link }}" target="_blank" rel="noopener">{{ k.act }}</a>, in force since {{ k.since }}.</p>
+<p class="muted" style="margin-top: 14px">In force since {{ k.since }}, <a href="{{ k.link }}" target="_blank" rel="noopener">act {{ k.act }}</a>.</p>
 </div>
 <div>
 <when test="k.hasEur">
-<div class="muted">What this duty would cost a year, if the made-up purchases stay as in 2025</div>
+<div class="muted">Duty for a year, if {{ k.who }} buys as much as in 2025</div>
 <div class="big">{{ k.eur }}</div>
 <div class="bar" aria-hidden="true"><span class="sol" style="left: 0; width: {{ k.solid }}"></span><span class="{{ k.strCls }}" style="left: {{ k.solid }}; width: {{ k.striped }}"></span></div>
 </when>
 <when test="k.noEur"><div class="big">{{ k.big }}</div></when>
 <p style="margin-top: 12px">{{ k.short }}</p>
-<button class="quiet" style="margin-top: 16px" onclick="{{ k.watch }}">{{ k.watchName }}</button>
 </div>
 </section>
 </div>
@@ -167,9 +169,9 @@
 <section>
 <h2>{{ k.readHead }}</h2>
 <div class="{{ k.doors.cls }}" aria-hidden="true">
-<div class="{{ k.doors.pyDoor }}"><div class="tag"><b>Python</b><icon shape="{{ k.doors.pyIcon }}" size="24" line="2.6" square></icon></div></div>
+<div class="{{ k.doors.left }}"><div class="tag"><b>Python</b><icon shape="{{ k.doors.sign }}" size="24" line="2.6" square></icon></div></div>
 <div class="hold"><icon shape="{{ k.doors.icon }}" size="44" line="2.4" square></icon></div>
-<div class="{{ k.doors.aiDoor }}"><div class="tag"><b>AI model</b><icon shape="{{ k.doors.aiIcon }}" size="24" line="2.6" square></icon></div></div>
+<div class="{{ k.doors.right }}"><div class="tag"><b>AI model</b><icon shape="{{ k.doors.sign }}" size="24" line="2.6" square></icon></div></div>
 </div>
 <p class="under"><span>{{ k.py }}</span><span>{{ k.ai }}</span></p>
 <when test="k.hasTable">
@@ -177,15 +179,16 @@
 <each of="k.table" as="t"><x-tr><x-td>{{ t.n }}</x-td><x-td class="r py">{{ t.r }}</x-td><x-td class="r ai">{{ t.r }}</x-td><x-td class="ok">Same</x-td></x-tr></each>
 </x-tbody></x-table>
 </when>
+<button class="quiet watch" onclick="{{ k.watch }}">Watch the app read this act</button>
 </section>
 </div>
 <div class="folds">
-<details class="fold"><summary><h2>In the act's own words</h2><icon shape="down" size="20"></icon></summary>
+<details class="fold"><summary><h2>{{ k.quoteHead }}</h2><icon shape="down" size="20"></icon></summary>
 <p class="sub">{{ k.quoteNote }}</p>
 <each of="k.quotes" as="q"><p class="q">{{ q.a }}<mark>{{ q.m }}</mark>{{ q.b }}<cite>{{ q.p }}</cite></p></each>
 </details>
 <details class="fold"><summary><h2>The made-up purchases</h2><icon shape="down" size="20"></icon></summary>
-<p class="sub">{{ k.linesNote }} {{ k.long }}</p>
+<p class="sub">{{ k.importer }} {{ k.long }}</p>
 <ul class="lines" role="list"><each of="k.lines" as="l"><li><span><b>{{ l.g }}</b><span class="w">{{ l.w }}</span></span><span class="m"><b>{{ l.c }}</b><span class="w">{{ l.v }}</span></span></li></each></ul>
 </details>
 <details class="fold"><summary><h2>{{ k.movesHead }}</h2><icon shape="down" size="20"></icon></summary>
@@ -199,7 +202,6 @@
 
 <when test="isAbout">
 <div class="sky">
-<header class="top"><div class="wrap"><button class="brand" onclick="{{ goHome }}">Trade Defence Desk</button></div></header>
 <div class="wrap">
 <button class="back" onclick="{{ goHome }}"><icon shape="back" size="16"></icon>First page</button>
 <section class="ch one"><div><h1>About this app</h1></div></section>
@@ -210,7 +212,7 @@
 <div>
 <section>
 <h2>What it is</h2>
-<p>It reads EU legal texts that put extra duties on imports, such as anti-dumping duties. It finds the rate for each producer and shows where it stands in the text.</p>
+<p>It reads EU legal texts, called acts, that put extra duties on imports. It finds the rate for each producer and shows where it stands in the text.</p>
 </section>
 <section>
 <h2>What it was made for</h2>
@@ -219,21 +221,21 @@
 <section>
 <h2>Who worked on it</h2>
 <ul class="people" role="list"><li><b>Amin</b><a href="https://github.com/AminAlAit" target="_blank" rel="noopener">github.com/AminAlAit</a></li><li><b>Suma</b><a href="https://github.com/sumalatha0808" target="_blank" rel="noopener">github.com/sumalatha0808</a></li><li><b>Shiar</b><a href="https://github.com/ShiarOs" target="_blank" rel="noopener">github.com/ShiarOs</a></li></ul>
-<p>Our final project in an AI and machine learning bootcamp, 23 November to 18 December 2026. The first page was added after the course.</p>
+<p>Our final project in an AI and machine learning bootcamp. We built it from 23 November to 18 December 2026, and this website after that.</p>
 </section>
 </div>
 <div>
 <section>
 <h2>What is real</h2>
-<p>The acts, the rates and the producers are real. The importers, what they bought and the euro amounts are made up.</p>
+<p>The acts, the rates and the producers are real. The importers and what they bought are made up. The euro amounts are worked out from that.</p>
 </section>
 <section>
 <h2>What it can't do</h2>
-<p>You can't rely on it yet. In our test of 19 acts, it left 16 to a person and accepted 3. Of those 3, 2 were wrong. It does not check TARIC, the EU's customs database, and it is not legal advice.</p>
+<p>You can't rely on it yet. In our test of 19 acts, it left 16 to a person and accepted 3. Two of those three were wrong. It does not check TARIC, the EU's customs database, and it is not legal advice.</p>
 </section>
 <section>
 <h2>What it is built with</h2>
-<p>Python, SQL (Postgres), GitHub Actions, scikit-learn, Streamlit and free AI models. <a href="#built">How it's built</a></p>
+<p>Python, SQL (Postgres), GitHub Actions, scikit-learn, Streamlit and free AI models. <a href="#built">How it's built (technical)</a></p>
 <p class="muted small">Act texts: EU Publications Office. Only the Official Journal of the EU is authentic.</p>
 </section>
 </div>
@@ -243,10 +245,9 @@
 
 <when test="isBuilt">
 <div class="sky">
-<header class="top"><div class="wrap"><button class="brand" onclick="{{ goHome }}">Trade Defence Desk</button></div></header>
 <div class="wrap">
 <button class="back" onclick="{{ goHome }}"><icon shape="back" size="16"></icon>First page</button>
-<section class="ch one"><div><h1>How it's built</h1><p class="intro">A daily batch pipeline on GitHub Actions. It finds new EU legal acts on import duties, about 10 a month. Job 1 loads them into Postgres. Job 2 reads them with a Python parser and an AI model, and publishes the result for this app. <a href="https://github.com/AminAlAit/trade-defence-desk" target="_blank" rel="noopener">Code on GitHub</a></p></div></section>
+<section class="ch one"><div><h1>How it's built</h1><p class="intro">This page is for technical readers. Amin, Suma and Shiar built this app for importers. Behind it is a daily batch pipeline on GitHub Actions. It finds new EU legal acts on import duties, about 10 a month. Job 1 loads them into Postgres. Job 2 reads them with a Python parser and an AI model, and publishes the result for this app. <a href="https://github.com/AminAlAit/trade-defence-desk" target="_blank" rel="noopener">Code on GitHub</a></p></div></section>
 <section class="job">
 <div class="jh"><h2>Job 1: load</h2><p>Planned for 06:30 UTC every day, but GitHub starts it hours later. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/.github/workflows/daily.yaml" target="_blank" rel="noopener">daily.yaml</a></p></div>
 <ol role="list">
@@ -254,11 +255,11 @@
 <li class="crate reg"><b>Download</b><span>The act as XHTML, over HTTP</span></li>
 <li class="crate reg"><b>Classify</b><span>Rules on the title give the type of act</span></li>
 <li class="crate reg"><b>Split</b><span>lxml cuts the text into sections with stable IDs</span></li>
-<li class="crate store"><b>Load into Postgres</b><span>One transaction for each act</span></li>
+<li class="crate store"><b>Load into Postgres</b><span>One transaction for each act. Job 2 does not read it yet</span></li>
 </ol>
 </section>
 <section class="job">
-<div class="jh"><h2>Job 2: read</h2><p>Starts when job 1 ends, since 30 December 2026. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/.github/workflows/feed.yaml" target="_blank" rel="noopener">feed.yaml</a></p></div>
+<div class="jh"><h2>Job 2: read</h2><p>Runs after job 1 since 30 December 2026. We started the reads of the first 8 acts by hand and edited some of their texts. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/.github/workflows/feed.yaml" target="_blank" rel="noopener">feed.yaml</a></p></div>
 <ol role="list">
 <li class="crate reg"><b>Find</b><span>The same query, last 45 days</span></li>
 <li class="crate reg"><b>Download</b><span>Again from the EU, not from Postgres</span></li>
@@ -274,14 +275,23 @@
 </div>
 <div class="wrap">
 <section class="sec lean">
+<h2>What we would change</h2>
+<ul class="dots two-up">
+<li>The AI models in use today have no test result. Each one should first read our practice acts, and only count if it does well there.</li>
+<li>Nothing public reads Postgres yet. Job 1 should also store the raw acts, and job 2 should read them and write its results there.</li>
+<li>If an act can't be split, job 1 stores it without its text, never tries again and still ends green. It should retry and send an alert.</li>
+<li>The tests that need Postgres should run on pull requests. Today they are skipped there.</li>
+</ul>
+</section>
+<section class="sec lean">
 <h2>Failure handling</h2>
 <ul class="ways" role="list">
 <li><b>Duplicate act</b><p>The load is idempotent: the act's official number (CELEX) is the primary key, and stored acts are skipped.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/pipeline.py" aria-label="pipeline.py: Duplicate act" target="_blank" rel="noopener">pipeline.py</a></li>
 <li><b>Missed run or late act</b><p>Each run looks back by signing date, job 1 by 7 days and job 2 by 45. Some acts come out weeks after signing, so Postgres can miss them.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/desk_feed.py" aria-label="desk_feed.py: Missed run or late act" target="_blank" rel="noopener">desk_feed.py</a></li>
 <li><b>One act fails</b><p>The others still run. Job 1 logs every step in <code>run_event</code>, with status, error and duration.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/pipeline.py" aria-label="pipeline.py: One act fails" target="_blank" rel="noopener">pipeline.py</a></li>
 <li><b>New table layout</b><p>The parser is built to stop, not to guess. It can still misread a table, so the AI model has to agree.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/parse_tables.py" aria-label="parse_tables.py: New table layout" target="_blank" rel="noopener">parse_tables.py</a></li>
-<li><b>The AI model invents something</b><p>Rates and producers must match the parser's. Other values need a quote from the act, but a failed quote doesn't stop the act yet.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/verify.py" aria-label="verify.py: The AI model invents something" target="_blank" rel="noopener">verify.py</a></li>
-<li><b>The AI model doesn't answer</b><p>A gateway tries the next model on a list. Job 2 asks again at the next checks, up to 7 tries in total.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/desk_feed.py" aria-label="desk_feed.py: The AI model doesn't answer" target="_blank" rel="noopener">desk_feed.py</a></li>
+<li><b>The AI model invents something</b><p>Rates and producers must match the parser's. For other values the app only checks that the quote is in the act and holds the value. A failed quote doesn't stop the act yet.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/docs/06_AI_RULES.md" target="_blank" rel="noopener">AI rules</a></li>
+<li><b>The AI model doesn't answer</b><p>A gateway tries the next model on a list. Job 2 asks again at the next checks, up to 7 tries in total. A read that a visitor starts stops after 90 seconds, and there are 25 of those a day.</p><a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/desk_feed.py" aria-label="desk_feed.py: The AI model doesn't answer" target="_blank" rel="noopener">desk_feed.py</a></li>
 </ul>
 </section>
 </div>
@@ -291,7 +301,7 @@
 <section>
 <h2>Data model</h2>
 <ul class="model" role="list">
-<li><p><code>run</code><i><icon shape="next" size="14"></icon><span class="vh">has many</span><code>run_event</code></i></p><span>Each run and its steps, the audit table</span></li>
+<li><p><code>run</code><i><icon shape="next" size="14"></icon><span class="vh">has many</span><code>run_event</code></i></p><span>Each run of job 1 and its steps. No AI is used there</span></li>
 <li><p><code>act</code><i><icon shape="next" size="14"></icon><span class="vh">has many</span><code>act_section</code></i></p><span>Each act, and its text in sections</span></li>
 <li><p><code>act</code><i><icon shape="next" size="14"></icon><span class="vh">has many</span><code>measure</code></i><i><icon shape="next" size="14"></icon><span class="vh">has many</span><code>measure_rate</code></i><i><icon shape="next" size="14"></icon><span class="vh">has many</span><code>company_alias</code></i></p><span>The duty an act sets, its rates with their dates, and the names of each producer</span></li>
 </ul>
@@ -299,34 +309,25 @@
 </section>
 <section>
 <h2>Tests</h2>
-<p><b>Code:</b> more than 800 tests, a linter and a type checker run on every pull request.</p>
-<p><b>App:</b> a script clicks through every page in a real browser. Part of it runs on every pull request, all of it by hand before a merge. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/qa/sweep.py" target="_blank" rel="noopener">sweep.py</a></p>
-<p><b>Extraction:</b> we labelled 25 unseen acts by hand, and 19 of them have a table of companies. Our goal: 90% of the acts the app accepts are right. It accepted 3, and 1 was right, so we missed the goal. The other 16 were marked for manual review. Today the app uses other AI models. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/docs/10_EVALUATION.md#the-results-table" target="_blank" rel="noopener">Test report</a></p>
+<p><b>Code:</b> more than 800 tests. All but the ones for Postgres run on every pull request, with a linter and a type checker.</p>
+<p><b>App:</b> a script clicks through every page in a real browser. Part of it runs on every pull request. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/qa/sweep.py" target="_blank" rel="noopener">sweep.py</a></p>
+<p><b>Extraction:</b> we labelled 25 unseen acts by hand, and 19 of them have a table of companies. Our goal: 90% of the acts the app accepts are right. It accepted 3, and 1 was right, so we missed the goal. The other 16 were marked for manual review. Alone, Python read 2 of the 19 tables right and the AI model 5. Today the app uses other AI models and a shorter instruction. This test does not cover them. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/docs/10_EVALUATION.md#the-results-table" target="_blank" rel="noopener">Test report</a></p>
 <details class="fold"><summary>Entity matching<icon shape="down" size="18"></icon></summary>
-<p>Is the producer on an invoice the same company as in the act? Neither job does this step. On 291 labelled pairs, a random forest and a plain spelling score each accepted one wrong pair. The random forest left 39% of the pairs to a person, the spelling score 60%. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/reports/b11_name_matcher.md" target="_blank" rel="noopener">Report</a></p>
+<p>Is the producer on an invoice the same company as in the act? Neither job does this step. Two people labelled 301 pairs and agreed on 291. Of these, a random forest accepted 107 and a plain spelling score 108. 98 had identical names, and each method was wrong once. The random forest left 39% of the pairs to a person, the spelling score 60%. <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/reports/b11_name_matcher.md" target="_blank" rel="noopener">Report</a></p>
 </details>
 </section>
 </div>
 <div>
 <section>
-<h2>What we would change</h2>
-<ul class="dots">
-<li>Nothing public reads Postgres yet. Job 1 should also store the raw acts, and job 2 should read them and write its results there.</li>
-<li>If an act can't be split, job 1 stores it without its text, never tries again and still ends green. It should retry and send an alert.</li>
-<li>The tests that need Postgres should run on pull requests. Today they are skipped there.</li>
-<li>New columns need a migration tool. <code>CREATE TABLE IF NOT EXISTS</code> never changes an existing table.</li>
-</ul>
-</section>
-<section>
 <h2>Tools</h2>
-<dl class="tools"><div><dt>Ingestion</dt><dd>httpx, SPARQL, lxml</dd></div><div><dt>Storage</dt><dd>Postgres, psycopg 3, plain SQL</dd></div><div><dt>Validation</dt><dd>Pydantic</dd></div><div><dt>AI models</dt><dd>PydanticAI, a gateway to free models</dd></div><div><dt>Entity matching</dt><dd>scikit-learn, Optuna, RapidFuzz, MLflow</dd></div><div><dt>Serving</dt><dd>Streamlit. FastAPI only locally</dd></div><div><dt>Development</dt><dd>Docker Compose, uv, Ruff, pytest, Playwright</dd></div></dl>
+<dl class="tools"><div><dt>Ingestion</dt><dd>httpx, SPARQL, lxml</dd></div><div><dt>Storage</dt><dd>Postgres, psycopg 3, plain SQL</dd></div><div><dt>Validation</dt><dd>Pydantic</dd></div><div><dt>AI models</dt><dd>PydanticAI, a gateway to free models. The instruction is in <a href="https://github.com/AminAlAit/trade-defence-desk/blob/main/src/trade_defence_desk/extract.py" target="_blank" rel="noopener">extract.py</a></dd></div><div><dt>Entity matching</dt><dd>scikit-learn, Optuna, RapidFuzz, MLflow. Not used in either job</dd></div><div><dt>Serving</dt><dd>Streamlit. FastAPI only locally</dd></div><div><dt>Development</dt><dd>Docker Compose, uv, Ruff, pytest, Playwright</dd></div></dl>
 </section>
 </div>
 </div>
 </div>
 </when>
 
-<footer class="foot"><div class="wrap"><span>A student project by Amin, Suma and Shiar. Not an EU service.</span><span class="fl"><button onclick="{{ goHome }}">First page</button><a href="#about">About this app</a><a href="#built">How it's built</a><a href="https://github.com/AminAlAit/trade-defence-desk" target="_blank" rel="noopener">Code on GitHub</a></span></div></footer>
+<footer class="foot"><div class="wrap"><span>A bootcamp project by Amin, Suma and Shiar. Not an EU service.</span><span class="fl"><button onclick="{{ goHome }}">First page</button><a href="#about">About this app</a><a href="#built">How it's built</a><a href="https://github.com/AminAlAit/trade-defence-desk" target="_blank" rel="noopener">Code on GitHub</a></span></div></footer>
 </div>
 
 <when test="watching">

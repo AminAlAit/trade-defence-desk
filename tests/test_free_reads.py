@@ -89,10 +89,10 @@ def test_start_over_does_not_give_new_reads_back():
 
 
 def test_the_cap_starts_again_the_next_day(monkeypatch):
-    monkeypatch.setattr(free_reads.Allowance, "_today", staticmethod(lambda: date(2027, 1, 1)))
+    monkeypatch.setattr(free_reads, "_today", lambda: date(2027, 1, 1))
     allowance = free_reads.Allowance(acts=1)
     assert allowance.take() and not allowance.take()
-    monkeypatch.setattr(free_reads.Allowance, "_today", staticmethod(lambda: date(2027, 1, 2)))
+    monkeypatch.setattr(free_reads, "_today", lambda: date(2027, 1, 2))
     assert allowance.take() and not allowance.take()
 
 

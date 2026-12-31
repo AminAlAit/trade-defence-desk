@@ -6,11 +6,13 @@ shows the words in the act where it found it. Duties like these are part of what
 defence.
 
 See it here: https://trade-defence-desk.streamlit.app (it may need a minute to wake up).
-To run it on a laptop, see [DEMO.md](DEMO.md).
+To run it on a laptop, see [DEMO.md](DEMO.md). The database and the tests are in
+[docs/07_TECH_STACK.md](docs/07_TECH_STACK.md#setup). The page "How it's built" in the app says what
+happens when something fails.
 
 [Amin](https://github.com/AminAlAit), [Suma](https://github.com/sumalatha0808) and
 [Shiar](https://github.com/ShiarOs) built it as their final project in an AI and machine learning
-bootcamp, from 23 November to 18 December 2026. The first page of the app was added after the course.
+bootcamp, from 23 November to 18 December 2026. The website as it is now was added after that.
 
 ## How it works
 
@@ -55,13 +57,16 @@ quote gate 150 of 150.
 The name matcher line is from `reports/b11_name_matcher.md`, run once on 2026-12-11, for the random
 forest we kept. The baseline is the plain spelling score.
 
-The public page uses other AI models than this test did, so the results say nothing about them.
+Alone, Python read 2 of the 19 tables right and the AI model 5. We have not reported yet why the 2
+accepted acts were wrong. The public page takes whichever free AI model answers, sometimes `glm-5.3`.
+The results say nothing about the others.
 
 ## What is real and what is made up
 
-The acts, the rates and the producers are real. The importers, what they bought and all euro amounts
-are made up. One older page (`?page=stage`) uses the names of four real companies: Lidl, BASF,
-Jack Wolfskin and BMW. Their purchases are made up too, and none of them took part in this project.
+The acts, the rates and the producers are real. The importers and what they bought are made up. The
+euro amounts are worked out from that. One older page (`?page=stage`) uses the names of four real
+companies: Lidl, BASF, Jack Wolfskin and BMW. Their purchases are made up too, and none of them took
+part in this project.
 
 ## What it can't do
 
@@ -75,7 +80,8 @@ Jack Wolfskin and BMW. Their purchases are made up too, and none of them took pa
 |---|---|
 | [docs/01_PRODUCT.md](docs/01_PRODUCT.md) | what the app does, for whom, and what it is not |
 | [docs/02_GLOSSARY.md](docs/02_GLOSSARY.md) | the trade words in plain language |
-| [docs/04_ARCHITECTURE.md](docs/04_ARCHITECTURE.md) | the parts and how they fit together |
+| [How it's built](https://trade-defence-desk.streamlit.app/?show=built) | the two daily jobs as they run today |
+| [docs/04_ARCHITECTURE.md](docs/04_ARCHITECTURE.md) | the plan for the parts, from November |
 | [docs/05_DATA_SCHEMA.md](docs/05_DATA_SCHEMA.md) | the tables of the database |
 | [docs/06_AI_RULES.md](docs/06_AI_RULES.md) | what the AI model may do, and what only Python or a person may do |
 | [docs/07_TECH_STACK.md](docs/07_TECH_STACK.md) | the tools and why we chose them |

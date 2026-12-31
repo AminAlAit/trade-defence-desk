@@ -179,9 +179,11 @@ These numbers are from the second run. The first run the same day had 5 technica
 and prompt. The first run gave: parser 2 of 19, model 4 of 19, combined 1 of 2 at 11 % coverage,
 quote gate 150 of 150.
 
+On the practice acts the day before, the desk accepted 6 of 10 tables and 5 were right
+([18_WRITTEN_PROMISE.md](18_WRITTEN_PROMISE.md#the-dry-run-thu-10-dec)). It was tuned on those acts,
+so the drop to 1 of 3 shows how little that number says about new ones. That run used 21 acts, not
+the 40 we had planned for the practice set.
+
 **Promised above, but not reported:** the McNemar test between the three systems, how far two
 people agree on the acts that were labelled twice, the results of the 6 acts without a company
 table, and why the 2 accepted tables were wrong.
-
-An earlier review of the idea showed a mock-up of such a table with made-up scores. If you ever
-meet those numbers, they are not ours.

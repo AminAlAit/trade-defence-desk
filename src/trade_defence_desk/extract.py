@@ -1,8 +1,9 @@
 """
 The model's reading of one act (A-03): what a table cannot say, each answer with its quote.
 
-glm-5.3 through the team's AI Router, via PydanticAI, temperature 0. An answer from any
-other model is refused as a technical failure, so one run uses one model (AI rule 6).
+In our test: glm-5.3 through the team's AI Router, via PydanticAI, temperature 0. An answer from
+any other model is refused there, so one run uses one model (AI rule 6). The website takes free
+models instead, with the same instruction but without the tool for quotes (free_reads.py).
 The model sees the title, the articles and the annexes, never the recitals (AI rule 4).
 It can check its quotes with one tool, within a budget of a few calls. It also reads the
 duty table, as a cross-check on the parser.

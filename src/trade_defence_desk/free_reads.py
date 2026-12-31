@@ -166,6 +166,10 @@ def read(
     }
 
 
+def _today() -> date:
+    return datetime.now(UTC).date()
+
+
 class Allowance:
     """
     How many acts may still be read today (UTC). A restart of the app starts the count again;
@@ -175,16 +179,12 @@ class Allowance:
     def __init__(self, acts: int | None = None):
         self.acts = READS_A_DAY * len(stage.all_acts()) if acts is None else acts
         self._lock = threading.Lock()
-        self._day = self._today()
+        self._day = _today()
         self._used = 0
-
-    @staticmethod
-    def _today() -> date:
-        return datetime.now(UTC).date()
 
     def take(self) -> bool:
         with self._lock:
-            if (today := self._today()) != self._day:
+            if (today := _today()) != self._day:
                 self._day, self._used = today, 0
             if self._used >= self.acts:
                 return False
@@ -230,12 +230,31 @@ def saved(celex: str) -> tuple[dict, str] | None:
     return kept["answer"], f"{day.day} {day:%b %Y}"
 
 
+class Newest:
+    """
+    The newest answer for each act. It shows when no new one can be had, before the saved one.
+    """
+
+    def __init__(self, ask: Callable[..., dict]):
+        self.ask = ask
+        self._kept: dict[str, tuple[dict, str]] = {}
+
+    def read(self, fetched: stage.Fetched, **how) -> dict:
+        answer = self.ask(fetched, **how)
+        day = _today()
+        self._kept[fetched.celex] = answer, f"{day.day} {day:%b %Y}"
+        return answer
+
+    def saved(self, celex: str) -> tuple[dict, str] | None:
+        return self._kept.get(celex) or saved(celex)
+
+
 def board() -> stage_reads.Board:
-    allowance = Allowance()
+    allowance, newest = Allowance(), Newest(read)
     return stage_reads.Board(
-        read,
+        newest.read,
         Acts().get,
-        saved=saved,
+        saved=newest.saved,
         allowed=allowance.take,
         give_back=allowance.give_back,
         at_once=AT_ONCE,
@@ -261,7 +280,7 @@ def save(celex: str, name: str) -> str:
         verdict = stage.verdict(stage.guard(celex).company, fetched, answer)
     except Exception as e:  # the older saved read stays
         return f"{celex} NOT saved: {type(e).__name__}"
-    kept = {"read_on": Allowance._today().isoformat(), "answer": answer}
+    kept = {"read_on": _today().isoformat(), "answer": answer}
     text = json.dumps(kept, indent=1, ensure_ascii=False) + "\n"
     (SAVED / f"{celex}.json").write_text(text, encoding="utf-8", newline="\n")
     return f"{celex} {verdict.status} {answer['model']} {answer['latency_ms'] / 1000:.0f} s"

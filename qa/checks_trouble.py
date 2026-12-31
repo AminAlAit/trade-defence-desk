@@ -34,9 +34,9 @@ def check_no_key(bench, see):
     try:
         text = _read(bench.window(url=app.url))
         see("the AI models can't be reached right now" in text, text[:200])
-        see("saved result of" in text, "it does not say that this is a saved read")
+        see("The AI's part is from " in text, "it does not say that this is a saved read")
         see("No new answer. On " in text, "the AI's step looks like a new answer")
-        see("Python and AI agree. Accepted" in text, "the saved result is missing")
+        see("Accepted, but it can still be wrong" in text, "the saved result is missing")
     finally:
         app.stop()
 
@@ -50,7 +50,7 @@ def check_ai_down(bench, see):
     try:
         text = _read(bench.window(url=app.url))
         see("the AI models can't be reached right now" in text, text[:200])
-        see("saved result of" in text, "it does not say that this is a saved read")
+        see("The AI's part is from " in text, "it does not say that this is a saved read")
     finally:
         app.stop()
 
@@ -133,8 +133,11 @@ def check_reload_during_a_read(bench, see):
     w.open("/")
     w.button("Watch it read an act").click()
     w.show_saved()
-    w.open("/")
+    w.reload()
+    w.page.wait_for_timeout(1000)
     see(w.find(BOX).count() == 1 and "saved result of" in w.text(BOX), "the window is gone")
     w.page.keyboard.press("Escape")
-    w.open("/")
+    w.page.wait_for_timeout(300)
+    w.reload()
+    w.page.wait_for_timeout(1000)
     see(w.find(BOX).count() == 0, "a closed window comes back")
