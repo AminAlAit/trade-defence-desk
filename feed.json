@@ -112,6 +112,10 @@
     ],
     [
      "28 Dec",
+     "First read, started by hand. The daily job reads new acts since 30 December"
+    ],
+    [
+     "28 Dec",
      "Python stopped: annex not found"
     ],
     [
@@ -130,9 +134,9 @@
    "goods": "Sustainable aviation fuel",
    "from": "China and Singapore",
    "did": "Registers imports, sets no rate",
-   "kind": "person",
-   "brief": "No rate to read",
-   "why": "The act only registers imports, so there is no rate yet. The app should have recognised that, as it did for furfuryl alcohol in the examples below. This is a fault in the app.",
+   "kind": "reg",
+   "brief": "Both found no rate",
+   "why": "The act only registers imports, so there is no rate yet. A duty set later can also be charged on these imports.",
    "diary": [
     [
      "17 Dec, 14:38",
@@ -141,6 +145,10 @@
     [
      "17 Dec, 14:38",
      "Sorted as a registration"
+    ],
+    [
+     "28 Dec",
+     "First read, started by hand. The daily job reads new acts since 30 December"
     ],
     [
      "28 Dec",
@@ -153,26 +161,44 @@
     [
      "28 Dec",
      "Marked: needs a person"
+    ],
+    [
+     "31 Dec",
+     "Fault fixed: the app looked for a rate although the act sets none"
+    ],
+    [
+     "31 Dec",
+     "Python found no rate"
+    ],
+    [
+     "31 Dec",
+     "The AI model particle-1 read the act in 33 seconds"
+    ],
+    [
+     "31 Dec",
+     "Python and AI agree"
     ]
    ],
    "codes": [
-    "2710 12 70",
-    "2710 19 11",
-    "2710 19 15",
-    "2710 19 21",
-    "2710 19 25",
-    "2710 19 29",
-    "2710 19 31",
-    "2710 19 35",
-    "2710 19 42",
-    "2710 19 44",
-    "2710 19 46",
-    "2710 19 47",
-    "3824 99 92"
+    "ex 2710 12 70",
+    "ex 2710 19 11",
+    "ex 2710 19 15",
+    "ex 2710 19 21",
+    "ex 2710 19 25",
+    "ex 2710 19 29",
+    "ex 2710 19 31",
+    "ex 2710 19 35",
+    "ex 2710 19 42",
+    "ex 2710 19 44",
+    "ex 2710 19 46",
+    "ex 2710 19 47",
+    "ex 3824 99 92"
    ],
    "counts_from": "",
    "table": [],
-   "start": "2026-12-18"
+   "start": "2026-12-18",
+   "refund": false,
+   "invoice": false
   },
   {
    "act": "2026/2756",
@@ -184,7 +210,7 @@
    "did": "Keeps a duty after a review",
    "kind": "person",
    "brief": "Several countries",
-   "why": "Python and the AI model each found 16 lines of rates. But the act covers several countries, and the app can't compare the two results country by country yet. A person has to read it.",
+   "why": "Python and the AI model each found 16 lines of rates. But the act covers several countries, and the app can't compare the two results country by country yet.",
    "diary": [
     [
      "17 Dec, 14:37",
@@ -193,6 +219,10 @@
     [
      "17 Dec, 14:37",
      "Sorted as a duty kept after a review"
+    ],
+    [
+     "28 Dec",
+     "First read, started by hand. The daily job reads new acts since 30 December"
     ],
     [
      "28 Dec",
@@ -208,19 +238,19 @@
     ]
    ],
    "codes": [
-    "7219 11 00",
-    "7219 12 10",
-    "7219 12 90",
-    "7219 13 10",
-    "7219 13 90",
-    "7219 14 10",
-    "7219 14 90",
-    "7219 22 10",
-    "7219 22 90",
-    "7219 23 00",
-    "7219 24 00",
-    "7220 11 00",
-    "7220 12 00"
+    "ex 7219 11 00",
+    "ex 7219 12 10",
+    "ex 7219 12 90",
+    "ex 7219 13 10",
+    "ex 7219 13 90",
+    "ex 7219 14 10",
+    "ex 7219 14 90",
+    "ex 7219 22 10",
+    "ex 7219 22 90",
+    "ex 7219 23 00",
+    "ex 7219 24 00",
+    "ex 7220 11 00",
+    "ex 7220 12 00"
    ],
    "counts_from": "",
    "table": [
@@ -303,10 +333,17 @@
      "Taiwan: All other imports",
      "7.5%",
      "C999"
+    ],
+    [
+     "Shipped from Türkiye",
+     "17.3%",
+     "C999"
     ]
    ],
    "start": "2026-12-18",
-   "end": "2031-12-18"
+   "end": "2031-12-18",
+   "refund": false,
+   "invoice": true
   },
   {
    "act": "2026/2750",
@@ -315,10 +352,10 @@
    "found": "2026-12-17",
    "goods": "Silico-manganese steel wire",
    "from": "China",
-   "did": "Sets an anti-dumping duty",
+   "did": "Makes the provisional anti-dumping duty definitive",
    "kind": "agree",
-   "brief": "75.2% to 102.4%, not yet checked",
-   "why": "Python and the AI model found the same 13 lines of names and rates, from 75.2% to 102.4%. No person has checked them yet.",
+   "brief": "75.2% to 102.4%, not checked by a person",
+   "why": "Python and the AI model found the same 13 lines of names and rates.",
    "diary": [
     [
      "17 Dec, 14:37",
@@ -327,6 +364,10 @@
     [
      "17 Dec, 14:37",
      "Sorted as a new duty"
+    ],
+    [
+     "28 Dec",
+     "First read, started by hand. The daily job reads new acts since 30 December"
     ],
     [
      "28 Dec",
@@ -342,7 +383,7 @@
     ]
    ],
    "codes": [
-    "7229 20 00"
+    "ex 7229 20 00"
    ],
    "counts_from": "",
    "table": [
@@ -413,7 +454,9 @@
     ]
    ],
    "start": "2026-12-18",
-   "end": "2031-12-18"
+   "end": "2031-12-18",
+   "refund": false,
+   "invoice": true
   },
   {
    "act": "2026/2769",
@@ -437,6 +480,10 @@
     ],
     [
      "28 Dec",
+     "First read, started by hand. The daily job reads new acts since 30 December"
+    ],
+    [
+     "28 Dec",
      "Python stopped: a group in the table"
     ],
     [
@@ -445,12 +492,14 @@
     ]
    ],
    "codes": [
-    "3905 30 00"
+    "ex 3905 30 00"
    ],
    "counts_from": "",
    "table": [],
    "start": "2026-12-17",
-   "end": "2031-12-17"
+   "end": "2031-12-17",
+   "refund": false,
+   "invoice": true
   },
   {
    "act": "2026/2713",
@@ -474,6 +523,10 @@
     ],
     [
      "28 Dec",
+     "First read, started by hand. The daily job reads new acts since 30 December"
+    ],
+    [
+     "28 Dec",
      "Python stopped: a group in the table"
     ],
     [
@@ -482,12 +535,14 @@
     ]
    ],
    "codes": [
-    "3905 30 00"
+    "ex 3905 30 00"
    ],
    "counts_from": "30 September 2020",
    "table": [],
    "start": "2026-12-15",
-   "end": "2026-12-16"
+   "end": "2026-12-16",
+   "refund": true,
+   "invoice": true
   },
   {
    "act": "2026/2656",
@@ -496,10 +551,10 @@
    "found": "2026-12-10",
    "goods": "Lightweight thermal paper",
    "from": "China",
-   "did": "Sets an anti-subsidy duty",
+   "did": "Makes the provisional anti-subsidy duty definitive",
    "kind": "agree",
-   "brief": "28.8% and 70.5%",
-   "why": "Python and the AI model found the same two rates, 28.8% and 70.5%. This act is also one of our examples below.",
+   "brief": "28.8% and 70.5%, not checked by a person",
+   "why": "Python and the AI model found the same two rates.",
    "diary": [
     [
      "10 Dec, 14:18",
@@ -511,11 +566,15 @@
     ],
     [
      "27 Dec",
+     "First read, started by hand. The daily job reads new acts since 30 December"
+    ],
+    [
+     "27 Dec",
      "Python read 2 rates"
     ],
     [
      "27 Dec",
-     "The AI model read 2 rates in 26 seconds"
+     "intellect-4 read 2 rates in 26 seconds"
     ],
     [
      "27 Dec",
@@ -523,12 +582,12 @@
     ]
    ],
    "codes": [
-    "4809 90 00",
-    "4811 90 00",
-    "4816 90 00",
-    "4823 90 85"
+    "ex 4809 90 00",
+    "ex 4811 90 00",
+    "ex 4816 90 00",
+    "ex 4823 90 85"
    ],
-   "counts_from": "",
+   "counts_from": "10 May 2026, for registered imports",
    "table": [
     [
      "Guangdong Guanhao High-Tech Co.",
@@ -542,7 +601,9 @@
     ]
    ],
    "start": "2026-12-05",
-   "end": "2031-12-05"
+   "end": "2031-12-05",
+   "refund": false,
+   "invoice": true
   },
   {
    "act": "2026/2650",
@@ -566,11 +627,15 @@
     ],
     [
      "27 Dec",
+     "First read, started by hand. The daily job reads new acts since 30 December"
+    ],
+    [
+     "27 Dec",
      "Python stopped: two duties for one producer"
     ],
     [
      "27 Dec",
-     "Marked: needs a person"
+     "The AI model found 67 rates, for one of the two duties only"
     ]
    ],
    "codes": [
@@ -580,7 +645,9 @@
    "counts_from": "",
    "table": [],
    "start": "2026-12-05",
-   "end": "2031-12-05"
+   "end": "2031-12-05",
+   "refund": false,
+   "invoice": true
   }
  ]
 }
