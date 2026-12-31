@@ -315,12 +315,20 @@ def check_window_stays_with_its_page(bench, see):
 
 
 # Streamlit's frame and our font come 0.9 seconds after the page, as on a slow connection
-LATE = """new MutationObserver(() => document.querySelectorAll('style').forEach((s) => {
-  if (s.late || !s.textContent.includes('font-family: Archivo')) return;
-  s.late = s.textContent;
-  s.textContent = '';
-  setTimeout(() => { s.textContent = s.late; window.isLate = true; }, 900);
-})).observe(document, { childList: true, subtree: true })"""
+LATE = """let watched;
+const watch = () => {
+  if (document === watched) return;
+  watched = document;
+  new MutationObserver(() => document.querySelectorAll('style').forEach((s) => {
+    if (s.late || !s.textContent.includes('font-family: Archivo')) return;
+    s.late = s.textContent;
+    s.textContent = '';
+    setTimeout(() => { s.textContent = s.late; window.isLate = true; }, 900);
+  })).observe(document, { childList: true, subtree: true });
+};
+watch();
+// online the frame gets another document after this script has started
+setInterval(watch, 5);"""
 
 
 def check_part_with_a_late_font(bench, see):
