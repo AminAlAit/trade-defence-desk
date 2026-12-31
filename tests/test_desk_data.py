@@ -6,6 +6,8 @@ import gzip
 import itertools
 import json
 import re
+import threading
+import time
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -76,9 +78,29 @@ def test_every_check_has_one_place_and_every_act_one_container():
     shown = [n for bay in days for n in bay["acts"]]
     assert sorted(shown) == sorted(a["act"] for a in FEED["acts"])
     assert data["count"] == "8 new acts"
-    assert data["ground"] == "Each box is one new act, above the day the app found it."
+    assert data["ground"].startswith("Each box is one new act, above the day the app found it.")
     assert data["last"] == "Last check: 27 Dec, 14:48"
     json.dumps(data)  # plain data only
+
+
+def test_an_opened_act_shows_its_dates_codes_and_rates():
+    acts = {a["act"]: a for a in desk_data.page(FEED, SOON)["acts"]}
+    ended, wire, steel = acts["2026/2713"], acts["2026/2750"], acts["2026/2756"]
+    assert ended["over"] and not wire["over"]
+    assert ended["facts"] == [
+        ["Was in force", "15 December 2026 to 16 December 2026"],
+        ["Rates count from", "30 September 2020"],
+        ["Customs codes", "3905 30 00"],
+    ]
+    assert wire["facts"][0] == ["In force", "Since 18 December 2026"]
+    assert steel["facts"][1][1].endswith("7219 13 10 and 9 more")
+    assert len(wire["table"]) == 13 and len(steel["table"]) == 16
+    before = desk_data.in_force({"start": "2027-02-01"}, date(2027, 1, 31))
+    assert before == ["In force", "From 1 February 2027"]
+    # an act of the older record has none of this, and still shows
+    old = {k: v for k, v in FEED["acts"][0].items() if k not in ("start", "end", "codes", "table")}
+    shown = desk_data.page({**FEED, "acts": [old]}, SOON)["acts"][0]
+    assert shown["facts"] == shown["table"] == [] and not shown["over"]
 
 
 def test_long_quiet_times_share_one_place():
@@ -148,6 +170,25 @@ def test_a_failed_request_keeps_the_last_good_record(monkeypatch):
     monkeypatch.setattr(httpx, "get", gone)
     record._next = 0
     assert record.get() == newer and record.reached
+
+
+def test_only_the_first_visitor_waits_for_the_record(monkeypatch):
+    go = threading.Event()
+    newer = {
+        **FEED,
+        "checks": [*FEED["checks"], {"day": "2099-01-02", "at": "2099-01-02T13:00:00Z"}],
+    }
+    monkeypatch.setattr(desk_data, "_online", lambda: FEED)
+    record = desk_data.Record()
+    first = record.get()
+    monkeypatch.setattr(desk_data, "_online", lambda: newer if go.wait(10) else None)
+    record._next = 0.001  # ten minutes later
+    assert record.get() is first and record.get() is first  # nobody waits
+    go.set()
+    end = time.monotonic() + 5
+    while record.get() is not newer and time.monotonic() < end:
+        time.sleep(0.01)
+    assert record.get() is newer
 
 
 @pytest.mark.parametrize("fault", [[], {"checks": None}, {"checks": [{"day": "2099-01-01"}]}])

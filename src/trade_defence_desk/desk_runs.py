@@ -120,12 +120,15 @@ def _ai(f: stage.Fetched, answer: dict, day: str) -> dict:
         found = [[producer(r), rate_of(r)] for r in extract.to_extraction(answer).duty_rows]
     except ValueError:
         return step(name, "No usable answer", "", "warn", details(facts=facts, raw=raw))
+    if found and "with two rates" in (f.refusal or "") and len({n for n, _ in found}) == len(found):
+        why = "The act sets two duties for each producer. The AI model gave only one rate for each."
+        facts.append(["Missing", why])
     more = details(facts=facts, head=["Producer", "Rate"] if found else [], rows=found, raw=raw)
     rates = count(len(found), "rate") if found else "no rate"
     if day:  # the AI models gave no new answer, so this part is an older one
         said = f"No new answer. On {day}, {answer['model']} found {rates}."
         return step(name, said, "", "warn", more)
-    said = f"{rates[0].upper()}{rates[1:]} found, by {answer['model']}"
+    said = f"{rates[0].upper()}{rates[1:]} found in {given:,} words, by {answer['model']}"
     return step(name, said, f"{answer['latency_ms'] / 1000:.0f} s", more=more)
 
 
@@ -151,7 +154,8 @@ def _quotes(f: stage.Fetched, v: stage.Verdict) -> dict:
     ]
     all_there = v.tally.quotes_found == v.tally.quotes
     said = f"{v.tally.quotes_found} of {v.tally.quotes} "
-    said += "are in the act, word for word" if all_there else "passed. The rest needs a person."
+    left = v.tally.quotes - v.tally.quotes_found
+    said += "are in the act, word for word" if all_there else f"passed, {left} did not"
     return step(name, said, "", "done" if all_there else "warn", details(quotes=quotes))
 
 

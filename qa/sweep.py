@@ -7,8 +7,8 @@ keyboard use, slow or missing services, and several visitors at once.
     uv run --group qa python -m qa.sweep --only words,sizes    some groups only
     uv run --group qa python -m qa.sweep --new-read            also asks the AI models once
 
-On the laptop the app starts without its keys, so the sweep costs none of the day's new reads.
-Online it uses up some of them.
+The sweep costs none of the day's new reads, except one with --new-read. On the laptop the app
+starts without its keys, and online the window shows its saved results.
 
 It needs Chrome or Edge. Each check prints one line. qa/report/ holds the result as a page, with a
 picture for every check that failed. The exit code is 0 only when all checks passed.
@@ -101,6 +101,7 @@ class Bench:
         self.windows: list[Window] = []
 
     def window(self, width: int = 1360, height: int = 850, url: str = "", **more) -> Window:
+        more.setdefault("new_reads", self.local)
         window = Window(self.browser, url or self.url, width, height, **more)
         self.windows.append(window)
         return window

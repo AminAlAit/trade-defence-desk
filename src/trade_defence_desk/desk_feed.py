@@ -21,6 +21,7 @@ import httpx
 from trade_defence_desk import demo, free_reads, ingest, stage, stage_reads
 from trade_defence_desk.countries import CODES, codes_in
 from trade_defence_desk.desk_data import count, day_name, german, long_day, page
+from trade_defence_desk.drafts import cn_codes
 from trade_defence_desk.triage import triage
 
 RUNS = "https://api.github.com/repos/AminAlAit/trade-defence-desk/actions/workflows/daily.yaml/runs"
@@ -36,6 +37,16 @@ NO_ANSWER = "No AI answer yet"
 NOT_ASKED = "Not read by the AI yet"
 CORRECTED = "Corrected by the EU"
 SEVERAL = "Several countries"
+# from when and until when the EU's catalogue has an act in force
+IN_FORCE = """PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
+SELECT ?celex ?start ?end WHERE {
+  VALUES ?celex { $acts }
+  ?work cdm:resource_legal_id_celex ?celex .
+  OPTIONAL { ?work cdm:resource_legal_date_entry-into-force ?start }
+  OPTIONAL { ?work cdm:resource_legal_date_end-of-validity ?end }
+}"""
+NO_END = "9999"  # the catalogue's year for an act without an end
+COUNTS_FROM = re.compile(r"as follows,? as of (\d{1,2} \w+ \d{4})")
 ACT = re.compile(r"3\d{4}[RD]\d{4}")
 CORRECTION = re.compile(r"(3\d{4}[RD]\d{4})R\(\d+\)")
 GOODS = re.compile(
@@ -134,6 +145,10 @@ def new_checks(client: httpx.Client, last_day: str) -> list[dict]:
 # ------------------------------------------------------------------ one act
 
 
+def _short(day: str) -> str:
+    return day_name(date.fromisoformat(day))
+
+
 def act_number(celex: str) -> str:
     return f"{celex[1:5]}/{int(celex[6:])}"
 
@@ -175,7 +190,7 @@ def goods_and_origins(title: str) -> tuple[str, str]:
     origins = countries(re.split(end, found["rest"] or "")[0])
     also = re.search(r"as extended to .*?consigned from (.+?),? (?:whether|following)", title)
     if also and (more := countries(also[1])):
-        origins += f", also if shipped from {more}"
+        origins += f", or shipped from {more}"
     return goods[0].upper() + goods[1:], origins
 
 
@@ -253,6 +268,37 @@ def compare(act: demo.Act, act_type: str, rates: list[str], answer: dict | None)
     return {"kind": "agree", "brief": f"{brief}, not yet checked", "why": why}
 
 
+def goods_codes(sections: list) -> list[str]:
+    """
+    The customs codes of the goods: the CN codes in the first article that names some.
+    """
+    lists = (cn_codes(s.text) for s in sections if s.kind == "article")
+    return list(dict.fromkeys(c["code"] for c in next(filter(None, lists), [])))
+
+
+def counts_from(sections: list) -> str:
+    """
+    The day the rates count from, if the act names one. After a court ruling it can be years ago.
+    """
+    texts = (s.text for s in sections if s.kind == "article")
+    return next((found[1] for text in texts if (found := COUNTS_FROM.search(text))), "")
+
+
+def rate_table(fetched: stage.Fetched) -> list[list[str]]:
+    """
+    Python's lines for the page: producer, rate and TARIC additional code.
+    """
+    rows, table = fetched.rows, stage.python_table(fetched)
+    several = len({row.origin_country for row in rows}) > 1
+    lines = []
+    for row, line in zip(rows, table, strict=True):
+        country = CODES[row.origin_country][0] if several and row.origin_country in CODES else ""
+        name = f"{SHORT.get(str(row.origin_country), country)}: " if country else ""
+        code = "" if line["code"] == "none" else line["code"]
+        lines.append([name + line["company"], plain_rate(line["rate"]), code])
+    return lines
+
+
 def read_act(celex: str, raw: bytes, act_type: str, ask=free_reads.read) -> tuple[dict, list[str]]:
     """
     Both reads of one act: the result, and what to write in its diary.
@@ -262,6 +308,20 @@ def read_act(celex: str, raw: bytes, act_type: str, ask=free_reads.read) -> tupl
         refusal = fetched.refusal
     except Exception as e:  # any crash: a person reads the act
         fetched, refusal = None, str(e)
+    result, diary = _both_reads(celex, fetched, refusal, act_type, ask)
+    if fetched is None:
+        return result, diary
+    more = {
+        "codes": goods_codes(fetched.act.sections),
+        "counts_from": counts_from(fetched.act.sections),
+        "table": [] if refusal else rate_table(fetched),
+    }
+    return result | more, diary
+
+
+def _both_reads(
+    celex: str, fetched: stage.Fetched | None, refusal: str | None, act_type: str, ask: Callable
+) -> tuple[dict, list[str]]:
     if fetched is None or refusal:
         brief, why = stopped(refusal or "")
         return {"kind": "person", "brief": brief, "why": why}, [
@@ -315,6 +375,7 @@ def entry(doc: ingest.FoundDocument, raw: bytes, checks: list[dict], ask=free_re
         return {}
     result, diary = read_act(doc.celex, raw, sort.act_type, ask)
     at = german(check["at"])
+    late = at.date().isoformat() > check["day"]
     words = SORTED.get(sort.act_type, "another kind of act")
     if sort.confidence == "low":
         words += " (not sure)"
@@ -330,7 +391,7 @@ def entry(doc: ingest.FoundDocument, raw: bytes, checks: list[dict], ask=free_re
         **result,
         "tries": int(result["brief"] != NOT_ASKED),
         "diary": [
-            [found, "Found and downloaded"],
+            [found, "Found" + (f" by the late check of {_short(check['day'])}" if late else "")],
             [found, f"Sorted as {words}"],
             *([today(), line] for line in diary),
         ],
@@ -357,6 +418,29 @@ def within_reason(ask: Callable) -> Callable:
             raise
 
     return asked
+
+
+def in_force(client: httpx.Client, acts: list[str]) -> dict[str, dict[str, str]]:
+    """
+    For each act the first and the last day it is in force, as far as the catalogue knows them.
+    """
+    names = " ".join(f'"{celex}"^^<http://www.w3.org/2001/XMLSchema#string>' for celex in acts)
+    response = client.post(
+        ingest.SPARQL_URL,
+        data={"query": IN_FORCE.replace("$acts", names)},
+        headers={"Accept": "application/sparql-results+json"},
+        timeout=120,
+    )
+    response.raise_for_status()
+    days: dict[str, dict[str, str]] = {}
+    for row in response.json()["results"]["bindings"]:
+        act = days.setdefault(row["celex"]["value"], {})
+        if start := row.get("start", {}).get("value", "")[:10]:
+            act["start"] = min(start, act.get("start", start))
+        end = row.get("end", {}).get("value", "")[:10]
+        if end and not end.startswith(NO_END):
+            act["end"] = max(end, act.get("end", end))
+    return days
 
 
 def today() -> str:
@@ -408,7 +492,7 @@ def unsorted(doc: ingest.FoundDocument, checks: list[dict]) -> dict:
         "kind": "person",
         "brief": brief_why[0],
         "why": brief_why[1],
-        "diary": [[today(), "Found and downloaded"], [today(), "Marked: needs a person"]],
+        "diary": [[today(), "Found"], [today(), "Marked: needs a person"]],
     }
 
 
@@ -471,6 +555,11 @@ def update(
             added += 1
             feed["acts"].sort(key=lambda a: (a["published"], a["act"]), reverse=True)
             save()
+    try:  # each time for all acts: a later act can end an older one
+        for celex, days in in_force(client, list(known)).items():
+            known[celex].update(days)
+    except (httpx.HTTPError, ValueError, KeyError) as e:
+        print(f"::warning::no dates from the EU catalogue: {type(e).__name__}")
     for doc in found:
         corrected = CORRECTION.fullmatch(doc.celex)
         if corrected and corrected[1] in known:

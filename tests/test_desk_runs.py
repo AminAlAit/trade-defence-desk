@@ -39,7 +39,7 @@ def test_each_step_says_what_the_read_found():
     assert [s["said"] for s in steps] == [
         "Act 2026/2656, 19,216 words",
         "2 rates found",
-        "2 rates found, by intellect-4",
+        "2 rates found in 627 words, by intellect-4",
         "13 of 13 are in the act, word for word",
         "Python and AI agree. Accepted, but it can still be wrong.",
     ]
@@ -59,10 +59,7 @@ def test_a_different_answer_shows_as_different():
     steps = run["steps"]
     assert run["kind"] == "person" and run["model"] == "another-1"
     assert steps[2]["more"]["rows"][0][1] == "31.9%"
-    assert (
-        steps[3]["said"] == "12 of 13 passed. The rest needs a person."
-        and steps[3]["end"] == "warn"
-    )
+    assert steps[3]["said"] == "12 of 13 passed, 1 did not" and steps[3]["end"] == "warn"
     assert [(q["text"], q["why"]) for q in steps[3]["more"]["quotes"] if not q["ok"]] == [
         ("these words are not in the act", "Not word for word in the part of the act it names")
     ]

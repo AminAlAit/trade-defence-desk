@@ -8,6 +8,7 @@ import gzip
 import json
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -73,6 +74,10 @@ def client(runs: list[str], found: list[str]) -> httpx.Client:
             ours = [{"run_started_at": r, "event": "schedule"} for r in runs]
             other = {"run_started_at": "2026-12-24T12:00:00Z", "event": "pull_request"}
             return httpx.Response(200, json={"workflow_runs": [*ours, other]})
+        if url.startswith(ingest.SPARQL_URL) and b"entry-into-force" in request.content:
+            days = {"start": {"value": "2026-12-05"}, "end": {"value": "2031-12-05"}}
+            rows = [{"celex": {"value": "32026R2656"}, **days}]
+            return httpx.Response(200, json={"results": {"bindings": rows}})
         if url.startswith(ingest.SPARQL_URL):
             rows = [
                 {
@@ -111,7 +116,7 @@ def test_a_late_run_counts_for_the_day_it_was_planned_for(started, day):
         (
             TITLES["32026R2756"],
             "Hot rolled stainless steel sheets and coils",
-            "China, Indonesia and Taiwan, also if shipped from Türkiye",
+            "China, Indonesia and Taiwan, or shipped from Türkiye",
         ),
         (
             TITLES["32026R1925"],
@@ -193,8 +198,40 @@ def test_an_update_adds_the_new_checks_and_acts_once():
     new = feed["acts"][0]
     assert new["act"] == "2026/2656" and new["published"] == "2026-12-04"
     assert new["did"] == "Sets an anti-subsidy duty"
-    assert new["diary"][0] == ["12 Dec, 00:49", "Found and downloaded"]
+    assert new["diary"][0] == ["12 Dec, 00:49", "Found by the late check of 11 Dec"]
+    assert (new["start"], new["end"]) == ("2026-12-05", "2031-12-05")
+    assert new["codes"] == ["4809 90 00", "4811 90 00", "4816 90 00", "4823 90 85"]
+    assert new["table"] == [
+        ["Guangdong Guanhao High-Tech Co.", "28.8%", "88FO"],
+        ["All other imports", "70.5%", "8999"],
+    ]
     desk_data.page(feed)  # the page can show it
+
+
+def test_an_act_without_an_end_and_an_act_with_two_starts():
+    rows = [
+        {"celex": {"value": "a"}, "start": {"value": "2026-12-05"}, "end": {"value": "9999-12-31"}},
+        {"celex": {"value": "b"}, "start": {"value": "2026-12-15"}, "end": {"value": "2026-12-16"}},
+        {"celex": {"value": "b"}, "start": {"value": "2026-12-18"}},
+        {"celex": {"value": "c"}},
+    ]
+    answer = httpx.Response(200, json={"results": {"bindings": rows}})
+    with httpx.Client(transport=httpx.MockTransport(lambda _: answer)) as http:
+        days = desk_feed.in_force(http, ["a", "b", "c"])
+    assert days == {
+        "a": {"start": "2026-12-05"},
+        "b": {"start": "2026-12-15", "end": "2026-12-16"},
+        "c": {},
+    }
+
+
+def test_the_day_the_rates_count_from():
+    def article(text):
+        return [SimpleNamespace(kind="article", text=text)]
+
+    words = "The rates of the duty shall be as follows, as of 30 September 2020: Company"
+    assert desk_feed.counts_from(article(words)) == "30 September 2020"
+    assert desk_feed.counts_from(article("It counts as of 30 September 2020.")) == ""
 
 
 def test_an_act_newer_than_the_last_check_waits_for_the_next_one():

@@ -12,7 +12,7 @@ from functools import cache
 
 import httpx
 
-from qa.pages import DESK, EXAMPLES, record, saved_answer, saved_examples
+from qa.pages import DESK, EXAMPLES, WATCH, record, saved_answer, saved_examples
 from trade_defence_desk import desk_data, ingest
 
 WORDS = {"agree": "Python and AI agree", "person": "Needs a person", "reg": "Registered"}
@@ -95,7 +95,8 @@ def check_online_record(bench, see):
 
 def check_rows(bench, see):
     """
-    Every act of the record is in the list with its date, goods, country, result and reason.
+    Every act of the record is in the list with its date, goods, country, result and reason, and
+    with every rate and code that the record has for it.
     """
     w = bench.window()
     w.open("/")
@@ -104,12 +105,18 @@ def check_rows(bench, see):
     for act in record()["acts"]:
         row = w.find(f"#act-{act['act'].replace('/', '-')}")
         row.locator("button.rowb").click()
+        w.unfold()
         text = " ".join(row.inner_text().split())
         for part in ("goods", "from", "did", "brief", "why"):
             see(" ".join(act[part].split()) in text, f"{act['act']}: {part} is missing")
         see(day(act["published"]) in text, f"{act['act']}: the day it was published")
         for _, line in act["diary"]:
             see(line in text, f"{act['act']}: the diary line {line!r}")
+        for line in act.get("table", []):
+            see(" ".join(" ".join(line).split()) in text, f"{act['act']}: the rate line {line}")
+        if act.get("start"):
+            start = desk_data.long_day(date.fromisoformat(act["start"]))
+            see(start in text, f"{act['act']}: in force since {start}")
 
 
 def check_containers(bench, see):
@@ -180,7 +187,7 @@ def check_behind_the_steps(bench, see):
     w = bench.window()
     for n in EXAMPLES:
         w.open(f"/#example-{n}")
-        w.button("Watch the app read this act").click()
+        w.button(WATCH).click()
         w.show_saved()
         w.unfold()
         act, answer = act_text(f"32026R{n}"), saved_answer(n)
@@ -258,14 +265,15 @@ def check_test_result(bench, see):
     text = w.text("#trust")
     for words in (
         f"{tables} acts with a table of companies",
-        f"It accepted {accepted}, and {accepted - right} of them were wrong",
-        f"other {int(tables) - accepted} went to a person",
+        f"In our test it accepted {accepted}, and {right} was right",
+        f"It accepted {accepted} and left {int(tables) - accepted} to a person",
         f"All {quotes} of these quotes were in the act",
     ):
         see(words in text, f"missing: {words!r}")
     w.open("/#about")
     see(
-        f"accepted {accepted} of {tables} acts, and {accepted - right} of those" in w.text(),
+        f"test of {tables} acts, it left {int(tables) - accepted} to a person and accepted "
+        f"{accepted}. Of those {accepted}, {accepted - right} were wrong" in w.text(),
         "the About page",
     )
 

@@ -89,14 +89,14 @@
    "found": "2026-12-18",
    "goods": "Lysine, a feed additive",
    "from": "China",
-   "did": "Changes the rates of an older duty",
+   "did": "Raises the rates of an older duty",
    "kind": "person",
    "brief": "Annex not found",
    "why": "It sets new rates for an older duty. Its table points to a list of companies. That list is in the older act, 2025/1330, not in this one.",
    "diary": [
     [
      "18 Dec, 14:10",
-     "Found and downloaded"
+     "Found"
     ],
     [
      "18 Dec, 14:10",
@@ -110,7 +110,9 @@
      "28 Dec",
      "Marked: needs a person"
     ]
-   ]
+   ],
+   "start": "2026-12-19",
+   "end": "2030-07-12"
   },
   {
    "act": "2026/2793",
@@ -126,7 +128,7 @@
    "diary": [
     [
      "17 Dec, 14:38",
-     "Found and downloaded"
+     "Found"
     ],
     [
      "17 Dec, 14:38",
@@ -144,7 +146,25 @@
      "28 Dec",
      "Marked: needs a person"
     ]
-   ]
+   ],
+   "codes": [
+    "2710 12 70",
+    "2710 19 11",
+    "2710 19 15",
+    "2710 19 21",
+    "2710 19 25",
+    "2710 19 29",
+    "2710 19 31",
+    "2710 19 35",
+    "2710 19 42",
+    "2710 19 44",
+    "2710 19 46",
+    "2710 19 47",
+    "3824 99 92"
+   ],
+   "counts_from": "",
+   "table": [],
+   "start": "2026-12-18"
   },
   {
    "act": "2026/2756",
@@ -152,7 +172,7 @@
    "published": "2026-12-17",
    "found": "2026-12-17",
    "goods": "Hot rolled stainless steel",
-   "from": "China, Indonesia and Taiwan, also if shipped from Türkiye",
+   "from": "China, Indonesia and Taiwan, or shipped from Türkiye",
    "did": "Keeps a duty after a review",
    "kind": "person",
    "brief": "Several countries",
@@ -160,7 +180,7 @@
    "diary": [
     [
      "17 Dec, 14:37",
-     "Found and downloaded"
+     "Found"
     ],
     [
      "17 Dec, 14:37",
@@ -178,7 +198,107 @@
      "28 Dec",
      "The two results could not be compared: needs a person"
     ]
-   ]
+   ],
+   "codes": [
+    "7219 11 00",
+    "7219 12 10",
+    "7219 12 90",
+    "7219 13 10",
+    "7219 13 90",
+    "7219 14 10",
+    "7219 14 90",
+    "7219 22 10",
+    "7219 22 90",
+    "7219 23 00",
+    "7219 24 00",
+    "7220 11 00",
+    "7220 12 00"
+   ],
+   "counts_from": "",
+   "table": [
+    [
+     "Indonesia: PT Indonesia Guang Ching Nickel and Stainless Steel Industry",
+     "17.3%",
+     "C541"
+    ],
+    [
+     "Indonesia: PT Indonesia Tsingshan Stainless Steel",
+     "17.3%",
+     "C547"
+    ],
+    [
+     "Indonesia: All other imports",
+     "17.3%",
+     "C999"
+    ],
+    [
+     "China: Shanxi Taigang Stainless Steel Co., Ltd",
+     "19.0%",
+     "C163"
+    ],
+    [
+     "China: Taiyuan Taigang Daming Metal Products",
+     "19.0%",
+     "C542"
+    ],
+    [
+     "China: Tisco Guangdong Stainless Steel Service Center Co., Ltd",
+     "19.0%",
+     "C543"
+    ],
+    [
+     "China: Tianjin TISCO & TPCO Stainless Steel Co. Ltd",
+     "19.0%",
+     "C025"
+    ],
+    [
+     "China: Fujian Fuxin Special Steel Co., Ltd",
+     "14.6%",
+     "C544"
+    ],
+    [
+     "China: Zhenshi Group Eastern Special Steel Co., Ltd",
+     "9.2%",
+     "C558"
+    ],
+    [
+     "China: Xiangshui Defeng Metals Co., Ltd",
+     "17.5%",
+     "C545"
+    ],
+    [
+     "China: Fujian Dingxin Technology Co., Ltd",
+     "17.5%",
+     "C546"
+    ],
+    [
+     "China: All other imports",
+     "19.0%",
+     "C999"
+    ],
+    [
+     "Taiwan: Yieh United Steel Co.",
+     "4.1%",
+     "C032"
+    ],
+    [
+     "Taiwan: Tang Eng Iron Works Co. Ltd",
+     "4.1%",
+     "C031"
+    ],
+    [
+     "Taiwan: Walsin Lihwa Co.",
+     "7.5%",
+     "C548"
+    ],
+    [
+     "Taiwan: All other imports",
+     "7.5%",
+     "C999"
+    ]
+   ],
+   "start": "2026-12-18",
+   "end": "2031-12-18"
   },
   {
    "act": "2026/2750",
@@ -194,7 +314,7 @@
    "diary": [
     [
      "17 Dec, 14:37",
-     "Found and downloaded"
+     "Found"
     ],
     [
      "17 Dec, 14:37",
@@ -212,7 +332,80 @@
      "28 Dec",
      "Python and AI agree"
     ]
-   ]
+   ],
+   "codes": [
+    "7229 20 00"
+   ],
+   "counts_from": "",
+   "table": [
+    [
+     "Changzhou City Yunhe Welding Material Co., Ltd.",
+     "75.2%",
+     "88FZ"
+    ],
+    [
+     "Juli New Material Technology (Rizhao) Co., Ltd / Shandong Juli Welding Co., Ltd",
+     "102.4%",
+     "88GA"
+    ],
+    [
+     "HIT WELDING INDUSTRY CO., LTD",
+     "93.1%",
+     "88FP"
+    ],
+    [
+     "Changzhou Changjiang Welding Materials Co. Ltd",
+     "93.1%",
+     "88FQ"
+    ],
+    [
+     "JIANGSU ZHONGJIANG WELDING WIRE CO., Ltd",
+     "93.1%",
+     "88FR"
+    ],
+    [
+     "Changzhou Zhengyang Welding Material Co.,Ltd",
+     "93.1%",
+     "88FS"
+    ],
+    [
+     "Tianjin Bridge Welding Wire Co.,Ltd.",
+     "93.1%",
+     "88FT"
+    ],
+    [
+     "DEZHOU LIZUN WELDING WIRE CO., LTD",
+     "93.1%",
+     "88FU"
+    ],
+    [
+     "CHANGSHU LONGTENG WELDING MATERIALS TECHNOLOGY CO., LTD.",
+     "93.1%",
+     "88FV"
+    ],
+    [
+     "HEBEI YICHEN WELDING INDUSTRY COMPANY LIMITED",
+     "93.1%",
+     "88FW"
+    ],
+    [
+     "Shandong Solid Solder Co.,Ltd",
+     "93.1%",
+     "88FX"
+    ],
+    [
+     "Jinan Woerde Solder Co., Ltd",
+     "93.1%",
+     "88FY"
+    ],
+    [
+     "All other imports",
+     "102.4%",
+     "8999"
+    ]
+   ],
+   "start": "2026-12-18",
+   "end": "2031-12-18"
   },
   {
    "act": "2026/2769",
@@ -228,7 +421,7 @@
    "diary": [
     [
      "16 Dec, 18:28",
-     "Found and downloaded"
+     "Found"
     ],
     [
      "16 Dec, 18:28",
@@ -242,7 +435,14 @@
      "28 Dec",
      "Marked: needs a person"
     ]
-   ]
+   ],
+   "codes": [
+    "3905 30 00"
+   ],
+   "counts_from": "",
+   "table": [],
+   "start": "2026-12-17",
+   "end": "2031-12-17"
   },
   {
    "act": "2026/2713",
@@ -251,14 +451,14 @@
    "found": "2026-12-14",
    "goods": "Polyvinyl alcohols, used in glue and film",
    "from": "China",
-   "did": "Sets a duty again for one group of companies, after a court ruling",
+   "did": "Lowers the duty for one group of companies, after a court ruling",
    "kind": "person",
    "brief": "Companies listed as a group",
    "why": "Python expects one producer in each row, but found a group of companies. So it stopped.",
    "diary": [
     [
      "15 Dec, 03:26",
-     "Found and downloaded"
+     "Found by the late check of 14 Dec"
     ],
     [
      "15 Dec, 03:26",
@@ -272,7 +472,14 @@
      "28 Dec",
      "Marked: needs a person"
     ]
-   ]
+   ],
+   "codes": [
+    "3905 30 00"
+   ],
+   "counts_from": "30 September 2020",
+   "table": [],
+   "start": "2026-12-15",
+   "end": "2026-12-16"
   },
   {
    "act": "2026/2656",
@@ -288,7 +495,7 @@
    "diary": [
     [
      "10 Dec, 14:18",
-     "Found and downloaded"
+     "Found"
     ],
     [
      "10 Dec, 14:18",
@@ -306,7 +513,28 @@
      "27 Dec",
      "Python and AI agree"
     ]
-   ]
+   ],
+   "codes": [
+    "4809 90 00",
+    "4811 90 00",
+    "4816 90 00",
+    "4823 90 85"
+   ],
+   "counts_from": "",
+   "table": [
+    [
+     "Guangdong Guanhao High-Tech Co.",
+     "28.8%",
+     "88FO"
+    ],
+    [
+     "All other imports",
+     "70.5%",
+     "8999"
+    ]
+   ],
+   "start": "2026-12-05",
+   "end": "2031-12-05"
   },
   {
    "act": "2026/2650",
@@ -315,14 +543,14 @@
    "found": "2026-12-10",
    "goods": "Car and light lorry tyres",
    "from": "China",
-   "did": "Sets an anti-subsidy duty, changes the anti-dumping one",
+   "did": "Sets an anti-subsidy duty, lowers the anti-dumping one",
    "kind": "person",
    "brief": "Two duties in one act",
    "why": "The act sets two duties for the same producers, and both apply together. The app can't read such a table yet.",
    "diary": [
     [
      "10 Dec, 14:16",
-     "Found and downloaded"
+     "Found"
     ],
     [
      "10 Dec, 14:16",
@@ -336,7 +564,15 @@
      "27 Dec",
      "Marked: needs a person"
     ]
-   ]
+   ],
+   "codes": [
+    "4011 10 00",
+    "4011 20 10"
+   ],
+   "counts_from": "",
+   "table": [],
+   "start": "2026-12-05",
+   "end": "2031-12-05"
   }
  ]
 }

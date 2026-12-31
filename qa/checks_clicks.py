@@ -151,6 +151,10 @@ def check_reload(bench, see):
     see("import duties" not in before, "the example does not open")
     w.reload()
     see(w.text("h1") == before, f"after loading again: {w.text('h1')!r}")
+    w.page.wait_for_timeout(500)
+    w.back()
+    w.page.wait_for_timeout(1000)
+    see("import duties" in w.text("h1"), f"then Back shows {w.text('h1')!r}")
 
 
 def check_older_pages(bench, see):
@@ -275,8 +279,7 @@ def check_way_out(bench, see):
     w.reload()
     w.page.wait_for_timeout(1000)
     see(w.text("h1").startswith("Lightweight thermal paper"), "the example is gone after a reload")
-    w.back()  # online the browser has forgotten this step, and nothing changes
-    w.page.wait_for_timeout(1000)
+    back("This app looks", "after a reload")
     back("nothing", "after a reload, the second time")
 
     visit("#about")
