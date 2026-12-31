@@ -134,6 +134,19 @@ class Desk {
     this.write(mine().deskWindow ? 'replaceState' : 'pushState', state, place);
   }
 
+  // Streamlit's frame and the font can arrive after the first drawing and move everything. So the
+  // page goes to its place again, until the visitor does something.
+  settle(go) {
+    const again = new ResizeObserver(go), done = new AbortController();
+    const end = () => { again.disconnect(); done.abort(); };
+    go();
+    again.observe(this.box);
+    setTimeout(end, 5000);
+    const options = { signal: done.signal, capture: true, passive: true };
+    for (const what of ['wheel', 'touchmove', 'pointerdown', 'click', 'keydown']) window.addEventListener(what, end, options);
+    TOP.addEventListener('popstate', end, options);
+  }
+
   jump(id) {
     const el = this.root.getElementById(id);
     if (el) el.scrollIntoView(); else this.scroller.scrollTop = 0;
@@ -466,8 +479,8 @@ class Desk {
       this.shown = S.example;
       if (this.back) return;
       if (first) {
-        const { deskTop } = mine();
-        if (deskTop != null) this.scroller.scrollTop = deskTop; else this.jump(this.place().slice(1));
+        const { deskTop } = mine(), part = this.place().slice(1);
+        this.settle(() => { if (deskTop != null) this.scroller.scrollTop = deskTop; else this.jump(part); });
         return;
       }
       this.push(PAGES[S.example] ? '#' + S.example : S.example ? '#example-' + S.example : S.part, { deskTop: 0 });

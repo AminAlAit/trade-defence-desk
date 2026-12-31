@@ -314,6 +314,37 @@ def check_window_stays_with_its_page(bench, see):
     see(w.find("[role=dialog]").count() == 0, "the window opens on the page of another act")
 
 
+# Streamlit's frame and our font come 0.9 seconds after the page, as on a slow connection
+LATE = """new MutationObserver(() => document.querySelectorAll('style').forEach((s) => {
+  if (s.late || !s.textContent.includes('font-family: Archivo')) return;
+  s.late = s.textContent;
+  s.textContent = '';
+  setTimeout(() => { s.textContent = s.late; window.isLate = true; }, 900);
+})).observe(document, { childList: true, subtree: true })"""
+
+
+def check_part_with_a_late_font(bench, see):
+    """
+    A link to one part of the first page also ends there when the font comes late. A visitor who has
+    scrolled in the meantime is left alone.
+    """
+    for scrolls in (False, True):
+        w = bench.window()
+        w.page.add_init_script(LATE)
+        w.open("/#found")
+        see(not w.frame.evaluate("!!window.isLate"), "the font is not late, so this tests nothing")
+        if scrolls:
+            w.page.mouse.move(600, 400)
+            w.page.mouse.wheel(0, 500)
+        w.frame.wait_for_function("window.isLate")
+        w.page.wait_for_timeout(500)
+        y = w.find("#found").bounding_box()["y"]
+        if scrolls:
+            see(y < -300, f"the visitor scrolled on and is taken back: {y:.0f}")
+        else:
+            see(-5 <= y <= 5, f"#found is {y:.0f} pixels down")
+
+
 def check_addresses_of_parts(bench, see):
     """
     A link to one part of the first page opens there, an odd address opens the first page, and the
