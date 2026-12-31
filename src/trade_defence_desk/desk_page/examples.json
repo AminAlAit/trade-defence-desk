@@ -50,10 +50,11 @@
   "moves": [
    [
     "Anti-dumping duty kept after a review",
-    "19 October",
+    "From 21 October",
     "2026/2311"
    ]
-  ]
+  ],
+  "since": "21 October 2026"
  },
  "2393": {
   "act": "2026/2393",
@@ -138,20 +139,21 @@
   "moves": [
    [
     "Imports registered",
-    "1 December 2025",
+    "From 3 December 2025",
     "2025/2409"
    ],
    [
     "Provisional anti-dumping duty",
-    "12 May 2026",
+    "From 14 May 2026",
     "2026/1063"
    ],
    [
     "Definitive anti-dumping duty",
-    "29 October 2026",
+    "From 31 October 2026",
     "2026/2393"
    ]
-  ]
+  ],
+  "since": "31 October 2026"
  },
  "2647": {
   "act": "2026/2647",
@@ -204,10 +206,12 @@
   "moves": [
    [
     "Imports registered",
-    "1 December",
+    "From 3 December",
     "2026/2647"
    ]
-  ]
+  ],
+  "since": "3 December 2026",
+  "big": "No duty yet"
  },
  "2650": {
   "act": "2026/2650",
@@ -221,14 +225,14 @@
   "kind": "person",
   "model": "intellect-4",
   "secs": 40,
-  "short": "Two duties apply to the same producers. The app can't read an act like this yet.",
-  "long": "The act sets two duties for the same producers: one against state subsidies, one against prices that are too low.",
-  "py": "Stopped: two duties for one producer",
-  "ai": "67 rates found",
+  "short": "It comes on top of the one from July. The app can't add them up yet. Ask your customs agent for both rates.",
+  "long": "The act sets two duties for the same producers: one against state subsidies, one against prices that are too low. Both apply together.",
+  "py": "Stopped: two rates for one producer",
+  "ai": "67 rates found, but only for the anti-subsidy duty",
   "readNote": "Python stopped at the duty table, so there is nothing to compare the AI model with.",
   "linesNote": "This act covers three of the importer's four purchases.",
-  "quoteNote": "The same producer, twice in one act. 24,01 means 24.01%. 88DW is the code customs uses for this producer.",
-  "next": "Two cases ran side by side. The act of December also changes the July rates.",
+  "quoteNote": "For all producers without a rate of their own, both rates count: 24.01% and 27.99%. A person found the second one, not the app.",
+  "next": "The act of December also lowers the July rates. Registered imports pay no anti-subsidy duty.",
   "quotesFound": 8,
   "readHead": "Only the AI model finished",
   "movesHead": "What happened with these tyres in 2026",
@@ -258,35 +262,38 @@
   ],
   "quotes": [
    [
-    "Shandong Linglong Tyre Co., Ltd. ",
+    "All other imports originating in the People’s Republic of China ",
     "24,01",
-    " 88DW",
+    " 8999",
     "Article 1(2), anti-subsidy duty"
    ],
    [
-    "Shandong Linglong Tyre Co., Ltd. ",
-    "6,87",
-    " 88DW",
-    "Article 2, anti-dumping duty"
+    "All other imports originating in the People’s Republic of China ",
+    "27,99",
+    " 8999",
+    "Article 2(1), anti-dumping duty"
    ]
   ],
   "moves": [
    [
     "Imports registered for the anti-subsidy case",
-    "21 January",
+    "From 23 January",
     "2026/130"
    ],
    [
     "Anti-dumping duty",
-    "6 July",
+    "From 8 July",
     "2026/1540"
    ],
    [
     "Anti-subsidy duty",
-    "3 December",
+    "From 5 December",
     "2026/2650"
    ]
-  ]
+  ],
+  "since": "5 December 2026",
+  "big": "There is a new duty",
+  "watch": "Watch where it stops"
  },
  "2656": {
   "act": "2026/2656",
@@ -357,19 +364,20 @@
   "moves": [
    [
     "Imports registered",
-    "6 February",
+    "From 10 February",
     "2026/313"
    ],
    [
     "Provisional anti-subsidy duty",
-    "5 August",
+    "From 7 August",
     "2026/1914"
    ],
    [
     "Definitive anti-subsidy duty",
-    "3 December",
+    "From 5 December",
     "2026/2656"
    ]
-  ]
+  ],
+  "since": "5 December 2026"
  }
 }

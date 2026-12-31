@@ -81,14 +81,14 @@ def check_leftovers(bench, see):
 
 def check_credits(bench, see):
     """
-    The three names appear together, on the About page and in the footer. No page says who made
-    which part.
+    The three names appear together: on the first page, on the About page and in the footer. No
+    page says who made which part.
     """
     w = bench.window()
     for path in DESK:
         w.open(path)
         names = NAMES.findall(w.text())
-        see(len(names) == (6 if path == "/#about" else 3), f"{path}: the names {names}")
+        see(len(names) == (6 if path in ("/", "/#about") else 3), f"{path}: the names {names}")
         see(not CREDIT.search(w.text()), f"{path}: a credit for one part")
     for path, ready in OLDER.items():
         w.open(path, ready)

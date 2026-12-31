@@ -13,8 +13,11 @@ from playwright.sync_api import Browser, Error, Frame, Locator, Page
 WAKE = re.compile("get this app back up", re.IGNORECASE)
 # A copy of what Streamlit's own page around the app does online: it adds a step to the history for
 # every new "#" it hears of, and it hands the "#" of its own address to the app.
-AROUND = """<!doctype html><title>around</title><iframe src="/" width="1300" height="800"></iframe>
-<script>let known = location.hash, query = location.search;
+# A script makes the frame, so the steps inside it are lost when the page is loaded again.
+AROUND = """<!doctype html><title>around</title><body><script>
+const inside = document.createElement('iframe');
+document.body.append(Object.assign(inside, { src: '/', width: 1300, height: 800 }));
+let known = location.hash, query = location.search;
 const address = () => location.pathname + query + known;
 const tell = () => known && frames[0].postMessage(
   { stCommVersion: 1, type: 'UPDATE_HASH', hash: known }, '*');
@@ -34,7 +37,9 @@ SCROLLER = '[data-testid="stMain"]'
 # what a browser reports although nothing is wrong with the app
 NOISE = re.compile(r"favicon|streamlitstatus|/_stcore/(health|host-config)", re.IGNORECASE)
 # online: requests of Streamlit's own page around the app, for its sign-in and its statistics
-HOST_PAGE = re.compile(r"heap-api\.com|\.streamlit\.app/api/v\d/", re.IGNORECASE)
+HOST_PAGE = re.compile(
+    r"heap-api\.com|cdn\.heapanalytics\.com|\.streamlit\.app/api/v\d/", re.IGNORECASE
+)
 
 
 class Window:
@@ -42,10 +47,20 @@ class Window:
     A fresh browser window, with everything that went wrong in it written down.
     """
 
-    def __init__(self, browser: Browser, url: str, width: int = 1360, height: int = 850, **more):
+    def __init__(
+        self,
+        browser: Browser,
+        url: str,
+        width: int = 1360,
+        height: int = 850,
+        new_reads: bool = True,
+        **more,
+    ):
         self.url = url.rstrip("/")
         self.patience = START_HERE if "localhost" in url else START
         self.context = browser.new_context(viewport={"width": width, "height": height}, **more)
+        if not new_reads:  # the visitors share the new reads of a day
+            self.context.add_init_script("window.deskSaved = 'saved'")
         self.page: Page = self.context.new_page()
         self.page.set_default_timeout(12_000)
         self.errors: list[str] = []

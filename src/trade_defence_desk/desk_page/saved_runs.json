@@ -55,7 +55,7 @@
    },
    {
     "name": "An AI model reads the act on its own",
-    "said": "2 rates found, by intellect-4",
+    "said": "2 rates found in 627 words, by intellect-4",
     "took": "26 s",
     "end": "done",
     "more": {
@@ -245,7 +245,7 @@
    },
    {
     "name": "An AI model reads the act on its own",
-    "said": "1 rate found, by intellect-4",
+    "said": "1 rate found in 253 words, by intellect-4",
     "took": "7 s",
     "end": "done",
     "more": {
@@ -398,7 +398,7 @@
    },
    {
     "name": "An AI model reads the act on its own",
-    "said": "No rate found, by intellect-4",
+    "said": "No rate found in 139 words, by intellect-4",
     "took": "21 s",
     "end": "done",
     "more": {
@@ -555,7 +555,7 @@
    },
    {
     "name": "An AI model reads the act on its own",
-    "said": "8 rates found, by intellect-4",
+    "said": "8 rates found in 591 words, by intellect-4",
     "took": "12 s",
     "end": "done",
     "more": {
@@ -800,7 +800,7 @@
    },
    {
     "name": "An AI model reads the act on its own",
-    "said": "67 rates found, by intellect-4",
+    "said": "67 rates found in 1,484 words, by intellect-4",
     "took": "40 s",
     "end": "done",
     "more": {
@@ -808,6 +808,10 @@
       [
        "Text it got",
        "1,484 of 105,769 words: the title, the articles and the annexes"
+      ],
+      [
+       "Missing",
+       "The act sets two duties for each producer. The AI model gave only one rate for each."
       ]
      ],
      "head": [

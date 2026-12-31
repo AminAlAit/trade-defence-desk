@@ -18,7 +18,7 @@ const SHAPE = {
 };
 SHAPE.none = SHAPE.reg;
 const KIND = {
-  agree: { chip: 'Python and AI agree', chipCls: 'chip agree', icon: 'agree' },
+  agree: { chip: 'Python and AI agree', chipCls: 'chip agree', icon: 'equal' },
   person: { chip: 'Needs a person', chipCls: 'chip person', icon: 'person' },
   reg: { chip: 'Registered, no rate yet', chipCls: 'chip reg', icon: 'reg' },
   none: { chip: 'No rate in this act', chipCls: 'chip reg', icon: 'none' },
@@ -37,6 +37,10 @@ const SVG = 'http://www.w3.org/2000/svg';
 const OUTER = (() => {
   try { return parent !== window && parent.history.state !== undefined ? parent : null; } catch { return null; }
 })();
+// Online the steps go into the history of the page around the app. The frame's own steps are gone
+// when that page is loaded again, and Back would do nothing.
+const TOP = OUTER || window;
+const mine = () => (TOP.history.state && TOP.history.state.desk) || {};
 
 // ---------------------------------------------------------------- the template
 // {{ name }} is a value, <when test> shows a part, <each of as> repeats one, <icon> draws one.
@@ -140,11 +144,12 @@ class Desk {
     this.box = root.querySelector('#app');
     this.template = root.querySelector('#page').content;
     this.scroller = document.querySelector('[data-testid="stMain"]') || document.scrollingElement;
-    this.open = { act: '', all: false, example: '', watching: false, pick: '2656', token: '', older: '', saved: false };
+    this.open = { act: '', all: false, example: '', watching: false, pick: '2656', token: '', older: '', saved: false, named: '' };
     this.shown = null;
     this.panelRef = (el) => { this.panel = el; };
     this.headRef = (el) => el.focus({ preventScroll: true });
     this.endRef = (el) => { this.end = el; };
+    this.noteRef = (el) => { this.note = el; };
     this.listen();
   }
 
@@ -152,36 +157,38 @@ class Desk {
 
   // ------------------------------------------------ places and the Back button
 
-  // Where the visitor is: '#example-2656', '#about', '#built', a part of the first page, or ''. On a laptop this
-  // is the end of the address. Online the app sits in a frame, and Streamlit's page around it adds
-  // steps of its own to the history for every "#", so that Back and Forward go wrong. So online each
-  // step keeps the place in its state, and the visitor sees it as ?show=example-2656.
+  // Where the visitor is: '#example-2656', '#about', '#built', a part of the first page, or ''. On a
+  // laptop this is the end of the address. Online every "#" makes Streamlit's page around the app add
+  // a step of its own, so there each step keeps the place in its state, and the visitor sees it as
+  // ?show=example-2656.
   place() {
-    const { place } = history.state || {};
+    const { place } = mine();
     return place == null ? location.hash : place;
   }
 
+  // One step in the history. What Streamlit keeps in it stays.
   write(how, state, place) {
-    const bare = location.href.split('#')[0];
-    // without any "#" Streamlit would run the script again on the way back
-    history[how](OUTER ? { ...state, place } : state, '', bare + (OUTER || !place ? '#' : place));
-    this.tell();
+    const desk = OUTER ? { ...state, place } : state;
+    TOP.history[how]({ ...TOP.history.state, desk }, '', OUTER ? this.address(place) : place || '#');
   }
 
-  // The address the visitor sees is the one of the page around the app.
-  tell() {
-    if (!OUTER) return;
-    const { pathname, search, hash } = OUTER.location, query = new URLSearchParams(search);
+  address(place) {
+    const { pathname, search } = TOP.location, query = new URLSearchParams(search);
     query.delete('show');
-    if (this.place()) query.set('show', this.place().slice(1));
-    const address = pathname + (`${query}` && '?' + query);
-    if (address !== pathname + search + hash) OUTER.history.replaceState(OUTER.history.state, '', address);
+    if (place) query.set('show', place.slice(1));
+    return pathname + (`${query}` && '?' + query);
+  }
+
+  // Streamlit's page writes an address of its own after a lost connection.
+  tell() {
+    const { pathname, search, hash } = TOP.location;
+    if (OUTER && this.address(this.place()) !== pathname + search + hash) this.write('replaceState', mine(), this.place());
   }
 
   // The place in the address that was opened. A link with "#" from elsewhere works too.
   opened() {
     const { hash, search } = OUTER.location, show = new URLSearchParams(search).get('show');
-    return this.place() || hash || (show ? '#' + show : '');
+    return hash || (show ? '#' + show : '');
   }
 
   // '' is the first page, 'about' or 'built' one of PAGES, and a number one of the examples
@@ -205,18 +212,18 @@ class Desk {
   leave() {
     this.keep(this.scroller.scrollTop);
     const deskFocus = this.buttons().indexOf(this.pressed);
-    this.write('replaceState', { ...history.state, deskFocus }, this.place());
+    this.write('replaceState', { ...mine(), deskFocus }, this.place());
   }
 
   keep(top) {
     clearTimeout(this.later);
-    history.replaceState({ ...history.state, deskTop: top }, '');
+    TOP.history.replaceState({ ...TOP.history.state, desk: { ...mine(), deskTop: top } }, '');
   }
 
   // The reading window has an entry of its own in the browser's history. A page that is opened from
   // the window takes its place.
   push(place, state) {
-    this.write(history.state && history.state.deskWindow ? 'replaceState' : 'pushState', state, place);
+    this.write(mine().deskWindow ? 'replaceState' : 'pushState', state, place);
   }
 
   jump(id) {
@@ -229,11 +236,11 @@ class Desk {
     const stop = new AbortController(), { signal } = stop;
     this.stop = () => { stop.abort(); clearTimeout(this.later); clearTimeout(this.next); this.lock(false); };
     history.scrollRestoration = 'manual';
-    addEventListener('popstate', () => {
+    TOP.addEventListener('popstate', () => {
       clearTimeout(this.later);
       this.tell();
       if (this.closing) { this.closing = false; return; }
-      const { deskTop, deskFocus, deskWindow = false } = history.state || {};
+      const { deskTop, deskFocus, deskWindow = false } = mine();
       this.back = true;
       this.set({ example: this.at(), watching: deskWindow });
       if (deskWindow) this.older('saved');
@@ -265,7 +272,9 @@ class Desk {
       this.keep(this.scroller.scrollTop);
     }, { signal });
     this.box.addEventListener('mousedown', (e) => {
-      if (e.target.classList.contains('over')) { e.preventDefault(); this.shut(); }
+      if (!e.target.classList.contains('over')) return;
+      e.preventDefault();
+      if (e.detail < 2) this.shut(); // the second half of a double click opened the window
     }, { signal });
   }
 
@@ -314,7 +323,8 @@ class Desk {
     const S = this.open, sent = this.sent();
     if (!S.watching || (sent && (sent.run.done >= 5 || sent.run.failed))) return;
     if (Date.now() - this.begun > LONGEST) { this.set({ saved: true }); return; }
-    this.ask({ id: S.pick, token: S.token, run: S.older });
+    // the checks of the page set deskSaved, so that they cost no new read
+    this.ask({ id: S.pick, token: S.token, run: S.older || window.deskSaved || '' });
     this.draw(); // the seconds
     this.next = setTimeout(() => this.look(), 1000);
   }
@@ -328,7 +338,7 @@ class Desk {
 
   shut() {
     this.set({ watching: false });
-    if (history.state && history.state.deskWindow) { this.closing = true; history.back(); }
+    if (mine().deskWindow) { this.closing = true; TOP.history.back(); }
     this.focus(this.opener && this.opener.isConnected ? this.opener : null);
   }
 
@@ -353,7 +363,9 @@ class Desk {
 
   all(all) {
     this.set({ all });
-    if (!all) this.pressed.scrollIntoView({ block: 'nearest' });
+    if (!all) { this.pressed.scrollIntoView({ block: 'nearest' }); return; }
+    const next = this.data.acts[FIRST];
+    if (next) this.root.getElementById(anchor(next.act)).querySelector('button').focus({ preventScroll: true });
   }
 
   // ------------------------------------------------ what the template shows
@@ -369,17 +381,20 @@ class Desk {
       note = 'The free AI models are slow right now. You can wait, or look at the saved result.';
     }
     if (sent && sent.run.failed) note = `${sent.run.failed} This is the saved result of ${example.readOn}.`;
+    else if (sent && sent.full && !S.older) note = `You have started 5 new reads, so this is the saved result of ${example.readOn}.`;
     else if (run.id === 'saved') note = `This is the saved result of ${example.readOn}.`;
     else if (run.saved) note = `No new result: ${run.why}. The AI's part is from the saved result of ${example.readOn}.`;
     else if (over) note = `Read ${S.older ? 'on ' + run.at : 'just now'}, in ${run.secs} seconds.`;
     const steps = run.steps.map((s, i) => this.stepView(s, i, run));
     // for screen readers: one sentence for each step
-    const status = over ? `${run.steps[4].said} ${note}` : `Step ${run.done + 1} of 5: ${run.steps[run.done].name}`;
+    const quotes = over && run.steps[3].end === 'warn' ? `${run.steps[3].said}. ` : '';
+    const status = over ? `${run.steps[4].said} ${quotes}${note}` : `Step ${run.done + 1} of 5: ${run.steps[run.done].name}`;
     const line = (r, at) => ({
       at, how: `${r.model}, ${r.secs} s`, ...KIND[r.kind], on: r.id === run.id, go: () => this.older(r.id),
     });
     const past = [...(sent || old || { past: [] }).past.map((r) => line(r, r.at)), line(example.run, example.run.at)];
-    return { note, steps, over, reading: !over, status, past, hasPast: over && past.length > 1 };
+    const goOn = S.example === S.pick ? 'Close' : 'Open the full example', saved = run.id === 'saved' || run.saved;
+    return { note, steps, over, reading: !over, status, past, hasPast: over && past.length > 1, goOn, saved };
   }
 
   stepView(s, i, run) {
@@ -407,7 +422,7 @@ class Desk {
       ...e, ...KIND[e.kind], link: regulation(e.act), whoLow: name, hasEur: !!e.eur, noEur: !e.eur,
       strCls: e.striped === '0%' ? '' : 'str', hasTable: e.table.length > 0, open: () => this.show(id),
       madeUp: real ? `Importer: ${name}, with made-up purchases.` : `Made-up importer: ${name}.`,
-      table: e.table.map(([n, r]) => ({ n, r })),
+      table: e.table.map(([n, r]) => ({ n, r })), watchName: e.watch || 'Watch the app read this act',
       lines: e.lines.map(([g, w, v, r, x]) => ({
         g, w, c: `${x || v} euros`, v: e.eur ? `${r} of ${v} euros` : 'bought in 2025',
       })),
@@ -422,10 +437,13 @@ class Desk {
     const acts = Object.fromEntries(D.acts.map((a) => [a.act, a]));
     const box = (n, day) => {
       const a = acts[n], kind = KIND[a.kind], name = a.goods.split(',')[0], long = `${name}, act ${n.split('/')[1]}`;
+      const label = `${day}: ${a.goods}${a.from ? ', from ' + a.from : ''}. ${kind.chip}`;
       const twin = D.acts.some((b) => b !== a && b.goods === a.goods) && long.length < 29; // two lines
       return {
         name: twin ? long : name, cls: 'crate ' + a.kind, icon: kind.icon, open: S.act === n,
-        label: `${day}: ${a.goods}${a.from ? ', from ' + a.from : ''}. ${kind.chip}`, go: () => this.lead(n),
+        label, go: () => this.lead(n),
+        name_it: (e) => { if (e.target.matches(':focus-visible')) this.set({ named: label }); },
+        unname: () => { if (S.named === label) this.set({ named: '' }); },
       };
     };
     const paper = this.exampleView('2656'), tyres = this.exampleView('2650');
@@ -435,7 +453,7 @@ class Desk {
     }));
     const w = this.watchView();
     return {
-      page: D, isHome: !S.example, isAbout: S.example === 'about', isBuilt: S.example === 'built', isCase: !!D.examples[S.example],
+      page: D, ground: S.named || D.ground, isHome: !S.example, isAbout: S.example === 'about', isBuilt: S.example === 'built', isCase: !!D.examples[S.example],
       k: D.examples[S.example] ? this.exampleView(S.example) : null,
       goHome: () => this.home(),
       hero: { ...paper, a: a.trim(), m, py: rate, ai: rate, pairs },
@@ -450,15 +468,18 @@ class Desk {
         origin: r.from ? 'from ' + r.from : '', anchor: anchor(r.act),
         toggle: () => this.set({ act: S.act === r.act ? '' : r.act }),
         hasCase: !!r.example, openCase: () => this.show(r.example), diary: r.diary.map(([t, x]) => ({ t, x })),
+        facts: r.facts.map(([k, v]) => ({ k, v })), hasFacts: r.facts.length > 0,
+        table: r.table.map(([n, r, c]) => ({ n, r, c })), hasTable: r.table.length > 0, noTable: !r.table.length,
+        tableHead: r.kind === 'agree' ? 'Rates in this act' : 'Rates Python read, not compared',
       })),
       all: S.all, allLabel: S.all ? 'Show fewer' : `Show all ${D.acts.length}`, toggleAll: () => this.all(!S.all),
       accepted: ['2656', '2393', '2311'].map((id) => this.exampleView(id)),
       others: ['2647', '2650'].map((id) => this.exampleView(id)),
       piles: PILES.map((p) => ({ ...p, items: Array.from({ length: p.n }) })),
       watching: S.watching, covered: S.watching ? '' : null, w, steps: w.steps,
-      panelRef: this.panelRef, headRef: this.headRef, endRef: this.endRef,
+      panelRef: this.panelRef, headRef: this.headRef, endRef: this.endRef, noteRef: this.noteRef,
       openWatch: () => this.watch('2656'), closeWatch: () => this.shut(),
-      again: () => this.read(S.pick), skip: () => this.older('saved'), openResult: () => this.show(S.pick),
+      again: () => this.read(S.pick), skip: () => this.older('saved'), openResult: () => (S.example === S.pick ? this.shut() : this.show(S.pick)),
       picks: ['2656', '2647', '2650'].map((id) => ({
         label: D.examples[id].pick, on: S.pick === id, go: () => this.read(id),
       })),
@@ -478,29 +499,28 @@ class Desk {
   draw() {
     const S = this.open, first = this.shown === null, refs = [];
     if (first) {
-      if (OUTER && !(history.state && 'place' in history.state)) this.write('replaceState', history.state, this.opened());
+      if (OUTER && !('place' in mine())) this.write('replaceState', mine(), this.opened());
       S.example = this.at();
       const [id, behind = ''] = remembered().split('#');
       if (this.has(id) && '#' + behind === (this.place() || '#')) { Object.assign(S, { pick: id, watching: true, saved: true }); setTimeout(() => this.older('saved')); }
     }
     this.tell(); // after a lost connection the first address is back
     remember(S.watching ? S.pick + this.place() : '');
-    const inWindow = history.state && history.state.deskWindow;
-    if (!first && !this.back && !inWindow && S.example !== this.shown) this.leave();
+    if (!first && !this.back && !mine().deskWindow && S.example !== this.shown) this.leave();
     const now = document.createElement('div'), view = this.view();
     this.template.childNodes.forEach((c) => build(c, view, now, '', refs));
     const had = this.root.activeElement;
     patch(this.box, now);
     refs.forEach(([el, ref]) => el.isConnected && ref(el));
     this.lock(S.watching);
-    if (S.watching) this.follow(had, view.w.over);
+    if (S.watching) this.follow(had, view.w);
     const D = this.data, name = PAGES[S.example] || (S.example && D.examples[S.example].goods);
     document.title = (name ? `${name} | ` : '') + 'Trade Defence Desk';
     if (S.example !== this.shown) {
       this.shown = S.example;
       if (this.back) return;
       if (first) {
-        const { deskTop } = history.state || {};
+        const { deskTop } = mine();
         if (deskTop != null) this.scroller.scrollTop = deskTop; else this.jump(this.place().slice(1));
         return;
       }
@@ -509,10 +529,10 @@ class Desk {
   }
 
   // In the window: a pressed button that is gone hands the focus to the next one, and the end of a
-  // read comes into view.
-  follow(had, over) {
+  // read comes into view. For a saved result that is the line that says so.
+  follow(had, { over, saved }) {
     if (had && !had.isConnected) this.end.querySelector('button').focus({ preventScroll: true });
-    if (over && !this.ended) this.end.scrollIntoView({ block: 'nearest' });
+    if (over && !this.ended) (saved ? this.note : this.end).scrollIntoView({ block: 'nearest' });
     this.ended = over;
   }
 }

@@ -156,12 +156,21 @@ Main number: company tables fully correct among accepted acts
 | Combined    | 1 of 3  | 16 %     | 6.1 to 79.2 %  |
 
 For information: quote gate 195 of 195 (100 %), technical failures: 1.
-Name matcher: 106 of 107 (99.1 %) right when deciding alone (baseline 107 of 108), 39.2 % sent to a person, n = 291 pairs.
+Name matcher: 106 of 107 (99.1 %) right when accepting a pair alone (baseline 107 of 108), 39.2 % sent to a person, n = 291 pairs.
 Planted errors, scope judge, cost per act and slowest acts: not measured.
 ```
 
 **We did not reach our bar.** We had promised at least 90 % for the combined system among the
 acts it accepted. It accepted 3 acts, and 2 of them were wrong. The other 16 went to a person.
+
+| Parser's table | Accepted | Sent to a person |
+|---|---|---|
+| right (2) | 1 | 1 |
+| not right (17) | 2 | 15 |
+
+So 15 of the 17 wrong tables did go to a person. The 25 acts come from 15 cases, and acts of one
+case are alike, so the real uncertainty is larger than the intervals show.
+
 What held is the quote gate: every quote the desk checked was found word for word in the act.
 A quote that exists can still come from the wrong row.
 
@@ -169,6 +178,10 @@ These numbers are from the second run. The first run the same day had 5 technica
 (`glm-5.3` gave no answer), so the one extra run our rules allow was used, on the same commit
 and prompt. The first run gave: parser 2 of 19, model 4 of 19, combined 1 of 2 at 11 % coverage,
 quote gate 150 of 150.
+
+**Promised above, but not reported:** the McNemar test between the three systems, how far two
+people agree on the acts that were labelled twice, the results of the 6 acts without a company
+table, and why the 2 accepted tables were wrong.
 
 An earlier review of the idea showed a mock-up of such a table with made-up scores. If you ever
 meet those numbers, they are not ours.

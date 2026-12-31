@@ -31,6 +31,9 @@ html {font-size: 100% !important;}
 </style>"""
 
 
+NEW_READS = 5  # new reads one visit can start: all visitors share the reads of a day
+
+
 @st.cache_resource(show_spinner=False)
 def _board():
     from trade_defence_desk import free_reads  # slow to load, and only needed for a new read
@@ -89,7 +92,11 @@ def _ask() -> None:
     if token != asked.get("token") or gone:
         if now:  # a result that somebody else may still want to see
             runs.of(now, number, desk_data.examples()[number]["act"])
-        board.ask(celex)
+        if st.session_state.get("new_reads", 0) >= NEW_READS:
+            st.session_state["asked"] = {"number": number, "token": token, "run": "saved"}
+            return
+        if board.ask(celex):  # False: the read of somebody else still runs, and counts for them
+            st.session_state["new_reads"] = st.session_state.get("new_reads", 0) + 1
         run = str(board.get(celex).attempt)
         st.session_state["asked"] = {"number": number, "token": token, "run": run}
 
@@ -107,7 +114,8 @@ def _read() -> dict | None:
         run = _runs().of(read, number, desk_data.examples()[number]["act"])
     else:
         run = _runs().get(number, wanted) or desk_data.saved_runs()[number]
-    return {"token": asked["token"], "run": run, "past": _runs().past(number)}
+    full = wanted == "saved" and st.session_state.get("new_reads", 0) >= NEW_READS
+    return {"token": asked["token"], "run": run, "past": _runs().past(number), "full": full}
 
 
 @st.fragment

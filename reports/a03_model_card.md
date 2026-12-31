@@ -19,8 +19,9 @@ Cards). The number at the bottom stays empty until the sealed exam has run.
 
 The model is the second reader. Python reads the duty table first (`parse_tables.py`). Python
 then checks every quote of the model: is it in its paragraph, and is the value inside it
-(`verify.py`). A table counts as accepted only when parser and model agree on every row and
-every quote is found (`combine.py`). Anything else goes to a person, with the reason.
+(`verify.py`). A table counts as accepted only when parser and model agree on every row and no
+rate is a formula (`combine.py`). Anything else goes to a person, with the reason. A value whose
+quote is not found is marked, but that alone does not send the table to a person.
 
 No number the user sees comes from the model's free text (AI rule 1).
 
