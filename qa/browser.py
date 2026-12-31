@@ -34,7 +34,9 @@ SCROLLER = '[data-testid="stMain"]'
 # what a browser reports although nothing is wrong with the app
 NOISE = re.compile(r"favicon|streamlitstatus|/_stcore/(health|host-config)", re.IGNORECASE)
 # online: requests of Streamlit's own page around the app, for its sign-in and its statistics
-HOST_PAGE = re.compile(r"heap-api\.com|\.streamlit\.app/api/v\d/", re.IGNORECASE)
+HOST_PAGE = re.compile(
+    r"heap-api\.com|cdn\.heapanalytics\.com|\.streamlit\.app/api/v\d/", re.IGNORECASE
+)
 
 
 class Window:
