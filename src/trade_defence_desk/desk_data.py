@@ -27,7 +27,8 @@ BERLIN = ZoneInfo("Europe/Berlin")
 QUIET = 14  # days without a new act that get a place of their own on the quay
 FULL = 6  # days with new acts on the quay; older ones are only in the list
 STACK = 4  # containers on top of each other
-CODES_SHOWN = 4  # customs codes of an act on the page; the act has them all
+GAP = "\N{NO-BREAK SPACE}"  # 66 360: a comma there looks like cents to some readers
+TEST = {"right": 1, "wrong": 2, "person": 16}  # acts in our test, docs/10_EVALUATION.md
 PHONE = {"full": 1, "none": 0.25, "none rest": 0, "tail": 1.5, "tail on": 1.5}  # width of a place
 PHONE_FULL = 7.5
 
@@ -99,7 +100,7 @@ def long_day(day: date) -> str:
 
 
 def count(n: int, word: str) -> str:
-    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+    return f"{n:,} {word}".replace(",", GAP) + ("" if n == 1 else "s")
 
 
 # ------------------------------------------------------------------ the quay
@@ -185,7 +186,7 @@ def _legend(acts: list[dict]) -> list[dict]:
     agree, person = kinds.count("agree"), kinds.count("person")
     none = len(acts) - agree - person
     parts = [
-        ("agree", agree, f"Both agree on {agree}, not checked yet"),
+        ("agree", agree, f"{agree} where both agree, not checked by a person"),
         ("person", person, f"{person} {'needs' if person == 1 else 'need'} a person"),
         ("none", none, f"{none} {'sets' if none == 1 else 'set'} no rate"),
     ]
@@ -194,6 +195,15 @@ def _legend(acts: list[dict]) -> list[dict]:
 
 def is_over(act: dict, today: date) -> bool:
     return bool(act.get("end")) and date.fromisoformat(act["end"]) < today
+
+
+def over(act: dict, today: date) -> str:
+    """
+    The line in the list for an act that is over. Its refunds can still matter.
+    """
+    if not is_over(act, today):
+        return ""
+    return "No longer in force" + (", but refunds are possible" if act.get("refund") else "")
 
 
 def in_force(act: dict, today: date) -> list[str]:
@@ -213,11 +223,15 @@ def _facts(act: dict, today: date) -> list[list[str]]:
     The facts of an opened act. The record has them only for acts Python could split.
     """
     codes = act.get("codes") or []
-    more = f" and {len(codes) - CODES_SHOWN} more" if len(codes) > CODES_SHOWN else ""
+    part = " (ex = only part of the code)" if any(c.startswith("ex ") for c in codes) else ""
     facts = [
         in_force(act, today),
         ["Rates count from", act.get("counts_from", "")],
-        ["Customs codes", ", ".join(codes[:CODES_SHOWN]) + more],
+        [
+            "Refund",
+            "Customs pays back what was paid too much, on request" if act.get("refund") else "",
+        ],
+        ["Customs codes", ", ".join(codes) + part],
     ]
     return [[name, value] for name, value in facts if value]
 
@@ -249,7 +263,7 @@ def page(feed: dict, now: datetime | None = None, reached: bool = True) -> dict:
         example = number if number in kept and kept[number]["act"] == act["act"] else ""
         shown.append(
             act
-            | {"published": day_name(published), "example": example, "over": is_over(act, today)}
+            | {"published": day_name(published), "example": example, "over": over(act, today)}
             | {"facts": _facts(act, today), "table": act.get("table", [])}
         )
     for number, example in kept.items():
@@ -275,6 +289,7 @@ def page(feed: dict, now: datetime | None = None, reached: bool = True) -> dict:
         "acts": shown,
         "examples": kept,
         "real": REAL_NAMES,
+        "test": TEST,
     }
 
 

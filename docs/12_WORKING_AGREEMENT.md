@@ -27,7 +27,8 @@ Problems are solved after the standup by the people involved, not during it.
 
 - `main` is protected. Every change goes through a pull request, with the automatic checks
   green and one approval from someone in another lane. If GitHub cannot protect the branch
-  on our plan, the checks are the gate and the rule holds by agreement.
+  on our plan, the checks are the gate and the rule holds by agreement. Since the course ended on
+  18 December 2026, changes merge on green checks alone.
 - Branch names start with the lane: `a/parser-grouped-cells`, `b/ledger-validity`,
   `c/case-page`.
 - Keep pull requests small. Below 400 changed lines is normal. A larger one says why.

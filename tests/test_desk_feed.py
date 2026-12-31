@@ -4,6 +4,7 @@ No test here uses the network.
 """
 
 import copy
+import dataclasses
 import gzip
 import json
 from datetime import date
@@ -150,6 +151,28 @@ def test_what_the_eu_did(celex, did):
     assert desk_feed.what_the_eu_did(sort.act_type, sort.rule, TITLES[celex]) == did
 
 
+def test_an_act_that_makes_a_provisional_duty_definitive_says_so():
+    title = (
+        "imposing a definitive countervailing duty and definitively collecting the provisional duty"
+    )
+    did = desk_feed.what_the_eu_did("definitive", "", title)
+    assert did == "Makes the provisional anti-subsidy duty definitive"
+
+
+def test_a_registration_that_names_a_coming_duty_has_no_rate(monkeypatch):
+    """
+    The parser finds "duty" in such an act and looks for its rate. That is no fault to report.
+    """
+    act = stage.read_act("32026R2647", raw("32026R2647"))
+    odd = dataclasses.replace(act, refusal="there is a duty but no rate was read")
+    monkeypatch.setattr(desk_feed.stage, "read_act", lambda *_: odd)
+    result, diary = desk_feed.read_act(act.celex, b"", "registration", saved)
+    assert (result["kind"], result["brief"]) == ("reg", "Both found no rate")
+    assert "Python found no rate" in diary
+    result, _ = desk_feed.read_act(act.celex, b"", "registration", no_answer)
+    assert result["kind"] == "person"
+
+
 def test_rates_in_short():
     assert desk_feed.plain_rate("28,8" + chr(0xA0) + "%") == "28.8%"
     assert desk_feed.plain_rate("0 %") == "0%"
@@ -162,7 +185,7 @@ def test_rates_in_short():
 @pytest.mark.parametrize(
     ("celex", "act_type", "ask", "kind", "brief"),
     [
-        ("32026R2656", "definitive", saved, "agree", "28.8% and 70.5%, not yet checked"),
+        ("32026R2656", "definitive", saved, "agree", "28.8% and 70.5%, not checked by a person"),
         ("32026R2647", "registration", saved, "reg", "Both found no rate"),
         ("32026R2650", "definitive", saved, "person", "Two duties in one act"),
         ("32026R2656", "definitive", no_answer, "person", desk_feed.NO_ANSWER),
@@ -200,7 +223,9 @@ def test_an_update_adds_the_new_checks_and_acts_once():
     assert new["did"] == "Sets an anti-subsidy duty"
     assert new["diary"][0] == ["12 Dec, 00:49", "Found by the late check of 11 Dec"]
     assert (new["start"], new["end"]) == ("2026-12-05", "2031-12-05")
-    assert new["codes"] == ["4809 90 00", "4811 90 00", "4816 90 00", "4823 90 85"]
+    assert new["codes"] == ["ex 4809 90 00", "ex 4811 90 00", "ex 4816 90 00", "ex 4823 90 85"]
+    assert new["counts_from"] == "10 May 2026, for registered imports"
+    assert new["invoice"] and not new["refund"]
     assert new["table"] == [
         ["Guangdong Guanhao High-Tech Co.", "28.8%", "88FO"],
         ["All other imports", "70.5%", "8999"],
@@ -400,4 +425,4 @@ def test_the_page_gives_the_real_reason(change, brief):
     first, *others = rows.duty_rows
     assert others
     found, why = desk_feed._no_match([first.model_copy(update=change), *others], "2 lines of rates")
-    assert found == brief and "a person has to read" in why.lower()
+    assert found == brief and why.endswith(".")

@@ -6,7 +6,7 @@
   "steps": [
    {
     "name": "Get the act from the EU",
-    "said": "Act 2026/2656, 19,216 words",
+    "said": "Act 2026/2656, 19 216 words",
     "took": "",
     "end": "done",
     "more": {
@@ -17,7 +17,7 @@
       ],
       [
        "Length",
-       "19,216 words, 306 KB"
+       "19 216 words, 306 KB"
       ]
      ],
      "head": [],
@@ -55,14 +55,18 @@
    },
    {
     "name": "An AI model reads the act on its own",
-    "said": "2 rates found in 627 words, by intellect-4",
+    "said": "2 rates found. It got 627 of the 19 216 words.",
     "took": "26 s",
     "end": "done",
     "more": {
      "facts": [
       [
+       "AI model",
+       "intellect-4"
+      ],
+      [
        "Text it got",
-       "627 of 19,216 words: the title, the articles and the annexes"
+       "627 of the 19 216 words: the title, the articles and the annexes"
       ]
      ],
      "head": [
@@ -86,7 +90,7 @@
    },
    {
     "name": "Check if the AI's quotes are in the act",
-    "said": "13 of 13 are in the act, word for word",
+    "said": "13 of 13 are in the act, word for word. They don't cover the rates.",
     "took": "",
     "end": "done",
     "more": {
@@ -155,7 +159,7 @@
    },
    {
     "name": "Compare the two results",
-    "said": "Python and AI agree. Accepted, but it can still be wrong.",
+    "said": "Both read 28.8% and 70.5%. Accepted, but it can still be wrong.",
     "took": "",
     "end": "done",
     "more": {
@@ -187,11 +191,12 @@
    }
   ],
   "failed": "",
-  "saved": true,
+  "saved": "",
   "why": "",
+  "secs": 26,
   "kind": "agree",
   "model": "intellect-4",
-  "secs": 26
+  "how": "intellect-4, 26 s"
  },
  "2311": {
   "id": "saved",
@@ -200,7 +205,7 @@
   "steps": [
    {
     "name": "Get the act from the EU",
-    "said": "Act 2026/2311, 8,441 words",
+    "said": "Act 2026/2311, 8 441 words",
     "took": "",
     "end": "done",
     "more": {
@@ -211,7 +216,7 @@
       ],
       [
        "Length",
-       "8,441 words, 246 KB"
+       "8 441 words, 246 KB"
       ]
      ],
      "head": [],
@@ -245,14 +250,18 @@
    },
    {
     "name": "An AI model reads the act on its own",
-    "said": "1 rate found in 253 words, by intellect-4",
+    "said": "1 rate found. It got 253 of the 8 441 words.",
     "took": "7 s",
     "end": "done",
     "more": {
      "facts": [
       [
+       "AI model",
+       "intellect-4"
+      ],
+      [
        "Text it got",
-       "253 of 8,441 words: the title, the articles and the annexes"
+       "253 of the 8 441 words: the title, the articles and the annexes"
       ]
      ],
      "head": [
@@ -272,7 +281,7 @@
    },
    {
     "name": "Check if the AI's quotes are in the act",
-    "said": "7 of 7 are in the act, word for word",
+    "said": "7 of 7 are in the act, word for word. They don't cover the rates.",
     "took": "",
     "end": "done",
     "more": {
@@ -317,7 +326,7 @@
    },
    {
     "name": "Compare the two results",
-    "said": "Python and AI agree. Accepted, but it can still be wrong.",
+    "said": "Both read 15.8%. Accepted, but it can still be wrong.",
     "took": "",
     "end": "done",
     "more": {
@@ -343,11 +352,12 @@
    }
   ],
   "failed": "",
-  "saved": true,
+  "saved": "",
   "why": "",
+  "secs": 7,
   "kind": "agree",
   "model": "intellect-4",
-  "secs": 7
+  "how": "intellect-4, 7 s"
  },
  "2647": {
   "id": "saved",
@@ -398,14 +408,18 @@
    },
    {
     "name": "An AI model reads the act on its own",
-    "said": "No rate found in 139 words, by intellect-4",
+    "said": "No rate found. It got 139 of the 606 words.",
     "took": "21 s",
     "end": "done",
     "more": {
      "facts": [
       [
+       "AI model",
+       "intellect-4"
+      ],
+      [
        "Text it got",
-       "139 of 606 words: the title, the articles and the annexes"
+       "139 of the 606 words: the title, the articles and the annexes"
       ]
      ],
      "head": [],
@@ -462,18 +476,19 @@
    },
    {
     "name": "Compare the two results",
-    "said": "Neither found a rate. Registered: duty may be collected later.",
+    "said": "Neither found a rate. A duty set later can also be charged on these imports.",
     "took": "",
     "end": "done",
     "more": null
    }
   ],
   "failed": "",
-  "saved": true,
+  "saved": "",
   "why": "",
+  "secs": 21,
   "kind": "reg",
   "model": "intellect-4",
-  "secs": 21
+  "how": "intellect-4, 21 s"
  },
  "2393": {
   "id": "saved",
@@ -482,7 +497,7 @@
   "steps": [
    {
     "name": "Get the act from the EU",
-    "said": "Act 2026/2393, 14,878 words",
+    "said": "Act 2026/2393, 14 878 words",
     "took": "",
     "end": "done",
     "more": {
@@ -493,7 +508,7 @@
       ],
       [
        "Length",
-       "14,878 words, 227 KB"
+       "14 878 words, 227 KB"
       ]
      ],
      "head": [],
@@ -555,14 +570,18 @@
    },
    {
     "name": "An AI model reads the act on its own",
-    "said": "8 rates found in 591 words, by intellect-4",
+    "said": "8 rates found. It got 591 of the 14 878 words.",
     "took": "12 s",
     "end": "done",
     "more": {
      "facts": [
       [
+       "AI model",
+       "intellect-4"
+      ],
+      [
        "Text it got",
-       "591 of 14,878 words: the title, the articles and the annexes"
+       "591 of the 14 878 words: the title, the articles and the annexes"
       ]
      ],
      "head": [
@@ -610,7 +629,7 @@
    },
    {
     "name": "Check if the AI's quotes are in the act",
-    "said": "11 of 11 are in the act, word for word",
+    "said": "11 of 11 are in the act, word for word. They don't cover the rates.",
     "took": "",
     "end": "done",
     "more": {
@@ -673,7 +692,7 @@
    },
    {
     "name": "Compare the two results",
-    "said": "Python and AI agree. Accepted, but it can still be wrong.",
+    "said": "Both read the same 8 rates. Accepted, but it can still be wrong.",
     "took": "",
     "end": "done",
     "more": {
@@ -741,11 +760,12 @@
    }
   ],
   "failed": "",
-  "saved": true,
+  "saved": "",
   "why": "",
+  "secs": 12,
   "kind": "agree",
   "model": "intellect-4",
-  "secs": 12
+  "how": "intellect-4, 12 s"
  },
  "2650": {
   "id": "saved",
@@ -754,7 +774,7 @@
   "steps": [
    {
     "name": "Get the act from the EU",
-    "said": "Act 2026/2650, 105,769 words",
+    "said": "Act 2026/2650, 105 769 words",
     "took": "",
     "end": "done",
     "more": {
@@ -765,7 +785,7 @@
       ],
       [
        "Length",
-       "105,769 words, 1,829 KB"
+       "105 769 words, 1829 KB"
       ]
      ],
      "head": [],
@@ -800,14 +820,18 @@
    },
    {
     "name": "An AI model reads the act on its own",
-    "said": "67 rates found in 1,484 words, by intellect-4",
+    "said": "67 rates found, one of two for each producer",
     "took": "40 s",
-    "end": "done",
+    "end": "warn",
     "more": {
      "facts": [
       [
+       "AI model",
+       "intellect-4"
+      ],
+      [
        "Text it got",
-       "1,484 of 105,769 words: the title, the articles and the annexes"
+       "1 484 of the 105 769 words: the title, the articles and the annexes"
       ],
       [
        "Missing",
@@ -816,7 +840,7 @@
      ],
      "head": [
       "Producer",
-      "Rate"
+      "Anti-subsidy rate only"
      ],
      "rows": [
       [
@@ -1095,7 +1119,7 @@
    },
    {
     "name": "Check if the AI's quotes are in the act",
-    "said": "8 of 8 are in the act, word for word",
+    "said": "8 of 8 are in the act, word for word. They don't cover the rates.",
     "took": "",
     "end": "done",
     "more": {
@@ -1159,10 +1183,11 @@
    }
   ],
   "failed": "",
-  "saved": true,
+  "saved": "",
   "why": "",
+  "secs": 40,
   "kind": "person",
   "model": "intellect-4",
-  "secs": 40
+  "how": "intellect-4, 40 s"
  }
 }

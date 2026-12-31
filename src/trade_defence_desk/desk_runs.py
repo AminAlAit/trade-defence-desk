@@ -23,10 +23,7 @@ from trade_defence_desk import (
 )
 
 KEPT = 5  # new reads of each act that can be opened again
-RESULT = {
-    "agree": "Python and AI agree. Accepted, but it can still be wrong.",
-    "reg": "Neither found a rate. Registered: duty may be collected later.",
-}
+ONLY_REGISTERS = "Neither found a rate. A duty set later can also be charged on these imports."
 # why a quote did not pass: part of the message of verify.quote_gate, and what the page says
 NOT_PASSED = [
     ("is empty", "The value or its quote is empty"),
@@ -36,10 +33,6 @@ NOT_PASSED = [
     ("does not look like", "The value has the wrong form"),
     ("is not in the CN", "The code is not in the EU's list of goods codes"),
 ]
-
-
-def count(n: int, word: str) -> str:
-    return f"{n:,} {word}{'' if n == 1 else 's'}"
 
 
 def details(**what) -> dict:
@@ -72,16 +65,26 @@ def words(sections) -> int:
 # ------------------------------------------------------------------ the five steps
 
 
+def _which(f: stage.Fetched, rates: list[str]) -> str:
+    """
+    The duty that rates of an act with two duties belong to: the article that has them all.
+    """
+    for s in f.act.sections:
+        if s.kind == "article" and all(r.strip(" %").replace(".", ",") in s.text for r in rates):
+            return "Anti-subsidy" if "countervailing" in s.text else "Anti-dumping"
+    return ""
+
+
 def _fetch(act: str, f: stage.Fetched) -> dict:
     size = len(f.act.raw) / 1024
     took = f"{f.seconds:.1f} s" if f.seconds >= 0.05 else ""
     facts = [
         ["Title", f.title],
-        ["Length", f"{count(words(f.act.sections), 'word')}, {size:,.0f} KB"],
+        ["Length", f"{desk_data.count(words(f.act.sections), 'word')}, {size:.0f} KB"],
     ]
     if not took:
         facts.append(["Download", "Kept from a read less than ten minutes ago"])
-    said = f"Act {act}, {count(words(f.act.sections), 'word')}"
+    said = f"Act {act}, {desk_data.count(words(f.act.sections), 'word')}"
     return step(desk_data.STEPS[0], said, took, more=details(facts=facts, link=act))
 
 
@@ -103,7 +106,7 @@ def _python(f: stage.Fetched) -> dict:
         return step(name, "No duty table in this act", more=details(facts=facts))
     return step(
         name,
-        f"{count(len(rows), 'rate')} found",
+        f"{desk_data.count(len(rows), 'rate')} found",
         more=details(head=["Producer", "Rate"], rows=rows),
     )
 
@@ -111,8 +114,9 @@ def _python(f: stage.Fetched) -> dict:
 def _ai(f: stage.Fetched, answer: dict, day: str) -> dict:
     name = desk_data.STEPS[2]
     given, whole = len(extract.act_text(f.act.sections).split()), words(f.act.sections)
+    text = f"{given:,} of the {whole:,} words".replace(",", desk_data.GAP)
     parts = "the title, the articles and the annexes"
-    facts = [["Text it got", f"{given:,} of {whole:,} words: {parts}"]]
+    facts = [["AI model", answer["model"]], ["Text it got", f"{text}: {parts}"]]
     if answer.get("requests", 1) > 1:
         facts.append(["Tries", str(answer["requests"])])
     raw = json.dumps(answer.get("reading"), indent=1, ensure_ascii=False)
@@ -120,16 +124,22 @@ def _ai(f: stage.Fetched, answer: dict, day: str) -> dict:
         found = [[producer(r), rate_of(r)] for r in extract.to_extraction(answer).duty_rows]
     except ValueError:
         return step(name, "No usable answer", "", "warn", details(facts=facts, raw=raw))
-    if found and "with two rates" in (f.refusal or "") and len({n for n, _ in found}) == len(found):
+    half = "with two rates" in (f.refusal or "") and 0 < len({n for n, _ in found}) == len(found)
+    head = ["Producer", "Rate"] if found else []
+    if half:
         why = "The act sets two duties for each producer. The AI model gave only one rate for each."
         facts.append(["Missing", why])
-    more = details(facts=facts, head=["Producer", "Rate"] if found else [], rows=found, raw=raw)
-    rates = count(len(found), "rate") if found else "no rate"
+        if duty := _which(f, [rate for _, rate in found]):
+            head = ["Producer", f"{duty} rate only"]
+    more = details(facts=facts, head=head, rows=found, raw=raw)
+    rates = desk_data.count(len(found), "rate") if found else "no rate"
     if day:  # the AI models gave no new answer, so this part is an older one
         said = f"No new answer. On {day}, {answer['model']} found {rates}."
         return step(name, said, "", "warn", more)
-    said = f"{rates[0].upper()}{rates[1:]} found in {given:,} words, by {answer['model']}"
-    return step(name, said, f"{answer['latency_ms'] / 1000:.0f} s", more=more)
+    said = f"{rates[0].upper()}{rates[1:]} found"
+    said += ", one of two for each producer" if half else f". It got {text}."
+    took = f"{answer['latency_ms'] / 1000:.0f} s"
+    return step(name, said, took, "warn" if half else "done", more)
 
 
 def _quotes(f: stage.Fetched, v: stage.Verdict) -> dict:
@@ -156,6 +166,8 @@ def _quotes(f: stage.Fetched, v: stage.Verdict) -> dict:
     said = f"{v.tally.quotes_found} of {v.tally.quotes} "
     left = v.tally.quotes - v.tally.quotes_found
     said += "are in the act, word for word" if all_there else f"passed, {left} did not"
+    if f.rows or f.refusal is not None:
+        said += ". They don't cover the rates."
     return step(name, said, "", "done" if all_there else "warn", details(quotes=quotes))
 
 
@@ -184,10 +196,12 @@ def _result(f: stage.Fetched, v: stage.Verdict, answer: dict, kind: str) -> dict
     except ValueError:
         return step(name, "Nothing to compare. Needs a person.", "", "warn")
     if f.refusal is not None or v.outcome.extraction is None:
-        said = f"Python has no result to compare with the AI's {count(len(theirs), 'rate')}."
+        said = (
+            f"Python has no result to compare with the AI's {desk_data.count(len(theirs), 'rate')}."
+        )
         return step(name, f"{said} Needs a person.", "", "warn")
     if kind == "reg":
-        return step(name, RESULT[kind])
+        return step(name, ONLY_REGISTERS)
     by_key: dict[str, list] = {}
     for r in theirs:
         by_key.setdefault(verify._key(r), []).append(r)
@@ -199,9 +213,12 @@ def _result(f: stage.Fetched, v: stage.Verdict, answer: dict, kind: str) -> dict
     more = details(head=["Producer", "Python", "AI", "Result"], rows=rows)
     if kind == "person":
         passed = sum(r[3] == "Same" for r in rows)
-        said = f"{passed} of {count(len(rows), 'row')} passed. Needs a person."
+        said = f"{passed} of {desk_data.count(len(rows), 'row')} passed. Needs a person."
         return step(name, said, "", "warn", more)
-    return step(name, RESULT.get(kind, ""), more=more)
+    found = [r[1] for r in rows]
+    same = desk_feed.rates_in_short(found) if len(found) < 3 else f"the same {len(found)} rates"
+    said = f"Both read {same}. Accepted, but it can still be wrong."
+    return step(name, said, more=more)
 
 
 # ------------------------------------------------------------------ one read
@@ -215,9 +232,9 @@ def _no_long_dashes(run: dict) -> dict:
     return json.loads(text.replace("\N{EM DASH}", "-").replace("\N{EN DASH}", "-"))
 
 
-def run(read: stage_reads.Read, act: str, saved_on: str = "") -> dict:
+def run(read: stage_reads.Read, act: str) -> dict:
     """
-    How far a read is, and what each step found. `saved_on` is the day of a saved answer.
+    How far a read is, and what each step found.
     """
     at = desk_data.german(datetime.fromtimestamp(read.finished or read.started, UTC).isoformat())
     out = {
@@ -226,8 +243,9 @@ def run(read: stage_reads.Read, act: str, saved_on: str = "") -> dict:
         "done": desk_data.AT_STEP.get(read.stage, 0),
         "steps": [step(name) for name in desk_data.STEPS],
         "failed": read.reason if read.stage == "failed" else "",
-        "saved": bool(read.saved),
+        "saved": read.saved,  # the day of an older answer, if there was no new one
         "why": read.reason if read.saved else "",
+        "secs": round(read.seconds),
     }
     if out["done"] > 0:
         out["steps"][0]["said"] = f"Act {act}"
@@ -239,12 +257,23 @@ def run(read: stage_reads.Read, act: str, saved_on: str = "") -> dict:
         return out
     v, kind = read.verdict, desk_data.KIND[read.verdict.status]
     out["steps"][2:] = [
-        _ai(f, read.answer, saved_on),
+        _ai(f, read.answer, read.saved),
         _quotes(f, v),
         _result(f, v, read.answer, kind),
     ]
-    model, secs = read.answer["model"], round(read.seconds)
-    return _no_long_dashes(out | {"done": 5, "kind": kind, "model": model, "secs": secs})
+    return _no_long_dashes(out | {"done": 5, "kind": kind, "model": read.answer["model"]})
+
+
+def _line(run: dict) -> dict:
+    """
+    One line in the list of earlier results.
+    """
+    how = f"{run.get('model')}, {run['secs']} s"
+    if run["saved"] or run["failed"]:
+        how = f"No answer after {run['secs']} s"
+    return {"id": run["id"], "at": run["at"], "how": how, "kind": run.get("kind", "")} | (
+        {"kind": ""} if run["saved"] else {}
+    )
 
 
 class Runs:
@@ -265,8 +294,9 @@ class Runs:
             for one in kept:
                 if one["id"] == str(read.attempt):
                     return one
-            new = run(read, act, desk_data.examples()[number]["readOn"] if read.saved else "")
-            if new["done"] >= 5 and not new["saved"]:
+            new = run(read, act)
+            # with no new reads left today, nobody asked an AI model
+            if (new["done"] >= 5 or new["failed"]) and new["why"] != stage_reads.USED_UP:
                 kept.appendleft(new)
             return new
 
@@ -274,15 +304,20 @@ class Runs:
         with self._lock:
             return next((r for r in self._runs.get(number, ()) if r["id"] == run_id), None)
 
+    def newest(self, number: str) -> str:
+        """
+        The newest read with an answer of its own, or the saved one.
+        """
+        with self._lock:
+            good = (r["id"] for r in self._runs.get(number, ()) if "kind" in r and not r["saved"])
+            return next(good, "saved")
+
     def past(self, number: str) -> list[dict]:
         """
         One line for each kept read, the newest first.
         """
         with self._lock:
-            return [
-                {k: r[k] for k in ("id", "at", "model", "secs", "kind")}
-                for r in self._runs.get(number, ())
-            ]
+            return [_line(r) for r in self._runs.get(number, ())]
 
 
 def saved_run(celex: str, raw: bytes) -> dict:
@@ -303,7 +338,8 @@ def saved_run(celex: str, raw: bytes) -> dict:
     done = run(read, example["act"])
     day = date.fromisoformat(kept["read_on"])
     done["steps"][0]["more"]["facts"] = done["steps"][0]["more"]["facts"][:2]  # no download here
-    return done | {"id": "saved", "at": desk_data.day_name(day), "saved": True}
+    at = desk_data.day_name(day)
+    return done | {"id": "saved", "at": at, "how": _line(done)["how"]}
 
 
 def main() -> int:

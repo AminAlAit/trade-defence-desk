@@ -37,14 +37,23 @@ def test_the_file_with_the_saved_results_is_up_to_date(number):
 def test_each_step_says_what_the_read_found():
     steps = desk_runs.run(finished("2656"), "2026/2656")["steps"]
     assert [s["said"] for s in steps] == [
-        "Act 2026/2656, 19,216 words",
+        "Act 2026/2656, 19\N{NO-BREAK SPACE}216 words",
         "2 rates found",
-        "2 rates found in 627 words, by intellect-4",
-        "13 of 13 are in the act, word for word",
-        "Python and AI agree. Accepted, but it can still be wrong.",
+        "2 rates found. It got 627 of the 19\N{NO-BREAK SPACE}216 words.",
+        "13 of 13 are in the act, word for word. They don't cover the rates.",
+        "Both read 28.8% and 70.5%. Accepted, but it can still be wrong.",
     ]
+    assert steps[2]["more"]["facts"][0] == ["AI model", "intellect-4"]
     assert steps[0]["took"] == "1.2 s"
     assert steps[4]["more"]["rows"][1] == ["All other imports", "70.5%", "70.5%", "Same"]
+
+
+def test_a_read_that_missed_one_of_two_duties_says_so():
+    steps = desk_runs.run(finished("2650"), "2026/2650")["steps"]
+    assert steps[2]["said"] == "67 rates found, one of two for each producer"
+    assert steps[2]["end"] == "warn"
+    assert steps[2]["more"]["head"] == ["Producer", "Anti-subsidy rate only"]
+    assert steps[3]["said"] == "8 of 8 are in the act, word for word. They don't cover the rates."
 
 
 def test_a_different_answer_shows_as_different():
@@ -59,7 +68,7 @@ def test_a_different_answer_shows_as_different():
     steps = run["steps"]
     assert run["kind"] == "person" and run["model"] == "another-1"
     assert steps[2]["more"]["rows"][0][1] == "31.9%"
-    assert steps[3]["said"] == "12 of 13 passed, 1 did not" and steps[3]["end"] == "warn"
+    assert steps[3]["said"].startswith("12 of 13 passed, 1 did not.") and steps[3]["end"] == "warn"
     assert [(q["text"], q["why"]) for q in steps[3]["more"]["quotes"] if not q["ok"]] == [
         ("these words are not in the act", "Not word for word in the part of the act it names")
     ]
@@ -73,7 +82,7 @@ def test_a_different_answer_shows_as_different():
         # the kind of producer does not count when the code is the same
         (
             {"category": "cooperating_not_sampled"},
-            "Python and AI agree. Accepted, but it can still be wrong.",
+            "Both read 28.8% and 70.5%. Accepted, but it can still be wrong.",
             "Same",
         ),
         ({"names": ["Mitsubishi"]}, "1 of 2 rows passed. Needs a person.", "Other name"),
@@ -103,10 +112,7 @@ def test_a_quote_with_the_wrong_place_is_not_called_missing():
     steps = desk_runs.run(finished("2656", answer), "2026/2656")["steps"]
     whys = [q["why"] for q in steps[3]["more"]["quotes"] if not q["ok"]]
     assert whys == ["It names a part the act does not have"]
-    assert (
-        steps[3]["end"] == "warn"
-        and steps[4]["said"] == "Python and AI agree. Accepted, but it can still be wrong."
-    )
+    assert steps[3]["end"] == "warn" and "Accepted" in steps[4]["said"]
 
 
 def test_an_answer_without_a_reading_is_not_hidden():
@@ -118,7 +124,7 @@ def test_an_answer_without_a_reading_is_not_hidden():
 
 def test_an_old_answer_is_not_shown_as_a_new_one():
     read = finished("2656", saved="27 December 2026", reason="the AI models can't be reached")
-    step = desk_runs.run(read, "2026/2656", "27 December 2026")["steps"][2]
+    step = desk_runs.run(read, "2026/2656")["steps"][2]
     assert step["said"] == "No new answer. On 27 December 2026, intellect-4 found 2 rates."
     assert step["end"] == "warn" and step["took"] == ""
 
@@ -136,7 +142,10 @@ def test_the_last_five_new_reads_can_be_opened_again():
     runs = desk_runs.Runs()
     for i in range(1, 8):
         runs.of(finished("2311", attempt=i), "2311", "2026/2311")
-    runs.of(finished("2311", attempt=8, saved="27 Dec 2026"), "2311", "2026/2311")  # not a new one
+    old = {"saved": "27 Dec 2026", "reason": stage_reads.USED_UP}  # no AI model was asked
+    runs.of(finished("2311", attempt=8, **old), "2311", "2026/2311")
     assert [r["id"] for r in runs.past("2311")] == ["7", "6", "5", "4", "3"]
+    runs.of(finished("2311", attempt=9, **old | {"reason": "no answer"}), "2311", "2026/2311")
+    assert runs.past("2311")[0]["id"] == "9" and runs.newest("2311") == "7"
     assert runs.get("2311", "7")["steps"][2]["more"]["raw"]
     assert runs.get("2311", "1") is None and runs.past("2656") == []

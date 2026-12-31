@@ -5,7 +5,6 @@ The pages a visitor can reach, and the record behind them.
 from __future__ import annotations
 
 import json
-import re
 from functools import cache
 
 from trade_defence_desk import desk_data
@@ -13,7 +12,7 @@ from trade_defence_desk import desk_data
 EXAMPLES = ["2656", "2393", "2311", "2647", "2650"]
 WORDS = {"about": "About this app", "built": "How it's built"}  # pages of text, and their titles
 DESK = ["/", *(f"/#{name}" for name in WORDS), *(f"/#example-{n}" for n in EXAMPLES)]
-WATCH = re.compile("Watch (the app read this act|where it stops)")  # the button of an example
+WATCH = "Watch the app read this act"  # the button of an example
 OLDER = {"/?page=stage": ".tdd-brand", "/?page=classic": '[data-testid="stMetricValue"]'}
 
 

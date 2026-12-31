@@ -16,7 +16,8 @@ from qa.pages import DESK, EXAMPLES, WATCH, record, saved_answer, saved_examples
 from trade_defence_desk import desk_data, ingest
 
 WORDS = {"agree": "Python and AI agree", "person": "Needs a person", "reg": "Registered"}
-KINDS = {"agree": "Both agree on {}", "person": "{} need", "none": "{} set"}
+WRITTEN = {1: "One", 2: "Two", 3: "Three"}
+KINDS = {"agree": "{} where both agree", "person": "{} need", "none": "{} set"}
 
 
 @cache
@@ -60,7 +61,7 @@ def day(iso: str) -> str:
 
 
 def number(text: str) -> int:
-    return int(text.replace(",", ""))
+    return int(text.replace(" ", ""))
 
 
 def check_counts(bench, see):
@@ -117,6 +118,8 @@ def check_rows(bench, see):
         if act.get("start"):
             start = desk_data.long_day(date.fromisoformat(act["start"]))
             see(start in text, f"{act['act']}: in force since {start}")
+        for part in [*act.get("codes", []), act.get("counts_from", "")]:
+            see(part in text, f"{act['act']}: {part} is missing")
 
 
 def check_containers(bench, see):
@@ -222,7 +225,7 @@ def check_sums(bench, see):
         for i in range(lines.count()):
             text = " ".join(lines.nth(i).locator(".m").inner_text().split())
             found = re.match(
-                r"([\d,]+)(?: to ([\d,]+))? euros ([\d.]+)%(?: to ([\d.]+)%)? of ([\d,]+) euros",
+                r"([\d ]+?)(?: to ([\d ]+))? euros ([\d.]+)%(?: to ([\d.]+)%)? of ([\d ]+) euros",
                 text,
             )
             if not found:
@@ -234,6 +237,7 @@ def check_sums(bench, see):
                 see(number(shown) == due, f"{n}: {rate}% of {spent} is {due:,}, not {shown}")
             low, high = low + number(a), high + number(b or a)
         total = f"{low:,} to {high:,} euros" if low != high else f"{low:,} euros"
+        total = total.replace(",", " ")
         see(w.text(".big") == total, f"{n}: the lines add up to {total}, not {w.text('.big')}")
 
 
@@ -257,23 +261,24 @@ def check_test_result(bench, see):
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     combined = re.search(r"Combined\s+\| (\d+) of (\d+)", readme)
     tables = re.search(r"n = (\d+) with company tables", readme)[1]
-    quotes = re.search(r"quote gate (\d+) of \1", readme)[1]
+    python = re.search(r"Parser only \| (\d+) of", readme)[1]
+    model = re.search(r"Model only  \| (\d+) of", readme)[1]
     right, accepted = int(combined[1]), int(combined[2])
     w = bench.window()
     w.open("/")
     w.unfold()
     text = w.text("#trust")
     for words in (
-        f"{tables} acts with a table of companies",
-        f"In our test it accepted {accepted}, and {right} was right",
-        f"It accepted {accepted} and left {int(tables) - accepted} to a person",
-        f"All {quotes} of these quotes were in the act",
+        f"Of {tables} acts it accepted {accepted}, and {right} was right",
+        f"It left {int(tables) - accepted} to a person",
+        f"Alone, Python read {python} of the {tables} right and the AI model {model}",
     ):
         see(words in text, f"missing: {words!r}")
     w.open("/#about")
     see(
         f"test of {tables} acts, it left {int(tables) - accepted} to a person and accepted "
-        f"{accepted}. Of those {accepted}, {accepted - right} were wrong" in w.text(),
+        f"{accepted}. {WRITTEN[accepted - right]} of those {WRITTEN[accepted].lower()} were wrong"
+        in w.text(),
         "the About page",
     )
 
