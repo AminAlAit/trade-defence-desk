@@ -46,6 +46,7 @@ A short log, so nobody has to argue the same point twice.
 | D-35 | A page "How it's built" shows the two daily jobs, how failures are handled, the data model, the tests and what we would change. The first page keeps its plain words. | Technical readers found one line on the engineering. Decided 2026-12-31. | in use |
 | D-36 | Each new act shows from when it is in force, the customs codes and Python's rates with their codes. The dates come from the EU's catalogue and are asked for again every day. | An importer looks for exactly these, and a later act can end an older one. Decided 2026-12-31. | in use |
 | D-37 | One visit can start 5 new reads. The browser checks show saved results online. | All visitors share the 25 new reads of a day. Decided 2026-12-31. | in use |
+| D-38 | The reading window keeps the last read of an act for the whole visit. Only "Read it again" starts a new one. A read without an answer stays in the list, and the newest answer shows instead. | Visitors lost their own result when they closed the window, and used up new reads by opening it. Decided 2026-12-31. | in use |
 
 "Proposed" rows were put to the team at the kickoff on Mon 23 Nov. Once the team has
 confirmed a row, change its status to "agreed" in a pull request.

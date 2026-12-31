@@ -101,7 +101,7 @@ def check_saved_read(bench, see):
         text, example = w.text(BOX), saved_examples()[n]
         see(f"saved result of {example['readOn']}" in text, f"{name}: no date of the saved read")
         see(f"Act {example['act']}" in text, f"{name}: another act is shown")
-        result = {"agree": "Accepted", "reg": "Registered:", "person": "Needs a person."}
+        result = {"agree": "Accepted", "reg": "Neither found a rate", "person": "Needs a person."}
         see(result[example["kind"]] in text, f"{name}: the result is missing")
     w.button("Open the full example").click()
     see(w.hash() == "#example-2650", f"the full example opens {w.hash()!r}")
@@ -142,8 +142,8 @@ def check_from_example(bench, see):
 
 def check_steps_open(bench, see):
     """
-    Each step opens with a click and with the keyboard and shows what is behind it. All are closed
-    again for a new read.
+    Each step opens with a click and with the keyboard and shows what is behind it. At the end of
+    a read only the last one is open.
     """
     w = bench.window()
     w.open("/")
@@ -151,10 +151,15 @@ def check_steps_open(bench, see):
     w.show_saved()
     steps = w.find(".steps details:not(.raw)")
     see(steps.count() == 5, f"{steps.count()} of 5 steps can be opened")
-    shut = w.find(".steps .behind:visible").count()
-    see(shut == 0, f"{shut} steps are open at the start")
+
+    def only_the_result(what):
+        shown = [steps.nth(i).locator(".behind").is_visible() for i in range(steps.count())]
+        see(shown == [False] * 4 + [True], f"{what}: these steps are open: {shown}")
+
+    only_the_result("at the start")
     for i in range(steps.count()):
-        steps.nth(i).locator("summary").first.click()
+        if i < 4:
+            steps.nth(i).locator("summary").first.click()
         see(steps.nth(i).locator(".behind").is_visible(), f"step {i + 1} does not open")
         see(len(steps.nth(i).locator(".behind").inner_text()) > 20, f"step {i + 1} is empty")
     steps.first.locator("summary").first.focus()
@@ -164,7 +169,8 @@ def check_steps_open(bench, see):
     see(steps.nth(1).locator(".behind").is_visible(), "a step closes by itself")
     w.button("Read it again").click()
     w.page.wait_for_timeout(300)
-    see(w.find(".steps .behind:visible").count() == 0, "a new read starts with open steps")
+    w.show_saved()
+    only_the_result("after Read it again")
 
 
 def check_answer_comes_in(bench, see):
@@ -187,8 +193,9 @@ def check_answer_comes_in(bench, see):
         step.locator("summary").first.click()
         for n in (1, 2):
             w.frame.get_by_role("button", name=OVER).wait_for(timeout=60_000)
-            see("Read just now, in" in w.text(BOX), f"read {n}: {w.text('.note')!r}")
-            see(f"by pretend-{n}" in w.text(BOX), f"read {n}: the AI model is not named")
+            see(
+                f"Read just now by pretend-{n}, in" in w.text(BOX), f"read {n}: {w.text('.note')!r}"
+            )
             see("13 of 13 are in the act" in w.text(BOX), f"read {n}: the quotes")
             if n == 1:
                 see(step.locator(".behind").is_visible(), "the open step closed at the end")
@@ -199,11 +206,12 @@ def check_answer_comes_in(bench, see):
         w.frame.evaluate(NOTES)
         lines = w.find(".past button")
         see(lines.count() == 3, f"{lines.count()} results in the list, not 3")
-        for i, note, by in [(2, "This is the saved result", ""), (1, "Read on ", "pretend-1")]:
+        past = (1, "This is the result of", "pretend-1")
+        for i, note, by in [(2, "This is the saved result", ""), past]:
             lines.nth(i).click()
             w.frame.get_by_text(re.compile("^" + note)).first.wait_for()
             w.page.wait_for_timeout(1500)
-            see(by in w.text(".steps"), f"{note}: the result is not by {by}")
+            see(by in w.text(".note"), f"{note}: the result is not by {by}")
             see(lines.nth(i).get_attribute("aria-pressed") == "true", f"{note}: not marked")
             see(lines.nth(i).is_visible(), f"{note}: the list closed")
             see(step.locator(".behind").is_visible(), f"{note}: the open step closed")
@@ -213,6 +221,59 @@ def check_answer_comes_in(bench, see):
     finally:
         app.stop()
         model.stop()
+
+
+def check_a_read_is_kept(bench, see):
+    """
+    With a pretend AI model: a visitor who closes the window finds the same result again, with the
+    button, with Forward and after a reload. Closed too early, the read still ends in the list.
+    """
+    if not bench.local:
+        bench.skip("only on a laptop")
+    model = WritingModel(6, saved_answer("2656")["reading"])
+    app = App(keep_keys=False, OMNIROUTE_URL=model.url, OMNIROUTE_KEY="x")
+    try:
+        w = bench.window(url=app.url)
+        w.open("/")
+        again = w.frame.get_by_role("button", name=OVER)
+
+        def same(how):
+            w.frame.get_by_text(re.compile("^(This is the result|Read just now)")).first.wait_for()
+            see("by pretend-1" in w.text(".note"), f"{how}: {w.text('.note')!r}")
+
+        w.button("Watch it read an act").click()
+        w.find(".heard").wait_for(timeout=60_000)
+        w.button("Close").click()
+        w.page.wait_for_timeout(8000)  # the read ends while the window is shut
+        w.button("Watch it read an act").click()
+        same("opened again")
+        w.back()
+        w.forward()
+        same("after Forward")
+        w.reload()
+        again.wait_for(timeout=60_000)
+        same("after a reload")
+        w.find(".past > summary").click()
+        see("pretend-1" in w.find(".past button").first.inner_text(), "the read is not in the list")
+    finally:
+        app.stop()
+        model.stop()
+
+
+def check_the_window_keeps_its_act(bench, see):
+    """
+    Forward opens the window with the act it had, also after the page was loaded again.
+    """
+    w = bench.window()
+    w.open("/#example-2647")
+    w.button("Watch the app read this act").click()
+    w.show_saved()
+    w.button("Close").click()
+    w.reload()
+    w.page.wait_for_timeout(1000)
+    w.forward()
+    w.show_saved()
+    see("Furfuryl alcohol" in w.text(f"{BOX} [aria-pressed=true]"), "another act is in the window")
 
 
 def check_new_read(bench, see):
@@ -227,10 +288,10 @@ def check_new_read(bench, see):
     w.button("Watch it read an act").click()
     w.frame.get_by_role("button", name=OVER).wait_for(timeout=110_000)
     text = w.text(BOX)
-    fresh = "Read just now, in" in text
+    fresh = "Read just now by" in text
     see(fresh or "No new result: " in text, f"the note is {text[:200]!r}")
     see("can't be reached" not in text, "the app has no connection to the AI models")
-    see("Python and AI agree" in text or "Needs a person" in text, "no result")
+    see("Accepted" in text or "Needs a person" in text, "no result")
     if fresh:  # this result and the saved one can both be opened again
         w.find(".past > summary").click()
         lines = w.find(".past button")
@@ -238,5 +299,5 @@ def check_new_read(bench, see):
         lines.last.click()
         w.frame.get_by_text("This is the saved result of").first.wait_for()
         w.find(".past button").first.click()
-        w.frame.get_by_text(re.compile("^Read on ")).first.wait_for()
+        w.frame.get_by_text(re.compile("^This is the result of")).first.wait_for()
     print("       " + ("a new answer came" if fresh else "no new answer, the saved read showed"))

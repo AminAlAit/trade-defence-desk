@@ -29,6 +29,14 @@ def check_menu(bench, see):
         see(box and -5 <= box["y"] < 400, f"{name}: the part is at {box and round(box['y'])}")
         w.back()
         see(w.top() < 5, f"{name}: Back goes to {w.top():.0f}, not to the top")
+        w.open("/#built")  # from another page
+        w.find("nav a").filter(has_text=name).click()
+        w.page.wait_for_timeout(250)
+        y = w.find(f"#{part}").bounding_box()["y"]
+        see(w.hash() == f"#{part}" and -5 <= y < 400, f"{name} on another page: {y:.0f}")
+        w.back()
+        see(w.text("h1") == WORDS["built"], f"{name}: Back shows {w.text('h1')!r}")
+        w.open("/")
 
 
 def check_rows(bench, see):
@@ -138,6 +146,8 @@ def check_own_address(bench, see):
         w = bench.window()  # a new one each time, like a visitor who follows a link
         w.open(path)
         see(w.text("h1").startswith(title), f"{path} shows {w.text('h1')!r}")
+        lost = path in ("/#example-9999", "/#nothing")
+        see(w.find(".lost").count() == lost, f"{path}: does it say that the page does not exist?")
 
 
 def check_reload(bench, see):

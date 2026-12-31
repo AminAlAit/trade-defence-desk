@@ -10,7 +10,7 @@
   "kind": "agree",
   "model": "intellect-4",
   "secs": 7,
-  "eur": "66,360 euros",
+  "eur": "66 360 euros",
   "solid": "3.8%",
   "striped": "0%",
   "short": "No change: the act keeps the 15.8% that applied before.",
@@ -18,11 +18,10 @@
   "py": "1 rate found",
   "ai": "1 rate found",
   "readNote": "Python and the AI model found the same single rate.",
-  "linesNote": "This act covers one of the importer's four purchases.",
-  "quoteNote": "All 7 quotes were found in the act, word for word.",
+  "quoteNote": "All 7 quotes of the AI model are in the act, word for word. They cover goods, codes and dates, not the rates.",
   "next": "The only act on this product in 2026.",
   "quotesFound": 7,
-  "readHead": "Read twice",
+  "readHead": "Both agree. It can still be wrong.",
   "movesHead": "What happened in this case",
   "table": [
    [
@@ -34,9 +33,9 @@
    [
     "Jumbo rolls for shelf price tags, 75 g/m²",
     "One rate for every company from this country.",
-    "420,000",
+    "420 000",
     "15.8%",
-    "66,360"
+    "66 360"
    ]
   ],
   "quotes": [
@@ -54,7 +53,10 @@
     "2026/2311"
    ]
   ],
-  "since": "21 October 2026"
+  "since": "21 October 2026",
+  "quoteHead": "In the act's own words",
+  "used": true,
+  "pick": "Heavier thermal paper"
  },
  "2393": {
   "act": "2026/2393",
@@ -67,7 +69,7 @@
   "kind": "agree",
   "model": "intellect-4",
   "secs": 12,
-  "eur": "146,195 to 161,135 euros",
+  "eur": "146 195 to 161 135 euros",
   "solid": "8.3%",
   "striped": "0.9%",
   "short": "This duty is new in 2026. One supplier name needs a check.",
@@ -75,11 +77,10 @@
   "py": "8 lines of rates found",
   "ai": "8 lines of rates found",
   "readNote": "Python and the AI model found the same eight lines of rates.",
-  "linesNote": "This act covers three of the importer's four purchases.",
-  "quoteNote": "All 11 quotes were found in the act, word for word. 39,8 means 39.8%. 88CB is the code customs uses for this producer.",
+  "quoteNote": "All 11 quotes of the AI model are in the act, word for word. They cover goods, codes and dates, not the rates. 39,8 means 39.8%. 88CB is the code customs uses for this producer.",
   "next": "The act also collects the provisional duty, but only up to the new, lower rates. The rest is released.",
   "quotesFound": 11,
-  "readHead": "Read twice",
+  "readHead": "Both agree. It can still be wrong.",
   "movesHead": "What happened in this case",
   "table": [
    [
@@ -103,23 +104,23 @@
    [
     "Stiffener for backpack back panels",
     "The names are close, but not the same. Is it the same company? Until that is clear, 48.1% applies.",
-    "180,000",
+    "180 000",
     "39.8% to 48.1%",
-    "71,640 to 86,580"
+    "71 640 to 86 580"
    ],
    [
     "Stiffener for backpack bases",
     "The name matches, and the signed statement is on the invoice.",
-    "95,000",
+    "95 000",
     "48.1%",
-    "45,695"
+    "45 695"
    ],
    [
     "Stiffener for bag side panels",
     "No name in the act matches, so the rate for all others applies.",
-    "60,000",
+    "60 000",
     "48.1%",
-    "28,860"
+    "28 860"
    ]
   ],
   "quotes": [
@@ -153,7 +154,10 @@
     "2026/2393"
    ]
   ],
-  "since": "31 October 2026"
+  "since": "31 October 2026",
+  "quoteHead": "In the act's own words",
+  "used": true,
+  "pick": "Polyester sheet"
  },
  "2647": {
   "act": "2026/2647",
@@ -167,30 +171,29 @@
   "kind": "reg",
   "model": "intellect-4",
   "secs": 21,
-  "short": "Customs only writes the imports down for now. Duty may be collected later.",
+  "short": "Customs only writes the imports down for now. A duty set later can also be charged on them.",
   "long": "",
   "py": "No duty table, the act only registers imports",
   "ai": "No rate found either",
   "readNote": "Neither Python nor the AI model found a duty rate. That is right: this act sets none.",
-  "linesNote": "This act covers two of the importer's three purchases.",
-  "quoteNote": "All 5 quotes were found in the act, word for word.",
+  "quoteNote": "All 5 quotes of the AI model are in the act, word for word.",
   "next": "Registration ends nine months after the act enters into force.",
   "quotesFound": 5,
-  "readHead": "Read twice",
+  "readHead": "Both found no rate",
   "movesHead": "What happened in this case",
   "table": [],
   "lines": [
    [
     "Furfuryl alcohol, technical grade, in tanks",
-    "The act names the customs code of this product.",
-    "2,400,000",
+    "The act describes this product.",
+    "2 400 000",
     "",
     ""
    ],
    [
     "Furfuryl alcohol, 99.5%, in drums",
-    "The act names the customs code of this product.",
-    "900,000",
+    "The act describes this product.",
+    "900 000",
     "",
     ""
    ]
@@ -211,7 +214,8 @@
    ]
   ],
   "since": "3 December 2026",
-  "big": "No duty yet"
+  "big": "No duty yet",
+  "quoteHead": "In the act's own words"
  },
  "2650": {
   "act": "2026/2650",
@@ -225,37 +229,36 @@
   "kind": "person",
   "model": "intellect-4",
   "secs": 40,
-  "short": "It comes on top of the one from July. The app can't add them up yet. Ask your customs agent for both rates.",
-  "long": "The act sets two duties for the same producers: one against state subsidies, one against prices that are too low. Both apply together.",
-  "py": "Stopped: two rates for one producer",
-  "ai": "67 rates found, but only for the anti-subsidy duty",
+  "short": "There are two duties. A producer without a rate of its own gets both. The app found only the first one. Check them with your customs agent.",
+  "long": "",
+  "py": "Stopped: two duties in one act",
+  "ai": "67 rates found, one of two for each producer",
   "readNote": "Python stopped at the duty table, so there is nothing to compare the AI model with.",
-  "linesNote": "This act covers three of the importer's four purchases.",
-  "quoteNote": "For all producers without a rate of their own, both rates count: 24.01% and 27.99%. A person found the second one, not the app.",
-  "next": "The act of December also lowers the July rates. Registered imports pay no anti-subsidy duty.",
+  "quoteNote": "The anti-subsidy duty is new. It applies together with the anti-dumping duty from July, which this act lowers. Some producers have rates of their own. A person found the second rate, not the app.",
+  "next": "Tyres imported before 5 December don't pay the anti-subsidy duty.",
   "quotesFound": 8,
-  "readHead": "Only the AI model finished",
+  "readHead": "Neither found both duties",
   "movesHead": "What happened with these tyres in 2026",
   "table": [],
   "lines": [
    [
     "Summer tyres, 18 inch",
     "",
-    "3,200,000",
+    "3 200 000",
     "",
     ""
    ],
    [
     "Winter tyres, 18 inch",
     "",
-    "1,750,000",
+    "1 750 000",
     "",
     ""
    ],
    [
     "Winter tyres, 16 inch",
     "",
-    "980,000",
+    "980 000",
     "",
     ""
    ]
@@ -286,14 +289,15 @@
     "2026/1540"
    ],
    [
-    "Anti-subsidy duty",
+    "Anti-subsidy duty, and lower anti-dumping rates",
     "From 5 December",
     "2026/2650"
    ]
   ],
   "since": "5 December 2026",
-  "big": "There is a new duty",
-  "watch": "Watch where it stops"
+  "big": "24.01% and 27.99%",
+  "quoteHead": "The two rates",
+  "news": "New duty since 5 December"
  },
  "2656": {
   "act": "2026/2656",
@@ -307,7 +311,7 @@
   "kind": "agree",
   "model": "intellect-4",
   "secs": 26,
-  "eur": "984,000 to 1,755,450 euros",
+  "eur": "984 000 to 1 755 450 euros",
   "solid": "56%",
   "striped": "44%",
   "short": "This duty is new in 2026. The range is wide because one invoice lacks the statement needed for the lower rate.",
@@ -315,11 +319,10 @@
   "py": "2 rates found",
   "ai": "2 rates found",
   "readNote": "Python and the AI model found the same two rates.",
-  "linesNote": "This act covers two of the importer's four purchases.",
-  "quoteNote": "All 13 quotes were found in the act, word for word. 28,8 means 28.8%. 88FO is the code customs uses for this producer.",
+  "quoteNote": "All 13 quotes of the AI model are in the act, word for word. They cover goods, codes and dates, not the rates. 28,8 means 28.8%. 88FO is the code customs uses for this producer.",
   "next": "The act also applies the duty to registered imports from 10 May 2026.",
   "quotesFound": 13,
-  "readHead": "Read twice",
+  "readHead": "Both agree. It can still be wrong.",
   "movesHead": "What happened in this case",
   "table": [
    [
@@ -335,16 +338,16 @@
    [
     "Jumbo rolls for till receipts, 48 g/m²",
     "The supplier is very likely the named company, but its invoice lacks the signed statement. Until customs gets it, 70.5% applies.",
-    "1,850,000",
+    "1 850 000",
     "28.8% to 70.5%",
-    "532,800 to 1,304,250"
+    "532 800 to 1 304 250"
    ],
    [
     "Jumbo rolls for till receipts, 55 g/m²",
     "No name in the act matches, so the rate for all others applies.",
-    "640,000",
+    "640 000",
     "70.5%",
-    "451,200"
+    "451 200"
    ]
   ],
   "quotes": [
@@ -378,6 +381,7 @@
     "2026/2656"
    ]
   ],
-  "since": "5 December 2026"
+  "since": "5 December 2026",
+  "quoteHead": "In the act's own words"
  }
 }

@@ -19,6 +19,7 @@ SLOW = 210.0  # seconds; after this the board says the read is taking longer
 LIMIT = 600.0  # seconds; the router's own lane 1 limit, after this the read has failed
 TOO_LATE = 5.0  # seconds; with less time left a new read is not worth asking for
 READING = ("waiting", "fetched", "python_read", "ai_reading")
+USED_UP = "today's new reads are used up"
 
 
 class NotReached(demo.LiveFailed):
@@ -231,7 +232,7 @@ class Board:
             if not self._set(read, stage="ai_reading"):
                 raise demo.LiveFailed("the page was started over")
             if self.allowed is not None and not self.allowed():
-                raise demo.LiveFailed("today's new reads are used up")
+                raise demo.LiveFailed(USED_UP)
             if left is None:
                 return self.read(fetched)
             return self.read(fetched, timeout=left, heard=lambda how: self._set(read, heard=how))

@@ -82,7 +82,7 @@ read 4 of 4 duty tables exactly like the parser, with every quote found; `openai
 on Groq read 3 of 4, adding the "See Annex" line of 2026/2393 as an extra row
 `[MEASURED 2026-12-03]`. Four acts are a smoke test, not a result: the practice set decides.
 
-## Setup, once the code exists
+## Setup
 
 1. `uv sync`, then `docker compose up -d postgres`.
 2. Copy `.env.example` to `.env` and add your own model key. Never commit `.env`.
